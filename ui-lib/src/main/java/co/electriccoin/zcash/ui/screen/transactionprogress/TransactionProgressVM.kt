@@ -390,26 +390,8 @@ class TransactionProgressVM(
             onBack = ::onCloseClick,
             background = ERROR,
             sheet =
-                when {
-                    !result.isTooLarge() || isSheetDismissed -> {
-                        null
-                    }
-
-                    // Refused after it was broadcast: its notes stay locked until it expires, so there is nothing
-                    // to change but to close.
-                    result is SubmitResult.Failure -> {
-                        MaxTooManyNotesSheetState.createCloseOnly(
-                            onClose = { isTooLargeSheetDismissed.update { true } }
-                        )
-                    }
-
-                    // Refused before anything was created: a smaller amount can be sent right away.
-                    else -> {
-                        MaxTooManyNotesSheetState.create(
-                            onOk = ::onCloseClick,
-                            onDismiss = { isTooLargeSheetDismissed.update { true } }
-                        )
-                    }
+                result.tooManyNotesSheet(isDismissed = isSheetDismissed) {
+                    isTooLargeSheetDismissed.update { true }
                 },
             title =
                 if (proposal is ShieldTransactionProposal) {
@@ -499,6 +481,18 @@ internal fun SubmitResult.GrpcFailure.pendingDescription(): StyledStringResource
                 ?.let { stringRes(it).withStyle() }
         }
     }
+
+/**
+ * The too-many-notes sheet over the failure screen, or null when the failure is not about size or the sheet was
+ * dismissed. Its single OK only dismisses it, like back and the scrim, in both cases: after a refused payment (whose
+ * notes stay locked until it expires) and when the SDK refused to create it within the bound. The amount to clear and
+ * focus belongs to the Send, Swap or Pay form, which is not on screen here; the failure screen's own buttons lead on.
+ */
+internal fun SubmitResult.NonResubmittableError.tooManyNotesSheet(
+    isDismissed: Boolean,
+    onDismiss: () -> Unit
+): MaxTooManyNotesSheetState? =
+    if (!isTooLarge() || isDismissed) null else MaxTooManyNotesSheetState.createCloseOnly(onClose = onDismiss)
 
 /**
  * Whether the transaction was too large: the server refused it as such after it was created, or the SDK refused to
