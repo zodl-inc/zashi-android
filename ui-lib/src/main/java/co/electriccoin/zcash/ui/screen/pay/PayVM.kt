@@ -660,8 +660,11 @@ internal class PayVM(
                     slippage = slippage,
                     canNavigateToSwapQuote = { !isCancelStateVisible.value },
                     reviseAmount = { quote ->
-                        revision = reviseMaxAmount(quote, requested, quoteHistory)
-                        (revision as? MaxRevision.Revised)?.token?.also { requested = it }
+                        val next = reviseMaxAmount(quote, requested, quoteHistory)
+                        // Keep the last revision: a later quote that cannot be revised further (None) must still be
+                        // checked against the cap, not accepted because the latest answer was "no revision"
+                        if (next is MaxRevision.Revised) revision = next
+                        (next as? MaxRevision.Revised)?.token?.also { requested = it }
                     },
                     isRevisedQuoteAcceptable = { quote ->
                         isRevisedQuoteWithinCap(quote, revision) && isRevisedAmountConfirmed(fiatAmount, revision)

@@ -563,6 +563,33 @@ class PayVMMaxTest {
         }
 
     @Test
+    fun aSecondQuoteOverTheCapThatCannotBeRevisedFurtherIsNotAccepted() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            harness.revisedAmounts.clear()
+            coEvery {
+                harness.requestSwapQuote.requestExactOutput(any(), any(), any(), any(), any(), any(), any(), any())
+            } coAnswers {
+                val revise = arg<suspend (SwapQuote) -> BigDecimal?>(5)
+                val accept = arg<suspend (SwapQuote) -> Boolean>(6)
+                harness.revisedAmounts += revise(fakeQuote(124_000_000))
+                // The ZEC price disappears: the second quote, still over the cap, gets no next amount
+                harness.curatedAssets.value = SwapAssetTestFixture.assetsData(zecAsset = null)
+                harness.revisedAmounts += revise(fakeQuote(123_600_000))
+                harness.acceptedRevisions += accept(fakeQuote(123_600_000))
+                null
+            }
+
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+
+            assertNull(harness.revisedAmounts[1])
+            assertEquals(listOf(false), harness.acceptedRevisions)
+            assertTrue(harness.isMaxBannerVisible)
+        }
+
+    @Test
     fun aQuoteThatFitsAfterTheFirstRevisionEndsTheRevisions() =
         runTest {
             val harness = maxHarness()
