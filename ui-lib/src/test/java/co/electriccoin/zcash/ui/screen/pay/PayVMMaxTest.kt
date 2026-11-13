@@ -264,6 +264,26 @@ class PayVMMaxTest {
             assertEquals(BigDecimal("2"), harness.capturedState.amount.amount)
         }
 
+    @Test
+    fun aRetapThatReviewCancelsLeavesNoEarlierMaxIntent() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            assertTrue(harness.isMaxHintVisible)
+            coEvery { harness.getMaxSendAmount(any()) } coAnswers { awaitCancellation() }
+
+            // The second tap is accepted, then Review cancels it before it resolves
+            harness.onMaxClick()
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+
+            // The first tap's baseline no longer drives the form: no hint, and a balance change refills nothing
+            assertFalse(harness.isMaxHintVisible)
+            val shown = harness.capturedState.amount.amount
+            harness.account.value = account(spendable = maxZatoshi.value / 2, pending = 0)
+            assertEquals(shown, harness.capturedState.amount.amount)
+        }
+
     /**
      * With a dispatcher that does not run coroutines on the spot, both taps happen before anything is launched: the
      * in-flight flag must already be raised by the first one.
