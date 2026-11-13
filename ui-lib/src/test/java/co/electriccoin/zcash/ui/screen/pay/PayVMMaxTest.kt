@@ -156,7 +156,7 @@ class PayVMMaxTest {
             harness.collectState(this)
             coEvery { harness.getMaxSendAmount(any()) } coAnswers {
                 harness.curatedAssets.value = SwapAssetTestFixture.assetsData(zecAsset = null)
-                MaxSendAmount(maxZatoshi, Zatoshi(10_000))
+                MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000))
             }
 
             harness.onMaxClick()
@@ -242,7 +242,7 @@ class PayVMMaxTest {
 
             harness.onMaxClick()
             harness.onMaxClick()
-            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000)))
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
 
             coVerify(exactly = 1) { harness.getMaxSendAmount(any()) }
             assertEquals(expectedToken, harness.capturedState.amount.amount)
@@ -259,7 +259,7 @@ class PayVMMaxTest {
             harness.onMaxClick()
 
             harness.onTextFieldChange(typed, NumberTextFieldInnerState())
-            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000)))
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
 
             assertEquals(BigDecimal("2"), harness.capturedState.amount.amount)
         }
@@ -918,7 +918,7 @@ class PayVMMaxTest {
             harness.onMaxClick()
 
             assertFalse(harness.isMaxBannerVisible)
-            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000)))
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
             assertFalse(harness.isMaxBannerVisible)
             assertEquals(expectedToken, harness.capturedState.amount.amount)
         }
@@ -1000,7 +1000,7 @@ class PayVMMaxTest {
         max: Zatoshi = maxZatoshi,
         tokenPrice: BigDecimal? = BigDecimal("11"),
         zecAsset: SwapAsset? = SwapAssetTestFixture.zecAsset(),
-        // At the tap the account holds the max plus the 20_000 reserve (fee and buffer), so the reserve is 20_000
+        // The proposal reserves 20_000 (its 10_000 fee plus the 10_000 buffer); the account holds the max plus that
         account: WalletAccount? = account(spendable = max.value + 20_000, pending = 0),
         fiat: NumberTextFieldInnerState = NumberTextFieldInnerState(),
         assetResult: SwapAsset? = null,
@@ -1012,7 +1012,7 @@ class PayVMMaxTest {
             fiatRecompute = fiat,
             account = account,
             assetResult = assetResult,
-            maxAmount = MaxSendAmount(max, Zatoshi(10_000)),
+            maxAmount = MaxSendAmount(max, fee = Zatoshi(10_000), buffer = Zatoshi(10_000)),
         )
     }
 }

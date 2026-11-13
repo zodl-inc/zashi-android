@@ -262,10 +262,7 @@ internal class PayVM(
         // A retap clears the failure line before the new request can set it again.
         reviewCeiling = null
         maxFeedback.clearError()
-        maxAmountRequester.request(
-            target = MaxSendTarget.OwnTransparentReceiver,
-            spendableAtTap = selectedAccount.value?.spendability?.shieldedSpendableOrNull()
-        ) {
+        maxAmountRequester.request(target = MaxSendTarget.OwnTransparentReceiver) {
             if (!applyMax(it.amount)) {
                 maxAmountRequester.clearIntent()
                 maxFeedback.onFailed(MaxSendAmountFailure.OTHER)
