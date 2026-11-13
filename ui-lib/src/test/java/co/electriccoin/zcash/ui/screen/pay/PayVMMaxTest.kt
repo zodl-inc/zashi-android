@@ -20,6 +20,7 @@ import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.swap.quote.FakeSwapQuote
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -620,6 +621,55 @@ class PayVMMaxTest {
 
             assertEquals(listOf(true), harness.acceptedRevisions)
             assertFalse(harness.isMaxBannerVisible)
+        }
+
+    @Test
+    fun aRevisionBelowTheRefundThresholdShowsTheWarningForTheRevisedAmount() =
+        runTest {
+            // Applying the revised token writes $298 into the USD field
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("298")))
+            harness.collectState(this)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000, secondAmountIn = 123_456_789)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("301"), "destination-address")
+
+            coVerifyOrder {
+                harness.navigateToSwapRefundWarning(BigDecimal("301"), SwapMode.EXACT_OUTPUT)
+                harness.navigateToSwapRefundWarning(BigDecimal("298"), SwapMode.EXACT_OUTPUT)
+            }
+            assertEquals(listOf(true), harness.acceptedRevisions)
+        }
+
+    @Test
+    fun backingOutOfTheRevisedAmountsWarningStopsQuietlyAndKeepsTheRevisedFill() =
+        runTest {
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("298")))
+            harness.collectState(this)
+            coEvery { harness.navigateToSwapRefundWarning(any(), any()) } returnsMany listOf(true, false)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000, secondAmountIn = 123_456_789)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("301"), "destination-address")
+
+            assertEquals(listOf(false), harness.acceptedRevisions)
+            assertFalse(harness.isMaxBannerVisible)
+            assertEquals(BigDecimal("3.31980390"), harness.capturedState.amount.amount)
+            assertTrue(harness.isMaxHintVisible)
+        }
+
+    @Test
+    fun anAmountAlreadyBelowTheRefundThresholdIsNotWarnedTwice() =
+        runTest {
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("98")))
+            harness.collectState(this)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000, secondAmountIn = 123_456_789)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("100"), "destination-address")
+
+            coVerify(exactly = 1) { harness.navigateToSwapRefundWarning(any(), any()) }
+            assertEquals(listOf(true), harness.acceptedRevisions)
         }
 
     @Test

@@ -35,6 +35,7 @@ import co.electriccoin.zcash.ui.common.usecase.NavigateToSwapAssetPickerUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToSwapQuoteIfAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToSwapRefundWarningUseCase
 import co.electriccoin.zcash.ui.common.usecase.RequestSwapQuoteUseCase
+import co.electriccoin.zcash.ui.common.usecase.SWAP_REFUND_WARNING_THRESHOLD_USD
 import co.electriccoin.zcash.ui.common.usecase.TooManyNotesOutcome
 import co.electriccoin.zcash.ui.common.usecase.resolve
 import co.electriccoin.zcash.ui.common.viewmodel.MaxAmountRequester
@@ -52,6 +53,7 @@ import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.pay.info.PayInfoArgs
 import co.electriccoin.zcash.ui.screen.swap.SwapCancelState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +69,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.MathContext
 import kotlin.time.Duration.Companion.milliseconds
@@ -418,6 +421,26 @@ internal class PayVM(
         return withinCap
     }
 
+    /**
+     * The no-refund warning was judged on the USD amount the user asked for. When a Review revision lowers an amount
+     * that was at or above the warning's threshold, the warning is judged again on the revised USD amount (the one
+     * that will be paid) before the revised quote gets a proposal; [NavigateToSwapRefundWarningUseCase] shows it only
+     * if that amount is below the threshold and the warning was not turned off on Pay. Backing out stops the request
+     * quietly; the form keeps the revised amount and the Max intent. An amount that was already below the threshold
+     * had its warning before the first quote, so it is not asked twice.
+     */
+    private suspend fun isRevisedAmountConfirmed(requestedFiat: BigDecimal?, revision: MaxRevision): Boolean {
+        val wasAtOrAboveThreshold = requestedFiat != null && requestedFiat >= SWAP_REFUND_WARNING_THRESHOLD_USD
+        if (revision !is MaxRevision.Revised || !wasAtOrAboveThreshold) return true
+        // The quote request runs off the main thread; the warning use case expects its callers on it
+        return withContext(Dispatchers.Main.immediate) {
+            navigateToSwapRefundWarning(
+                fiatAmount = internalState.value.fiatAmount.amount,
+                mode = SwapMode.EXACT_OUTPUT
+            )
+        }
+    }
+
     /** The zatoshi value of [token] at the current prices, or null if unusable or zero. */
     private fun zecEquivalentOf(token: BigDecimal): Long? =
         PayMax
@@ -640,7 +663,9 @@ internal class PayVM(
                         revision = reviseMaxAmount(quote, requested, quoteHistory)
                         (revision as? MaxRevision.Revised)?.token?.also { requested = it }
                     },
-                    isRevisedQuoteAcceptable = { quote -> isRevisedQuoteWithinCap(quote, revision) },
+                    isRevisedQuoteAcceptable = { quote ->
+                        isRevisedQuoteWithinCap(quote, revision) && isRevisedAmountConfirmed(fiatAmount, revision)
+                    },
                     maxRevisions = MaxQuoteSizing.MAX_REVISIONS
                 )
             internalState.update { it.copy(isRequestingQuote = false) }
