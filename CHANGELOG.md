@@ -7,6 +7,18 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Changed:
+
+- [MOB-1988] Pay Max: if the Review re-quote lowers an amount of $300 or more below $300, the no-refund warning is
+  shown for the lower amount before it is paid.
+- On the transaction failure screen, OK on the "Too many notes to send at once" sheet now only closes the sheet, as
+  back does, whether the network refused the transaction or it was never created.
+
+### Fixed:
+
+- [MOB-1988] Pay Max no longer accepts a re-quote at Review that is still above what the wallet can spend; it shows
+  the Max failure line instead of ending on the Insufficient Funds screen.
+
 ## [3.21.0 (3881)] - 2026-11-16
 
 ### Added:
@@ -32,10 +44,9 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
   pay, converted from its spendable ZEC (net of the network fees and the 0.67 percent app fee) through the USD prices
   and floored to 8 decimals, with the USD amount following from it. At Review the amount is quoted again, up to twice,
   aiming 0.3 percent below what is spendable, so a quote comes back far more often (about 0.3 percent of the balance
-  stays unspent). If that lowers an amount of $300 or more below $300, the no-refund warning is shown for the lower
-  amount before it is paid. It does not request a quote; it is unavailable while a quote is being requested or without
-  both prices. A failed Max shows an inline banner instead of a toast. A wallet with too many notes for one transaction
-  gets the "Too many notes to send at once" sheet. Without a USD price Max is disabled and the USD field shows a dash.
+  stays unspent). It does not request a quote; it is unavailable while a quote is being requested or without both
+  prices. A failed Max shows an inline banner instead of a toast. A wallet with too many notes for one transaction gets
+  the "Too many notes to send at once" sheet. Without a USD price Max is disabled and the USD field shows a dash.
 - Bitcoin, Litecoin, EIP-681 and Solana payment URIs are parsed through the SDK and routed into asset selection,
   Pay and Swap; unsupported schemes, Solana transaction requests and unknown assets are rejected (MOB-1751).
 

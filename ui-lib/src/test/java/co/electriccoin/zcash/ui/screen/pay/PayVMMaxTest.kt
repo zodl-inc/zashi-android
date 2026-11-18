@@ -28,6 +28,7 @@ import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -35,6 +36,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.test.AfterTest
@@ -280,6 +282,32 @@ class PayVMMaxTest {
             harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
 
             // The first tap's baseline no longer drives the form: no hint, and a balance change refills nothing
+            assertFalse(harness.isMaxHintVisible)
+            val shown = harness.capturedState.amount.amount
+            harness.account.value = account(spendable = maxZatoshi.value / 2, pending = 0)
+            assertEquals(shown, harness.capturedState.amount.amount)
+        }
+
+    /**
+     * The accepted retap ends the earlier intent, and the requester drops a cancelled call's late answer: together a
+     * retap that Review cancels, but whose call still returns, leaves no Max intent at all, neither the earlier nor
+     * its own.
+     */
+    @Test
+    fun aRetapThatReviewCancelsButStillReturnsPinsNoMaxIntent() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            assertTrue(harness.isMaxHintVisible)
+            val late = CompletableDeferred<MaxSendAmount>()
+            // A call that outlives its cancellation, as the non cancellable native call does
+            coEvery { harness.getMaxSendAmount(any()) } coAnswers { withContext(NonCancellable) { late.await() } }
+
+            harness.onMaxClick()
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+            late.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
+
             assertFalse(harness.isMaxHintVisible)
             val shown = harness.capturedState.amount.amount
             harness.account.value = account(spendable = maxZatoshi.value / 2, pending = 0)
