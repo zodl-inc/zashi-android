@@ -180,6 +180,16 @@ private fun ProgressContent(content: LedgerSignContent.Progress) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         LedgerWaitingIndicator(title = content.status.getValue())
+        content.notice?.let { notice ->
+            Spacer(NOTICE_TOP_GAP.dp)
+            Text(
+                modifier = Modifier.testTag(LedgerSignTag.NOTICE),
+                text = notice.getValue(),
+                style = ZashiTypography.textSm,
+                color = ZashiColors.Text.textTertiary,
+                textAlign = TextAlign.Center,
+            )
+        }
         Spacer(PROGRESS_CANCEL_GAP.dp)
     }
 }
@@ -242,6 +252,8 @@ private fun ColumnScope.Header(body: StringResource) {
 }
 
 private const val PROGRESS_CANCEL_GAP = 44
+
+private const val NOTICE_TOP_GAP = 12
 
 private const val DEVICES_CANCEL_GAP = 32
 

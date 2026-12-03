@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.common.repository
 
 import cash.z.ecc.android.sdk.exception.LedgerException
 import cash.z.ecc.android.sdk.exception.PcztException
+import cash.z.ecc.android.sdk.ledger.LedgerAppVersion
 import cash.z.ecc.android.sdk.ledger.LedgerSiblingAccount
 import cash.z.ecc.android.sdk.ledger.LedgerSigningProgress
 import cash.z.ecc.android.sdk.model.Pczt
@@ -125,6 +126,79 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
                 listOf(LedgerSiblingAccount(sibling.sdkAccount.accountUuid, Zip32AccountIndex.new(1L))),
                 siblings.captured
             )
+        }
+
+    /**
+     * An app that predates the whole-address display gets a suggestion to update, and signing goes
+     * on regardless.
+     */
+    @Test
+    fun anAppThatDoesNotShowTheWholeAddressSuggestsAnUpdateAndStillSigns() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns appVersion(supportsUserAddressExtension = false)
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+            assertFalse(repository.isAppUpdateSuggested.value)
+
+            repository.startSigning()
+            runCurrent()
+
+            assertTrue(repository.isAppUpdateSuggested.value)
+            assertEquals(LedgerSigningState.Signed, repository.signingState.value)
+        }
+
+    @Test
+    fun anAppThatShowsTheWholeAddressSuggestsNoUpdate() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns appVersion(supportsUserAddressExtension = true)
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+
+            repository.startSigning()
+            runCurrent()
+
+            assertFalse(repository.isAppUpdateSuggested.value)
+        }
+
+    @Test
+    fun anUnreadAppVersionSuggestsNoUpdate() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns null
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+
+            repository.startSigning()
+            runCurrent()
+
+            assertFalse(repository.isAppUpdateSuggested.value)
+        }
+
+    @Test
+    fun cancellingTheSessionWithdrawsTheSuggestion() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns appVersion(supportsUserAddressExtension = false)
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+            repository.startSigning()
+            runCurrent()
+            assertTrue(repository.isAppUpdateSuggested.value)
+
+            repository.cancelSigning()
+
+            assertFalse(repository.isAppUpdateSuggested.value)
+        }
+
+    private fun appVersion(supportsUserAddressExtension: Boolean) =
+        mockk<LedgerAppVersion> {
+            every { this@mockk.supportsUserAddressExtension } returns supportsUserAddressExtension
         }
 
     @Test

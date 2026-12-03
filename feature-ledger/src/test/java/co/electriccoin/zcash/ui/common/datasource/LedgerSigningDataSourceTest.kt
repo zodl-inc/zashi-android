@@ -3,8 +3,10 @@ package co.electriccoin.zcash.ui.common.datasource
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.LedgerException
 import cash.z.ecc.android.sdk.ledger.LedgerAccountBinding
+import cash.z.ecc.android.sdk.ledger.LedgerAppVersion
 import cash.z.ecc.android.sdk.ledger.LedgerBluetoothDevice
 import cash.z.ecc.android.sdk.ledger.LedgerBluetoothTransport
+import cash.z.ecc.android.sdk.ledger.LedgerDevice
 import cash.z.ecc.android.sdk.ledger.LedgerDeviceIdentity
 import cash.z.ecc.android.sdk.ledger.LedgerDeviceModel
 import cash.z.ecc.android.sdk.ledger.LedgerRunningApp
@@ -32,6 +34,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -58,6 +61,8 @@ class LedgerSigningDataSourceTest {
             synchronizerProvider = synchronizerProvider,
         )
 
+    private val ledgerDevice = mockk<LedgerDevice>()
+
     @BeforeTest
     fun setUp() {
         mockkObject(LedgerDeviceIdentity.Companion)
@@ -65,10 +70,78 @@ class LedgerSigningDataSourceTest {
         mockkObject(LedgerZcashApp)
         coEvery { LedgerZcashApp.currentApp(any()) } returns runningApp(isZcash = true)
         coEvery { LedgerZcashApp.ensureZcashAppOpen(any(), any()) } answers { firstArg() }
+        mockkObject(LedgerDevice.Companion)
+        coEvery { LedgerDevice.new(any(), any()) } returns ledgerDevice
+        coEvery { ledgerDevice.appVersion() } returns mockk<LedgerAppVersion>()
     }
 
     @AfterTest
     fun tearDown() = unmockkAll()
+
+    /**
+     * The version of the app the link was confirmed on is read once and kept until the link closes,
+     * for the sheet to suggest an update from.
+     */
+    @Test
+    fun theAppVersionIsReadOnConnectAndForgottenWhenTheLinkCloses() =
+        runTest {
+            val transport = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns transport
+            val version = mockk<LedgerAppVersion>()
+            coEvery { ledgerDevice.appVersion() } returns version
+
+            assertNull(dataSource.appVersion)
+            dataSource.connect(device()) { }
+            assertSame(version, dataSource.appVersion)
+
+            dataSource.close()
+            assertNull(dataSource.appVersion)
+        }
+
+    @Test
+    fun theAppVersionIsReadOverTheLinkTheZcashAppWasConfirmedOn() =
+        runTest {
+            val connected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            val afterAppSwitch = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns connected
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(connected, any()) } returns afterAppSwitch
+
+            dataSource.connect(device()) { }
+
+            coVerify(exactly = 1) { LedgerDevice.new(afterAppSwitch, any()) }
+            coVerify(exactly = 0) { LedgerDevice.new(connected, any()) }
+        }
+
+    /**
+     * A version that cannot be read is unknown, not a failed link: connecting succeeds, signing
+     * finds out for itself whether the device works, and no update is suggested.
+     */
+    @Test
+    fun aFailedVersionReadLeavesTheLinkOpenAndTheVersionUnknown() =
+        runTest {
+            val transport = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns transport
+            coEvery { ledgerDevice.appVersion() } throws mockk<LedgerException.Timeout>(relaxed = true)
+
+            dataSource.connect(device()) { }
+
+            assertTrue(dataSource.isLinked)
+            assertNull(dataSource.appVersion)
+        }
+
+    @Test
+    fun aFailedConnectLeavesNoVersionBehind() =
+        runTest {
+            val transport = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns transport
+            dataSource.connect(device()) { }
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(any(), any()) } throws
+                mockk<LedgerException.AppOpenRejected>(relaxed = true)
+
+            assertFailsWith<LedgerException.AppOpenRejected> { dataSource.connect(device()) { } }
+
+            assertNull(dataSource.appVersion)
+        }
 
     @Test
     fun aSuccessfulSignClosesAndDropsTheLink() =

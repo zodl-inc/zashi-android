@@ -32,6 +32,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerSigningDevice
 import co.electriccoin.zcash.ui.common.model.LedgerSigningState
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
+import co.electriccoin.zcash.ui.common.model.isAppUpdateSuggested
 import co.electriccoin.zcash.ui.common.model.siblingAccountsOf
 import co.electriccoin.zcash.ui.common.model.toLedgerIssue
 import co.electriccoin.zcash.ui.common.provider.LEDGER_SCAN_TIMEOUT
@@ -76,6 +77,13 @@ interface LedgerProposalRepository : LedgerProposalPipeline {
      * Null while no session runs.
      */
     val signingState: StateFlow<LedgerSigningState?>
+
+    /**
+     * Whether to suggest updating the Zcash app on the connected Ledger, because it is older than the
+     * one that shows the whole recipient address. A suggestion only: signing is never blocked. False
+     * while no session has connected, and when the app version could not be read.
+     */
+    val isAppUpdateSuggested: StateFlow<Boolean>
 
     /**
      * Starts a signing session unless one is running: over the link a previous attempt kept open,
@@ -125,6 +133,8 @@ class LedgerProposalRepositoryImpl(
     override val submitState = MutableStateFlow<SubmitProposalState?>(null)
 
     override val signingState = MutableStateFlow<LedgerSigningState?>(null)
+
+    override val isAppUpdateSuggested = MutableStateFlow(false)
 
     private val pcztWithProofs = MutableStateFlow(LedgerPcztState(isLoading = false, pczt = null))
 
@@ -295,6 +305,7 @@ class LedgerProposalRepositoryImpl(
                 return
             }
             if (ledgerSigningDataSource.isLinked || scanAndConnect(session)) {
+                publishAppUpdateSuggestion(session)
                 sign(session, pczt, account)
             }
         } catch (e: CancellationException) {
@@ -348,6 +359,14 @@ class LedgerProposalRepositoryImpl(
             ledgerSigningDataSource.close()
             publish(session, LedgerSigningState.Failed(LedgerIssue.disconnectedWhileSigning))
             false
+        }
+    }
+
+    private fun publishAppUpdateSuggestion(session: Int) {
+        synchronized(lock) {
+            if (generation == session) {
+                isAppUpdateSuggested.value = ledgerSigningDataSource.appVersion.isAppUpdateSuggested
+            }
         }
     }
 
@@ -532,6 +551,7 @@ class LedgerProposalRepositoryImpl(
         sessionJob?.cancel()
         sessionJob = null
         signingState.update { null }
+        isAppUpdateSuggested.value = false
         startSigning()
     }
 
@@ -548,6 +568,7 @@ class LedgerProposalRepositoryImpl(
         selection = null
         pcztWithSignatures = null
         signingState.update { null }
+        isAppUpdateSuggested.value = false
         val previousClose = closeJob
         closeJob =
             scope.launch {

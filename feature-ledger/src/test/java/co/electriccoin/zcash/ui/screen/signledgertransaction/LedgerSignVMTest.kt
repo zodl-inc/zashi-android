@@ -149,6 +149,69 @@ class LedgerSignVMTest {
             assertEquals(R.string.ledger_sign_body_review, content.body.resourceId())
         }
 
+    /**
+     * The suggestion to update the Zcash app rides on every waiting phase that shows the status,
+     * while the app is older than the whole-address display, and is gone once it is not.
+     */
+    @Test
+    fun theUpdateSuggestionIsShownInEveryProgressPhaseWhileTheAppIsOutdated() =
+        runTest(dispatcher) {
+            val signingState = MutableStateFlow<LedgerSigningState?>(LedgerSigningState.Preparing)
+            val isAppUpdateSuggested = MutableStateFlow(true)
+            val vm = vm(signingState = signingState, isAppUpdateSuggested = isAppUpdateSuggested)
+            collect(vm)
+            runCurrent()
+
+            listOf(
+                LedgerSigningState.Preparing,
+                LedgerSigningState.Streaming(2, 9),
+                LedgerSigningState.AwaitingReview,
+                LedgerSigningState.Signing,
+            ).forEach { state ->
+                signingState.value = state
+                runCurrent()
+                val content = vm.state.value?.content
+                assertTrue(content is LedgerSignContent.Progress, state.toString())
+                assertEquals(R.string.ledger_sign_updateSuggestion, content.notice?.resourceId(), state.toString())
+            }
+
+            isAppUpdateSuggested.value = false
+            runCurrent()
+            assertNull((vm.state.value?.content as LedgerSignContent.Progress).notice)
+        }
+
+    @Test
+    fun withoutASuggestionTheProgressCarriesNoNotice() =
+        runTest(dispatcher) {
+            val vm = vm(signingState = MutableStateFlow(LedgerSigningState.AwaitingReview))
+            collect(vm)
+            runCurrent()
+
+            assertNull((vm.state.value?.content as LedgerSignContent.Progress).notice)
+        }
+
+    /**
+     * The suggestion never blocks signing: Cancel Transaction stays enabled and the sheet keeps
+     * showing the phase it is in rather than an issue.
+     */
+    @Test
+    fun theUpdateSuggestionDoesNotBlockTheSession() =
+        runTest(dispatcher) {
+            val vm =
+                vm(
+                    signingState = MutableStateFlow(LedgerSigningState.AwaitingReview),
+                    isAppUpdateSuggested = MutableStateFlow(true),
+                )
+            collect(vm)
+            runCurrent()
+
+            val state = vm.state.value
+            val content = state?.content
+            assertTrue(content is LedgerSignContent.Progress)
+            assertEquals(true, state.cancelButton.isEnabled)
+            assertEquals(R.string.ledger_sign_awaitingReview, content.status.resourceId())
+        }
+
     @Test
     fun selectingListsTheDevicesAsTapToConnectButtonsUnderChooseYourLedger() =
         runTest(dispatcher) {
@@ -723,6 +786,7 @@ class LedgerSignVMTest {
 
     private fun vm(
         signingState: MutableStateFlow<LedgerSigningState?> = MutableStateFlow(null),
+        isAppUpdateSuggested: MutableStateFlow<Boolean> = MutableStateFlow(false),
         hasProposal: Boolean = true,
         startLedgerSigning: StartLedgerSigningUseCase = mockk(relaxed = true),
         selectLedgerSigningDevice: SelectLedgerSigningDeviceUseCase = mockk(relaxed = true),
@@ -736,6 +800,10 @@ class LedgerSignVMTest {
         observeLedgerSigningState =
             mockk {
                 every { this@mockk.invoke() } returns signingState
+            },
+        observeLedgerAppUpdateSuggested =
+            mockk {
+                every { this@mockk.invoke() } returns isAppUpdateSuggested
             },
         observeProposal =
             mockk<ObserveProposalUseCase> {

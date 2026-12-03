@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerIssueRetry
 import co.electriccoin.zcash.ui.common.model.LedgerSigningState
 import co.electriccoin.zcash.ui.common.usecase.CancelLedgerSigningUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToLedgerRepairUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveLedgerAppUpdateSuggestedUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveLedgerSigningStateUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.RetryLedgerSigningUseCase
@@ -46,6 +47,9 @@ import kotlinx.coroutines.launch
  * Signing starts once the gate reports the permissions granted, which it also does on every resume,
  * so coming back from Settings with the permission granted starts the session without a tap.
  *
+ * While the connected Zcash app is older than the one that shows the whole recipient address, every
+ * waiting phase carries a suggestion to update it; it never blocks signing.
+ *
  * Cancel is disabled once the device has signed, as submission is then under way. System back
  * cancels the transaction only once an issue is shown; while the session is under way it does
  * nothing. A sheet that goes away any other way stops the session it leaves behind.
@@ -57,6 +61,7 @@ import kotlinx.coroutines.launch
 class LedgerSignVM(
     application: Application,
     private val observeLedgerSigningState: ObserveLedgerSigningStateUseCase,
+    private val observeLedgerAppUpdateSuggested: ObserveLedgerAppUpdateSuggestedUseCase,
     private val observeProposal: ObserveProposalUseCase,
     private val startLedgerSigning: StartLedgerSigningUseCase,
     private val selectLedgerSigningDevice: SelectLedgerSigningDeviceUseCase,
@@ -82,8 +87,9 @@ class LedgerSignVM(
             permissionDenial,
             permissionRequestNonce,
             enableBluetoothRequestNonce,
-        ) { signingState, denial, permissionNonce, enableBluetoothNonce ->
-            val content = createContent(signingState, denial)
+            observeLedgerAppUpdateSuggested(),
+        ) { signingState, denial, permissionNonce, enableBluetoothNonce, isAppUpdateSuggested ->
+            val content = createContent(signingState, denial, isAppUpdateSuggested)
             LedgerSignSheetState(
                 content = content,
                 cancelButton =
@@ -158,11 +164,13 @@ class LedgerSignVM(
     private fun createContent(
         signingState: LedgerSigningState?,
         denial: PermissionDenial?,
+        isAppUpdateSuggested: Boolean,
     ): LedgerSignContent {
         if (denial != null) {
             return issueContent(LedgerIssue.permissions, denial.canRequestAgain)
         }
         val body = body(signingState)
+        val notice = stringRes(R.string.ledger_sign_updateSuggestion).takeIf { isAppUpdateSuggested }
         return when (signingState) {
             null,
             LedgerSigningState.Scanning -> {
@@ -174,28 +182,28 @@ class LedgerSignVM(
             }
 
             LedgerSigningState.Connecting -> {
-                progress(body, R.string.ledger_sign_connecting)
+                progress(body, R.string.ledger_sign_connecting, notice)
             }
 
             LedgerSigningState.OpeningZcashApp -> {
-                progress(body, R.string.ledger_sign_openingApp)
+                progress(body, R.string.ledger_sign_openingApp, notice)
             }
 
             LedgerSigningState.Preparing -> {
-                progress(body, R.string.ledger_sign_preparing)
+                progress(body, R.string.ledger_sign_preparing, notice)
             }
 
             is LedgerSigningState.Streaming -> {
-                progress(body, R.string.ledger_sign_streaming)
+                progress(body, R.string.ledger_sign_streaming, notice)
             }
 
             LedgerSigningState.AwaitingReview -> {
-                progress(body, R.string.ledger_sign_awaitingReview)
+                progress(body, R.string.ledger_sign_awaitingReview, notice)
             }
 
             LedgerSigningState.Signing,
             LedgerSigningState.Signed -> {
-                progress(body, R.string.ledger_sign_signing)
+                progress(body, R.string.ledger_sign_signing, notice)
             }
 
             is LedgerSigningState.Failed -> {
@@ -224,9 +232,11 @@ class LedgerSignVM(
     private fun progress(
         body: StringResource,
         @StringRes status: Int,
+        notice: StringResource? = null,
     ) = LedgerSignContent.Progress(
         body = body,
         status = stringRes(status),
+        notice = notice,
     )
 
     /**

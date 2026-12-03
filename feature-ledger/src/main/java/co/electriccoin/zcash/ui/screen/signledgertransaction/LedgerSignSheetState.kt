@@ -110,11 +110,13 @@ sealed interface LedgerSignContent {
 
     /**
      * A phase of the session the user only waits through, or acts on at the device; [status] sits
-     * next to the spinner.
+     * next to the spinner. [notice], when present, is a suggestion shown under it; it never blocks
+     * the session.
      */
     data class Progress(
         override val body: StringResource,
         val status: StringResource,
+        val notice: StringResource? = null,
     ) : Waiting
 
     /**

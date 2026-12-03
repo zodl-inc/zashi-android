@@ -3,7 +3,9 @@ package co.electriccoin.zcash.ui.common.datasource
 import cash.z.ecc.android.sdk.exception.LedgerException
 import cash.z.ecc.android.sdk.ledger.LedgerAccountBinding
 import cash.z.ecc.android.sdk.ledger.LedgerApduTransport
+import cash.z.ecc.android.sdk.ledger.LedgerAppVersion
 import cash.z.ecc.android.sdk.ledger.LedgerBluetoothDevice
+import cash.z.ecc.android.sdk.ledger.LedgerDevice
 import cash.z.ecc.android.sdk.ledger.LedgerDeviceIdentity
 import cash.z.ecc.android.sdk.ledger.LedgerSiblingAccount
 import cash.z.ecc.android.sdk.ledger.LedgerSigningProgress
@@ -13,6 +15,7 @@ import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.LedgerIssueContext
 import co.electriccoin.zcash.ui.common.model.LedgerIssueRetry
+import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.model.toLedgerIssue
 import co.electriccoin.zcash.ui.common.provider.LedgerScannerProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -29,6 +32,13 @@ import kotlinx.coroutines.withContext
  */
 interface LedgerSigningDataSource {
     val isLinked: Boolean
+
+    /**
+     * The version of the Zcash app on the open link, read when [connect] confirmed the app; null
+     * while no link is open or when the read failed, which leaves the version unknown rather than
+     * failing the link.
+     */
+    val appVersion: LedgerAppVersion?
 
     /**
      * Opens a link to [device], closing a link held from an earlier attempt first, and makes sure the
@@ -90,12 +100,18 @@ class LedgerSigningDataSourceImpl(
     @Volatile
     private var transport: LedgerApduTransport? = null
 
+    @Volatile
+    override var appVersion: LedgerAppVersion? = null
+        private set
+
     override val isLinked: Boolean
         get() = transport != null
 
     /**
      * Connects and makes sure the device runs the Zcash app, opening it if needed, before any signing
      * command is sent. The link kept is the one the app was confirmed on.
+     *
+     * Once the app is confirmed its version is read, for [appVersion]; a failing read leaves it unknown.
      *
      * The running app is asked for once up front, only to tell the user to answer the device's
      * prompt; it costs one more query, and a query that stalls closes the link, which the open's
@@ -122,6 +138,7 @@ class LedgerSigningDataSourceImpl(
                     connected.close()
                     throw e
                 }
+            appVersion = readAppVersion(checkNotNull(transport))
         }
 
     @Suppress("TooGenericExceptionCaught")
@@ -184,6 +201,21 @@ class LedgerSigningDataSourceImpl(
         }
 
     /**
+     * Null when the read fails, so a version that cannot be read never fails the link: signing then
+     * finds out for itself whether the device is usable.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun readAppVersion(link: LedgerApduTransport): LedgerAppVersion? =
+        try {
+            LedgerDevice.new(link, VersionInfo.NETWORK).appVersion()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Twig.info { "Ledger signing: the app version is unknown: ${e.javaClass.simpleName}" }
+            null
+        }
+
+    /**
      * False when the Zcash app runs, and when the query fails: the open that follows then finds out
      * for itself.
      */
@@ -206,6 +238,7 @@ class LedgerSigningDataSourceImpl(
     private suspend fun closeLink() {
         val link = transport ?: return
         transport = null
+        appVersion = null
         try {
             link.close()
             Twig.info { "Ledger signing: link closed" }

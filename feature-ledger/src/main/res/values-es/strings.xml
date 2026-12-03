@@ -107,6 +107,7 @@
     <string name="ledger_sign_streaming">Enviando los detalles a tu Ledger</string>
     <string name="ledger_sign_awaitingReview">Revisa y aprueba en tu Ledger</string>
     <string name="ledger_sign_signing">Firmando tu transacción</string>
+    <string name="ledger_sign_updateSuggestion">Actualiza la app de Zcash en Ledger Live para ver la dirección completa en tu Ledger.</string>
 
     <!-- Signing error sheets -->
     <string name="ledger_sign_error_rejected_title">Transacción rechazada</string>
