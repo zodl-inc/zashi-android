@@ -114,6 +114,28 @@ class LedgerSignStringsTest {
         assertTrue(spanish.getValue(notReviewable).contains("Actualiza la app de Zcash"))
     }
 
+    /**
+     * The English refusal, update and recipient copy is the iOS app's wording, so both apps say the same.
+     */
+    @Test
+    fun theEnglishRefusalAndRecipientCopyMatchesIos() {
+        mapOf(
+            "ledger_sign_error_rejected_title" to "Transaction Not Approved",
+            "ledger_sign_error_userAddressRefused_title" to "Address Can’t Be Checked",
+            "ledger_sign_error_userAddressRefused_message" to
+                "Your Ledger can’t check the address of this payment. Nothing was sent. " +
+                "Cancel and review the payment again.",
+            "ledger_sign_error_outputNotReviewable_title" to "Update the Zcash App",
+            "ledger_sign_error_outputNotReviewable_message" to
+                "The Zcash app on your Ledger can’t show part of this transaction. Nothing was sent. " +
+                "Update the Zcash app in Ledger Live, then try again.",
+            "ledger_sign_updateSuggestion" to
+                "Update the Zcash app in Ledger Live to see the full address on your Ledger. " +
+                "You can still continue with this version.",
+            "ledger_sign_recipient_title" to "Recipient address",
+        ).forEach { (key, value) -> assertEquals(value, english[key], key) }
+    }
+
     @Test
     fun theDroppedPickerKeysAreGone() {
         listOf("ledger_sign_select_message", "ledger_sign_select_cta").forEach { key ->
