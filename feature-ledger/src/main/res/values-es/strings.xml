@@ -108,6 +108,9 @@
     <string name="ledger_sign_awaitingReview">Revisa y aprueba en tu Ledger</string>
     <string name="ledger_sign_signing">Firmando tu transacción</string>
     <string name="ledger_sign_updateSuggestion">Actualiza la app de Zcash en Ledger Live para ver la dirección completa en tu Ledger.</string>
+    <string name="ledger_sign_recipient_title">Destinatario</string>
+    <string name="ledger_sign_recipient_hint">Comprueba que la dirección completa en tu Ledger coincide con esta.</string>
+    <string name="ledger_sign_recipient_hintPartial">Tu Ledger podría mostrar solo una parte de esta dirección.</string>
 
     <!-- Signing error sheets -->
     <string name="ledger_sign_error_rejected_title">Transacción rechazada</string>
