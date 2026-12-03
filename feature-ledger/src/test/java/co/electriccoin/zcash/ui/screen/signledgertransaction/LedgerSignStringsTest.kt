@@ -92,6 +92,25 @@ class LedgerSignStringsTest {
     }
 
     /**
+     * The rejection message is the iOS app's text in both languages.
+     */
+    @Test
+    fun theRejectionMessageMatchesIosInBothLanguages() {
+        val key = "ledger_sign_error_rejected_message"
+
+        assertEquals(
+            "The transaction was rejected on your Ledger, or your Ledger couldn’t verify it. " +
+                "Try again to review it on your device.",
+            english[key],
+        )
+        assertEquals(
+            "La transacción fue rechazada en tu Ledger, o tu Ledger no pudo verificarla. " +
+                "Inténtalo de nuevo para revisarla en tu dispositivo.",
+            spanish[key],
+        )
+    }
+
+    /**
      * The messages for the SDK's pre-flight refusals carry no address, and the one that an update
      * fixes says to update the Zcash app.
      */

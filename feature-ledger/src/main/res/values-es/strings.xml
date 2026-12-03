@@ -114,7 +114,7 @@
 
     <!-- Signing error sheets -->
     <string name="ledger_sign_error_rejected_title">Transacción no aprobada</string>
-    <string name="ledger_sign_error_rejected_message">La transacción se rechazó en tu Ledger, o tu Ledger no pudo verificarla. Inténtalo de nuevo para revisarla en tu dispositivo.</string>
+    <string name="ledger_sign_error_rejected_message">La transacción fue rechazada en tu Ledger, o tu Ledger no pudo verificarla. Inténtalo de nuevo para revisarla en tu dispositivo.</string>
     <string name="ledger_sign_error_openAppRejected_title">No se abrió la app de Zcash</string>
     <string name="ledger_sign_error_openAppRejected_message">Rechazaste abrir la app de Zcash en tu Ledger. Inténtalo de nuevo y confirma “Open Zcash” en tu dispositivo.</string>
     <string name="ledger_sign_error_disconnected_message">Tu Ledger se desconectó antes de firmar la transacción. Comprueba la conexión e inténtalo de nuevo.</string>
