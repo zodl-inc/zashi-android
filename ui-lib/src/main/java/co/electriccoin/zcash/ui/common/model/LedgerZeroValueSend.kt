@@ -1,0 +1,17 @@
+package co.electriccoin.zcash.ui.common.model
+
+import cash.z.ecc.android.sdk.model.Zatoshi
+
+/**
+ * Whether a send of [amount] from this account is refused before any proposal exists.
+ *
+ * Ledger Zcash app 3.11.1 and later treats a zero-value shielded output as a dummy and never shows
+ * it, so a 0 ZEC send, which only carries a memo, would be signed without the user reviewing the
+ * memo on the device. A Ledger account therefore cannot make one; every other account can.
+ */
+fun WalletAccount.isZeroValueSendBlocked(amount: Zatoshi): Boolean = this is LedgerAccount && amount == Zatoshi(0L)
+
+/**
+ * A 0 ZEC send was requested from a Ledger account, which cannot sign one.
+ */
+class LedgerZeroValueSendException : IllegalArgumentException("A Ledger account cannot send 0 ZEC.")

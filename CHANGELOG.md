@@ -9,6 +9,9 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- Ledger: Send no longer accepts 0 ZEC from a Ledger account, which Zcash app 3.11.1 and later would sign without
+  showing the memo. The amount field says why, Review stays off, and no proposal is created. Other accounts are
+  unchanged.
 - Ledger: the "Transaction Rejected" message now covers both ways the device answers a refusal, that the transaction
   was rejected on the Ledger or that the Ledger couldn't verify it.
 

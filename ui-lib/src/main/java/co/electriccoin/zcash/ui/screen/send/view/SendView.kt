@@ -66,6 +66,7 @@ import co.electriccoin.zcash.ui.common.appbar.ZashiTopAppbar
 import co.electriccoin.zcash.ui.common.model.Spendability
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.isTransparentOrTex
+import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
 import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.AppAlertDialog
@@ -415,6 +416,7 @@ fun SendButton(
                     recipientAddressState.address.isNotEmpty() &&
                     amountState is AmountState.Valid &&
                     amountState.value.getValue().isNotBlank() &&
+                    !selectedAccount.isZeroValueSendBlocked(amountState.zatoshi) &&
                     selectedAccount.canSpend(amountState.zatoshi) == true &&
                     memoState.allowsSendTo(recipientAddressState.type)
         )
@@ -640,7 +642,9 @@ fun SendFormAmountTextField(
 
             is AmountState.Valid -> {
                 val spendableShieldedBalance = selectedAccount.spendableShieldedBalance
-                if (spendableShieldedBalance != null && spendableShieldedBalance < amountState.zatoshi) {
+                if (selectedAccount.isZeroValueSendBlocked(amountState.zatoshi)) {
+                    stringResource(id = R.string.send_error_ledgerZeroAmount)
+                } else if (spendableShieldedBalance != null && spendableShieldedBalance < amountState.zatoshi) {
                     stringResource(id = R.string.sheet_insufficientBalance_title)
                 } else {
                     null
