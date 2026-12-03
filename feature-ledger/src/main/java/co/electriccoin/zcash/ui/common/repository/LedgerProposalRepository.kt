@@ -32,6 +32,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerSigningDevice
 import co.electriccoin.zcash.ui.common.model.LedgerSigningState
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
+import co.electriccoin.zcash.ui.common.model.siblingAccountsOf
 import co.electriccoin.zcash.ui.common.model.toLedgerIssue
 import co.electriccoin.zcash.ui.common.provider.LEDGER_SCAN_TIMEOUT
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
@@ -508,8 +509,9 @@ class LedgerProposalRepositoryImpl(
     ) {
         Twig.info { "Ledger signing: stage Preparing" }
         publish(session, LedgerSigningState.Preparing)
+        val siblingAccounts = siblingAccountsOf(signing = account, wallet = accountDataSource.getAllAccounts())
         val signed =
-            ledgerSigningDataSource.sign(pczt.clonePczt(), account) { progress ->
+            ledgerSigningDataSource.sign(pczt.clonePczt(), account, siblingAccounts) { progress ->
                 publish(session, progress.toSigningState())
             }
         synchronized(lock) {

@@ -14,6 +14,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added:
 
+- Ledger: signing passes the other accounts paired with the same Ledger to the device, so a payment to one of your
+  own accounts is shown on the device as that account (Zcash app 3.10.0 or later).
 - Ledger: signing shows a distinct message when the transaction's recipient address couldn't be checked against the
   payment, and one that points to updating the Zcash app when the connected app version can't show every output.
 
