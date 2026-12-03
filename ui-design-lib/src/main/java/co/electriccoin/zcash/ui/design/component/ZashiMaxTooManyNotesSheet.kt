@@ -134,7 +134,7 @@ data class MaxTooManyNotesSheetState(
             onBack = onDismiss
         )
 
-        /** The sheet of a transaction that was too large, refused by the network or never created: OK only dismisses. */
+        /** The sheet of a too-large transaction, refused by the network or never created: OK only dismisses. */
         fun createCloseOnly(onClose: () -> Unit) = create(onOk = onClose, onDismiss = onClose)
     }
 }
