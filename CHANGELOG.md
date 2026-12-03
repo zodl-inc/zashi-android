@@ -7,6 +7,16 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Changed:
+
+- Ledger: the "Transaction Rejected" message now covers both ways the device answers a refusal, that the transaction
+  was rejected on the Ledger or that the Ledger couldn't verify it.
+
+### Added:
+
+- Ledger: signing shows a distinct message when the transaction's recipient address couldn't be checked against the
+  payment, and one that points to updating the Zcash app when the connected app version can't show every output.
+
 ## [3.22.0 (4021)] - 2026-11-30
 
 ### Fixed:

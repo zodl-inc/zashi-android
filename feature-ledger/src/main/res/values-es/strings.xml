@@ -110,7 +110,7 @@
 
     <!-- Signing error sheets -->
     <string name="ledger_sign_error_rejected_title">Transacción rechazada</string>
-    <string name="ledger_sign_error_rejected_message">Rechazaste la transacción en tu Ledger. Inténtalo de nuevo para revisarla en tu dispositivo.</string>
+    <string name="ledger_sign_error_rejected_message">La transacción se rechazó en tu Ledger, o tu Ledger no pudo verificarla. Inténtalo de nuevo para revisarla en tu dispositivo.</string>
     <string name="ledger_sign_error_openAppRejected_title">No se abrió la app de Zcash</string>
     <string name="ledger_sign_error_openAppRejected_message">Rechazaste abrir la app de Zcash en tu Ledger. Inténtalo de nuevo y confirma “Open Zcash” en tu dispositivo.</string>
     <string name="ledger_sign_error_disconnected_message">Tu Ledger se desconectó antes de firmar la transacción. Comprueba la conexión e inténtalo de nuevo.</string>
@@ -118,6 +118,10 @@
     <string name="ledger_sign_error_wrongDevice_message">Este no es el Ledger con el que se conectó esta cuenta. Conecta ese Ledger e inténtalo de nuevo.</string>
     <string name="ledger_sign_error_notSignable_title">No se puede firmar esta transacción</string>
     <string name="ledger_sign_error_notSignable_message">Tu Ledger no puede firmar esta transacción. No se envió nada.</string>
+    <string name="ledger_sign_error_userAddressRefused_title">No se pudo comprobar el destinatario</string>
+    <string name="ledger_sign_error_userAddressRefused_message">La dirección del destinatario de esta transacción no pudo comprobarse con el pago. No se envió nada a tu Ledger. Cancela e inicia la transacción de nuevo, y contacta con soporte si el problema continúa.</string>
+    <string name="ledger_sign_error_outputNotReviewable_title">Actualiza la app de Zcash</string>
+    <string name="ledger_sign_error_outputNotReviewable_message">Tu Ledger no puede mostrar todas las partes de esta transacción con la versión de la app de Zcash que tiene. Actualiza la app de Zcash en Ledger Live e inténtalo de nuevo. No se envió nada a tu Ledger.</string>
     <string name="ledger_sign_error_unbound_title">Ledger no vinculado</string>
     <string name="ledger_sign_error_unbound_message">Esta cuenta no está vinculada con un Ledger en este teléfono. Vincula tu Ledger para firmar esta transacción.</string>
     <string name="ledger_sign_error_unbound_cta">Vincular Ledger</string>
