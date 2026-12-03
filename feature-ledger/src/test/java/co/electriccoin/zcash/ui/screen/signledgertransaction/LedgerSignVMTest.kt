@@ -62,6 +62,7 @@ import kotlin.test.assertTrue
  * The sign sheet's phase mapping, its device picker, the permission/Bluetooth-off issue handling
  * layered on top of the signing state, and the single Signed -> submit transition.
  */
+@Suppress("LargeClass")
 @OptIn(ExperimentalCoroutinesApi::class)
 class LedgerSignVMTest {
     private val dispatcher = StandardTestDispatcher()
@@ -244,7 +245,8 @@ class LedgerSignVMTest {
             collect(vm)
             runCurrent()
 
-            assertFalse(vm.state.value.toString().contains(LONG_UNIFIED_ADDRESS))
+            val printed = vm.state.value.toString()
+            assertFalse(printed.contains(LONG_UNIFIED_ADDRESS))
         }
 
     private suspend fun sendProposalTo(address: String): SendTransactionProposal {

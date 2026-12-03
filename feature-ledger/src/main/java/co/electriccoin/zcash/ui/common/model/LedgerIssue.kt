@@ -293,12 +293,28 @@ fun LedgerException.toLedgerIssue(context: LedgerIssueContext): LedgerIssue =
             notSignable(context)
         }
 
+        // An address recorded in the transaction does not match the address being paid, so nothing was sent
+        // to the device. The transaction has to be built again from the payment request: neither retrying
+        // nor updating the app helps, and Cancel Transaction is the way out. The copy never names an address.
         is LedgerException.UserAddressRefused -> {
-            userAddressRefused()
+            issue(
+                LedgerIssueKind.USER_ADDRESS_REFUSED,
+                LedgerIssueRetry.NONE,
+                R.string.ledger_sign_error_userAddressRefused_title,
+                R.string.ledger_sign_error_userAddressRefused_message
+            )
         }
 
+        // The connected Zcash app version cannot show an output of the transaction, so nothing was sent to
+        // the device. Updating the app makes it signable; Try again looks for the device again once it has
+        // been updated.
         is LedgerException.OutputNotReviewable -> {
-            outputNotReviewable()
+            issue(
+                LedgerIssueKind.OUTPUT_NOT_REVIEWABLE,
+                LedgerIssueRetry.RECONNECT,
+                R.string.ledger_sign_error_outputNotReviewable_title,
+                R.string.ledger_sign_error_outputNotReviewable_message
+            )
         }
 
         is LedgerException.BluetoothUnavailable -> {
@@ -478,32 +494,6 @@ private fun notSignable(context: LedgerIssueContext) =
             )
         }
     }
-
-/**
- * An address recorded in the transaction does not match the address being paid, so nothing was sent
- * to the device. The transaction has to be built again from the payment request: neither retrying nor
- * updating the app helps, and Cancel Transaction is the way out. The copy never names an address.
- */
-private fun userAddressRefused() =
-    issue(
-        LedgerIssueKind.USER_ADDRESS_REFUSED,
-        LedgerIssueRetry.NONE,
-        R.string.ledger_sign_error_userAddressRefused_title,
-        R.string.ledger_sign_error_userAddressRefused_message
-    )
-
-/**
- * The connected Zcash app version cannot show an output of the transaction, so nothing was sent to
- * the device. Updating the app makes it signable; Try again looks for the device again once it has
- * been updated.
- */
-private fun outputNotReviewable() =
-    issue(
-        LedgerIssueKind.OUTPUT_NOT_REVIEWABLE,
-        LedgerIssueRetry.RECONNECT,
-        R.string.ledger_sign_error_outputNotReviewable_title,
-        R.string.ledger_sign_error_outputNotReviewable_message
-    )
 
 private fun bluetoothUnavailable(scanErrorCode: Int?) =
     if (scanErrorCode != null) {
