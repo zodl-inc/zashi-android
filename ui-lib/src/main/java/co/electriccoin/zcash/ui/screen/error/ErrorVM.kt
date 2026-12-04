@@ -6,6 +6,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.AccountOperationUnsupportedException
 import co.electriccoin.zcash.ui.common.model.KeystoneFirmwareVersion
+import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.errorCopy
 import co.electriccoin.zcash.ui.common.usecase.SendEmailUseCase
@@ -161,10 +162,13 @@ class ErrorVM(
     private fun createGeneralErrorState(args: ErrorArgs.General): ErrorState {
         val unsupported =
             (args.exception as? AccountOperationUnsupportedException)?.kind?.errorCopy(viewOnlyContent)
+        val isLedgerZeroValue =
+            args.exception is LedgerZeroValueSendException || args.exception.cause is LedgerZeroValueSendException
         return ErrorState(
             title = unsupported?.title ?: stringRes(R.string.error_general_title),
             message =
                 unsupported?.message
+                    ?: stringRes(R.string.send_error_ledgerZeroAmount).takeIf { isLedgerZeroValue }
                     ?: stringRes(
                         R.string.error_general_message,
                         stringRes(args.exception.stackTraceToString().take(STACKTRACE_LIMIT))

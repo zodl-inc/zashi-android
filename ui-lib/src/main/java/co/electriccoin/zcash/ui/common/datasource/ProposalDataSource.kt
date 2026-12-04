@@ -219,6 +219,7 @@ class ProposalDataSourceImpl(
     ): ExactInputSwapTransactionProposal =
         withContext(Dispatchers.IO) {
             account.requireSpendable()
+            account.requireZeroValueSendAllowed(send.amount)
             getOrThrow { synchronizer ->
                 ExactInputSwapTransactionProposal(
                     destination = send.destination,
@@ -237,6 +238,7 @@ class ProposalDataSourceImpl(
     ): ExactOutputSwapTransactionProposal =
         withContext(Dispatchers.IO) {
             account.requireSpendable()
+            account.requireZeroValueSendAllowed(send.amount)
             getOrThrow { synchronizer ->
                 ExactOutputSwapTransactionProposal(
                     destination = send.destination,

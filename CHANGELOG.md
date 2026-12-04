@@ -9,6 +9,7 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- Ledger: Swap and Pay no longer create a proposal for a 0 ZEC amount from a Ledger account; the error dialog says why.
 - Ledger: Send no longer accepts 0 ZEC from a Ledger account, which Zcash app 3.11.1 and later would sign without
   showing the memo. The amount field says why, Review stays off, and no proposal is created. Other accounts are
   unchanged.

@@ -464,6 +464,54 @@ class ProposalDataSourceTest {
             coVerify(exactly = 0) { synchronizer.proposeFulfillingPaymentUri(any(), any(), any()) }
         }
 
+    /**
+     * Swap and pay proposals pay the quote's ZEC amount, so a Ledger account is refused a zero one
+     * before the SDK is asked, for both the exact-input and the exact-output direction.
+     */
+    @Test
+    fun aZeroValueSwapOrPayFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            val zero = send(amount = Zatoshi(0L))
+
+            val input =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createExactInputProposal(ledgerAccount, zero, mockk())
+                }
+            val output =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createExactOutputProposal(ledgerAccount, zero, mockk())
+                }
+
+            assertIs<LedgerZeroValueSendException>(input.cause)
+            assertIs<LedgerZeroValueSendException>(output.cause)
+            coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aNonZeroSwapOrPayFromALedgerAccountIsProposed() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
+
+            dataSource(synchronizer).createExactInputProposal(ledgerAccount, send(amount = Zatoshi(1L)), mockk())
+            dataSource(synchronizer).createExactOutputProposal(ledgerAccount, send(amount = Zatoshi(1L)), mockk())
+
+            coVerify(exactly = 2) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aZeroValueSwapOrPayFromASoftwareAccountIsStillProposed() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
+
+            dataSource(synchronizer).createExactInputProposal(account, send(amount = Zatoshi(0L)), mockk())
+            dataSource(synchronizer).createExactOutputProposal(account, send(amount = Zatoshi(0L)), mockk())
+
+            coVerify(exactly = 2) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
     private fun proposalPaying(amount: Zatoshi): Proposal = mockk { every { totalPaymentAmount() } returns amount }
 
     /**
