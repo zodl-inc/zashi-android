@@ -22,6 +22,7 @@ import co.electriccoin.zcash.spackle.process.ProcessNameCompat
 import co.electriccoin.zcash.ui.common.provider.CrashReportingStorageProvider
 import co.electriccoin.zcash.ui.common.provider.MigrationNotifier
 import co.electriccoin.zcash.ui.common.provider.OhttpBuildConfiguration
+import co.electriccoin.zcash.ui.common.provider.OhttpPostQuantumAppConfig
 import co.electriccoin.zcash.ui.common.repository.ApplicationStateRepository
 import co.electriccoin.zcash.ui.common.repository.AutomaticServerRepository
 import co.electriccoin.zcash.ui.common.repository.FlexaRepository
@@ -126,7 +127,8 @@ class ZcashApplication : CoroutineApplication() {
      *
      * The app calls this before [preloadSdkNativeLibrary] and before Koin, so OHTTP is installed at cold start
      * without blocking the main thread. The values come from the `app-config` dependency; a network whose
-     * values are empty has OHTTP off and behaves as Public only.
+     * values are empty has OHTTP off and behaves as Public only. The post-quantum values come from
+     * [OhttpPostQuantumAppConfig] and reach the SDK only with [OhttpBuildConfiguration.POST_QUANTUM_ENABLED] on.
      */
     private fun configureOhttp() {
         OhttpBuildConfiguration.install(
@@ -138,6 +140,7 @@ class ZcashApplication : CoroutineApplication() {
                     signingPublicKey = AppConfig.Ohttp.SIGNING_PUBKEY_MAINNET,
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_MAINNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_MAINNET,
+                    postQuantum = OhttpPostQuantumAppConfig.mainnet,
                 ),
             testnet =
                 OhttpBuildConfiguration.NetworkValues(
@@ -147,6 +150,7 @@ class ZcashApplication : CoroutineApplication() {
                     signingPublicKey = AppConfig.Ohttp.SIGNING_PUBKEY_TESTNET,
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_TESTNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_TESTNET,
+                    postQuantum = OhttpPostQuantumAppConfig.testnet,
                 ),
         )
     }
