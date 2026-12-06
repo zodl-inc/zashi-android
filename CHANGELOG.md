@@ -18,6 +18,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added:
 
+- Ledger and Keystone: the send form now says under the address field that the account can't send to a TEX
+  address, so the "not supported" message on Review is no longer the only hint. Other accounts are unchanged.
 - Ledger: when shielding, the sign sheet says that the address the Ledger shows is one of your own, which is normal.
 - Ledger: while the device reviews a payment, the sign sheet shows the complete recipient address, so it can be
   compared with the one on the device.

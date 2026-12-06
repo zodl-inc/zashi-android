@@ -106,6 +106,7 @@ import co.electriccoin.zcash.ui.screen.send.model.MemoState
 import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 import co.electriccoin.zcash.ui.screen.send.model.SendAddressBookState
 import co.electriccoin.zcash.ui.screen.send.model.SendStage
+import co.electriccoin.zcash.ui.screen.send.model.error
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
@@ -318,6 +319,7 @@ private fun SendForm(
             hasCameraFeature = hasCameraFeature,
             onQrScannerOpen = onQrScannerOpen,
             recipientAddressState = recipientAddressState,
+            selectedAccount = selectedAccount,
             setRecipientAddress = onRecipientAddressChange,
             sendAddressBookState = sendState
         )
@@ -492,6 +494,7 @@ fun SendFormAddressTextField(
     hasCameraFeature: Boolean,
     onQrScannerOpen: () -> Unit,
     recipientAddressState: RecipientAddressState,
+    selectedAccount: WalletAccount,
     setRecipientAddress: (String) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -515,15 +518,7 @@ fun SendFormAddressTextField(
         Spacer(modifier = Modifier.height(ZcashTheme.dimens.spacingSmall))
 
         val recipientAddressValue = recipientAddressState.address
-        val recipientAddressError =
-            if (
-                recipientAddressValue.isNotEmpty() &&
-                recipientAddressState.type is AddressType.Invalid
-            ) {
-                stringResource(id = R.string.send_error_invalidAddress)
-            } else {
-                null
-            }
+        val recipientAddressError = recipientAddressState.error(selectedAccount)?.getValue()
 
         ZashiTextField(
             singleLine = true,

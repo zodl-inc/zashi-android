@@ -776,6 +776,8 @@
     <string name="send_amount_hint"><xliff:g id="currency" example="ZEC">%1$s</xliff:g></string>
     <string name="send_error_invalidAmount">Invalid amount</string>
     <string name="send_error_ledgerZeroAmount">Your Ledger can’t send 0 ZEC. Enter an amount above 0.</string>
+    <string name="send_error_ledgerTexAddress">Your Ledger can’t send to TEX addresses.</string>
+    <string name="send_error_keystoneTexAddress">Your Keystone can’t send to TEX addresses.</string>
     <string name="send_message">Message</string>
     <string name="send_memoPlaceholder">Write encrypted message here…</string>
     <string name="send_memo_bytes_counter">
