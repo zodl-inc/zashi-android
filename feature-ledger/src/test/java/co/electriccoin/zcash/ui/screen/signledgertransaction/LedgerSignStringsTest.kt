@@ -46,6 +46,8 @@ class LedgerSignStringsTest {
             "ledger_sign_awaitingReview" to "Check and approve on your Ledger",
             "ledger_sign_signing" to "Signing your transaction",
             "ledger_sign_cancel" to "Cancel Transaction",
+            "ledger_sign_shielding_address_note" to
+                "Your Ledger shows one of your own addresses. This is normal.",
             "ledger_sign_error_openAppRejected_title" to "Zcash App Not Opened",
             "ledger_sign_error_openAppRejected_message" to
                 "You declined opening the Zcash app on your Ledger. Try again and confirm “Open Zcash” on your device.",

@@ -232,6 +232,84 @@ class LedgerSignVMTest {
         }
 
     /**
+     * A shielding has no external output, so the device shows an own address; the sheet says so instead of
+     * showing an address or a hint, whatever the app version.
+     */
+    @Test
+    fun aShieldingExplainsTheOwnAddressWhileTheDeviceReviews() =
+        runTest(dispatcher) {
+            listOf(false, true).forEach { isAppUpdateSuggested ->
+                val vm =
+                    vm(
+                        signingState = MutableStateFlow(LedgerSigningState.AwaitingReview),
+                        isAppUpdateSuggested = MutableStateFlow(isAppUpdateSuggested),
+                        proposal = mockk<ShieldTransactionProposal>(),
+                    )
+                collect(vm)
+                runCurrent()
+
+                val content = vm.state.value?.content as LedgerSignContent.Progress
+                assertEquals(R.string.ledger_sign_shielding_address_note, content.notice?.resourceId())
+                assertNull(content.recipient, "update suggested: $isAppUpdateSuggested")
+            }
+        }
+
+    @Test
+    fun aShieldingShowsNoNoteInTheOtherPhases() =
+        runTest(dispatcher) {
+            val signingState = MutableStateFlow<LedgerSigningState?>(LedgerSigningState.Preparing)
+            val vm = vm(signingState = signingState, proposal = mockk<ShieldTransactionProposal>())
+            collect(vm)
+            runCurrent()
+
+            listOf(
+                null,
+                LedgerSigningState.Scanning,
+                LedgerSigningState.Connecting,
+                LedgerSigningState.OpeningZcashApp,
+                LedgerSigningState.Preparing,
+                LedgerSigningState.Streaming(1, 4),
+                LedgerSigningState.Signing,
+                LedgerSigningState.Signed,
+            ).forEach { state ->
+                signingState.value = state
+                runCurrent()
+                val content = vm.state.value?.content as LedgerSignContent.Progress
+                assertNull(content.notice, state.toString())
+                assertNull(content.recipient, state.toString())
+            }
+        }
+
+    @Test
+    fun aSendKeepsItsRecipientAndShowsNoShieldingNote() =
+        runTest(dispatcher) {
+            val vm =
+                vm(
+                    signingState = MutableStateFlow(LedgerSigningState.AwaitingReview),
+                    proposal = sendProposalTo(LONG_UNIFIED_ADDRESS),
+                )
+            collect(vm)
+            runCurrent()
+
+            val content = vm.state.value?.content as LedgerSignContent.Progress
+            assertEquals(LONG_UNIFIED_ADDRESS, content.recipient?.address)
+            assertNull(content.notice)
+        }
+
+    /**
+     * No proposal is not a shielding: nothing is explained.
+     */
+    @Test
+    fun noProposalShowsNoShieldingNote() =
+        runTest(dispatcher) {
+            val vm = vm(signingState = MutableStateFlow(LedgerSigningState.AwaitingReview), proposal = null)
+            collect(vm)
+            runCurrent()
+
+            assertNull((vm.state.value?.content as LedgerSignContent.Progress).notice)
+        }
+
+    /**
      * The address is shown on screen only: it never reaches a log through the state's string form.
      */
     @Test

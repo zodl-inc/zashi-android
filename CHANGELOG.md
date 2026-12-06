@@ -18,6 +18,7 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added:
 
+- Ledger: when shielding, the sign sheet says that the address the Ledger shows is one of your own, which is normal.
 - Ledger: while the device reviews a payment, the sign sheet shows the complete recipient address, so it can be
   compared with the one on the device.
 - Ledger: when the connected Zcash app is older than 3.11.0, the sign sheet suggests updating it in Ledger Live to

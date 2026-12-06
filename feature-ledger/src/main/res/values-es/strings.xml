@@ -111,6 +111,7 @@
     <string name="ledger_sign_recipient_title">Dirección del destinatario</string>
     <string name="ledger_sign_recipient_hint">Comprueba que la dirección completa en tu Ledger coincide con esta.</string>
     <string name="ledger_sign_recipient_hintPartial">Tu Ledger podría mostrar solo una parte de esta dirección.</string>
+    <string name="ledger_sign_shielding_address_note">Tu Ledger muestra una de tus direcciones. Es normal.</string>
 
     <!-- Signing error sheets -->
     <string name="ledger_sign_error_rejected_title">Transacción no aprobada</string>

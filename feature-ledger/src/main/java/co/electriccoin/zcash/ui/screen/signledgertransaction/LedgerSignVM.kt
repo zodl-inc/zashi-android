@@ -8,6 +8,7 @@ import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ledger.R
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.ShieldTransactionProposal
 import co.electriccoin.zcash.ui.common.model.LedgerIssue
 import co.electriccoin.zcash.ui.common.model.LedgerIssueKind
 import co.electriccoin.zcash.ui.common.model.LedgerIssueRetry
@@ -53,6 +54,9 @@ import kotlinx.coroutines.launch
  * While the device reviews a payment, the sheet shows the complete recipient address the user entered, so
  * it can be compared with the one on the device.
  *
+ * While the device reviews a shielding, which has no external recipient, the sheet explains that the address
+ * the device shows is one of the user's own; it shows no address and no update suggestion with it.
+ *
  * While the connected Zcash app is older than the one that shows the whole recipient address, every
  * waiting phase carries a suggestion to update it; it never blocks signing.
  *
@@ -86,15 +90,19 @@ class LedgerSignVM(
     private val hasProposal = CompletableDeferred<Boolean>()
 
     /**
-     * What the sheet adds to the review phase: the recipient to compare with the device, and whether
-     * to suggest updating the Zcash app.
+     * What the sheet adds to the review phase: the recipient to compare with the device, whether
+     * the transaction is a shielding, and whether to suggest updating the Zcash app.
      */
     private val reviewInfo: Flow<ReviewInfo> =
         combine(
             observeLedgerAppUpdateSuggested(),
-            observeProposal.observeNullable().map { (it as? SendTransactionProposal)?.destination?.address },
-        ) { isAppUpdateSuggested, recipientAddress ->
-            ReviewInfo(isAppUpdateSuggested = isAppUpdateSuggested, recipientAddress = recipientAddress)
+            observeProposal.observeNullable(),
+        ) { isAppUpdateSuggested, proposal ->
+            ReviewInfo(
+                isAppUpdateSuggested = isAppUpdateSuggested,
+                recipientAddress = (proposal as? SendTransactionProposal)?.destination?.address,
+                isShielding = proposal is ShieldTransactionProposal,
+            )
         }
 
     private var repairJob: Job? = null
@@ -216,7 +224,15 @@ class LedgerSignVM(
             }
 
             LedgerSigningState.AwaitingReview -> {
-                progress(body, R.string.ledger_sign_awaitingReview, notice, recipient(info))
+                if (info.isShielding) {
+                    progress(
+                        body,
+                        R.string.ledger_sign_awaitingReview,
+                        stringRes(R.string.ledger_sign_shielding_address_note)
+                    )
+                } else {
+                    progress(body, R.string.ledger_sign_awaitingReview, notice, recipient(info))
+                }
             }
 
             LedgerSigningState.Signing,
@@ -416,14 +432,17 @@ private data class PermissionDenial(
 )
 
 /**
- * [recipientAddress] is null when the transaction pays no external recipient, as a shielding does.
+ * [recipientAddress] is null when the transaction pays no external recipient, as a shielding does, or
+ * when there is no proposal yet; [isShielding] says the proposal is a shielding.
  */
 private data class ReviewInfo(
     val isAppUpdateSuggested: Boolean,
     val recipientAddress: String?,
+    val isShielding: Boolean,
 ) {
     /**
      * Overridden to keep the address out of logs.
      */
-    override fun toString() = "ReviewInfo(isAppUpdateSuggested=$isAppUpdateSuggested, recipientAddress=***)"
+    override fun toString() =
+        "ReviewInfo(isAppUpdateSuggested=$isAppUpdateSuggested, recipientAddress=***, isShielding=$isShielding)"
 }
