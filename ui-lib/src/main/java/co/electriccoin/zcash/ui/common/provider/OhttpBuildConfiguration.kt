@@ -220,8 +220,9 @@ object OhttpBuildConfiguration {
      * Called when the app goes to the background (process lifecycle `ON_STOP`).
      *
      * A no-op today: the SDK does not expose its OHTTP sender-context pool yet. With the SDK release that does, this
-     * calls the pool's `clear()` there, the binding of the engine's `ohttp::sender_pool::clear()`, so no sender
-     * context outlives the foreground session.
+     * calls `Ohttp.clearSenderPool()` (which empties the SDK's pool, stops its refills, and clears the engine's pool
+     * too once the SDK carries it), so no sender context outlives the foreground session; the foreground side then
+     * calls `Ohttp.warmSenderPool()`.
      */
     fun onEnterBackground() = Unit
 
