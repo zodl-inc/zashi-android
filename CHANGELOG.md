@@ -20,7 +20,7 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 - Ledger and Keystone: the send form now says under the address field that the account can't send to a TEX
   address, so the "not supported" message on Review is no longer the only hint. Other accounts are unchanged.
-- Ledger: when shielding, the sign sheet says that the address the Ledger shows is your own internal address.
+- Ledger: when shielding, the sign sheet says that the internal Zodl address the Ledger shows is the user's own and expected.
 - Ledger: while the device reviews a payment, the sign sheet shows the complete recipient address, so it can be
   compared with the one on the device.
 - Ledger: when the connected Zcash app is older than 3.11.0, the sign sheet suggests updating it in Ledger Live to

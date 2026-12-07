@@ -111,7 +111,7 @@
     <string name="ledger_sign_recipient_title">Recipient address</string>
     <string name="ledger_sign_recipient_hint">Check that the whole address on your Ledger matches this one.</string>
     <string name="ledger_sign_recipient_hintPartial">Your Ledger may show only part of this address.</string>
-    <string name="ledger_sign_shielding_address_note">Your Ledger shows your own internal address.</string>
+    <string name="ledger_sign_shielding_address_note">Your Ledger will show an internal Zodl address while shielding. That’s your own address, and it’s expected.</string>
 
     <!-- Signing error sheets -->
     <string name="ledger_sign_error_rejected_title">Transaction Not Approved</string>
