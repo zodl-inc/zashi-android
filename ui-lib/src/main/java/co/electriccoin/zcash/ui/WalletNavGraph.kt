@@ -11,6 +11,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import co.electriccoin.zcash.ui.common.ledger.LedgerNavContributor
 import co.electriccoin.zcash.ui.common.migration.MigrationNavContributor
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.viewmodel.WalletViewModel
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyNavContributor
 import co.electriccoin.zcash.ui.common.voting.VotingNavContributor
@@ -413,6 +414,11 @@ fun NavGraphBuilder.walletNavGraph(
         // Voting destinations are contributed by the feature-voting module — see
         // VotingNavContributor in VotingContracts.kt (wired via Koin in the app module).
         org.koin.mp.KoinPlatform.getKoin().getAll<VotingNavContributor>().forEach {
+            it.contribute(this)
+        }
+        // PQ migration destinations are contributed by the feature-pq-migration module — see
+        // PqMigrationNavContributor in PqMigrationContracts.kt (wired via Koin in the app module).
+        org.koin.mp.KoinPlatform.getKoin().getAll<PqMigrationNavContributor>().forEach {
             it.contribute(this)
         }
         org.koin.mp.KoinPlatform.getKoin().getAll<LedgerNavContributor>().forEach {

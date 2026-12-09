@@ -1415,6 +1415,9 @@ Your vote can no longer be submitted.</string>
     <!-- ===== whats_new ===== -->
     <string name="whats_new_title">What\'s new</string>
 
+    <!-- ===== pqMigration (post-quantum transparent migration flow) ===== -->
+    <string name="pqMigration_selectFunds_title">Select Funds to Move</string>
+
     <!-- ===== migration (MigrationNotifier: notification channel + Orchard→Ironwood progress) ===== -->
     <string name="migration_notification_channelName">Ironwood Migration</string>
     <string name="migration_notification_channelDescription">Notifications for Orchard to Ironwood migration progress</string>
