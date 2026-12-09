@@ -3,6 +3,7 @@ package co.electriccoin.zcash.pqmigration
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import cash.z.ecc.android.sdk.PqMigrationSdk
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
@@ -23,6 +24,7 @@ import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsScre
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 
 class PqMigrationNavContributorImpl : PqMigrationNavContributor {
     override fun contribute(navGraphBuilder: NavGraphBuilder) {
@@ -50,14 +52,27 @@ class PqMigrationEntryImpl(
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
-    override suspend fun getPqAddress() = pqMigrationSdk.getPqAddress().takeIf { isEnabled }
+    // Disabled builds and accounts without their own spending key never touch the SDK.
+    override suspend fun getPqAddress(): String? =
+        if (isEnabled && accountDataSource.getSelectedAccount() is ZodlAccount) pqMigrationSdk.getPqAddress() else null
 
-    override fun observePqBalance() = pqMigrationSdk.observePqBalance()
+    override fun observePqBalance(): Flow<Zatoshi?> =
+        if (isEnabled) {
+            combine(accountDataSource.selectedAccount, pqMigrationSdk.observePqBalance()) { account, balance ->
+                balance.takeIf { account is ZodlAccount }
+            }.distinctUntilChanged()
+        } else {
+            flowOf(null)
+        }
 
     override fun observeIsHomePromptVisible(): Flow<Boolean> =
-        combine(accountDataSource.selectedAccount, pqMigrationSdk.observeBalances()) { account, balances ->
-            isEnabled && account is ZodlAccount && (balances.transparent.value > 0 || balances.shielded.value > 0)
-        }.distinctUntilChanged()
+        if (isEnabled) {
+            combine(accountDataSource.selectedAccount, pqMigrationSdk.observeBalances()) { account, balances ->
+                account is ZodlAccount && (balances.transparent.value > 0 || balances.shielded.value > 0)
+            }.distinctUntilChanged()
+        } else {
+            flowOf(false)
+        }
 
     override fun navigateToHelp() = navigationRouter.forward(PqHelpArgs)
 

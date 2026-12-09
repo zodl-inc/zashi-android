@@ -37,7 +37,7 @@ class BalanceBreakdownVM(
         combine(
             getBalancePools.observe().filterNotNull(),
             exchangeRateRepository.state,
-            if (pqMigrationEntry.isEnabled) pqMigrationEntry.observePqBalance() else flowOf(null),
+            pqMigrationEntry.observePqBalance(),
         ) { pools, exchangeRate, pqBalance ->
             createState(pools, exchangeRate, pqBalance)
         }.stateIn(

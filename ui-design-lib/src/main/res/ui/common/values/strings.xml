@@ -871,8 +871,8 @@
     <string name="settings_addressBook">Address Book</string>
     <string name="settings_whats_new">What\'s New</string>
     <string name="settings_coinholderPolling" tools:ignore="MissingTranslation">Beta: Coinholder Polling</string>
-    <string name="integrations_quantumSafe" tools:ignore="MissingTranslation">Quantum Safe</string>
-    <string name="integrations_quantumSafeSubtitle" tools:ignore="MissingTranslation">Move funds to your Quantum Safe address.</string>
+    <string name="integrations_quantumSafe">Quantum Safe</string>
+    <string name="integrations_quantumSafeSubtitle">Move funds to your Quantum Safe address.</string>
     <string name="settings_troubleshooting_menu_content_description">Additional settings</string>
     <string name="settings_troubleshooting_rescan">Rescan blockchain</string>
     <string name="settings_troubleshooting_enable_background_sync">Background sync</string>
@@ -1474,7 +1474,6 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
     <string name="pqMigration_editAmount_spendable">%1$s spendable</string>
     <string name="pqMigration_editAmount_amount">Amount</string>
-    <string name="pqMigration_editAmount_exceeds">Amount is more than the spendable balance.</string>
     <string name="pqMigration_editAmount_moving">Moving %1$s of %2$s</string>
     <string name="pqMigration_editAmount_subtitleSingle">Set how much of your shielded balance to move.</string>
     <string name="pqMigration_editAmount_useFullBalance">Use Full Balance</string>
@@ -1497,8 +1496,6 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_progress_subtitle">You can close this screen. Progress shows on Home.</string>
     <string name="pqMigration_success_title">Successfully moved</string>
     <string name="pqMigration_success_subtitle">Your funds are now at your Quantum Safe address.</string>
-    <string name="pqMigration_failure_title">Moving failed</string>
-    <string name="pqMigration_failure_subtitle">Your funds were not moved. Please try again.</string>
     <string name="pqMigration_progress_done">Done</string>
 
     <!-- ===== migration (MigrationNotifier: notification channel + Orchard→Ironwood progress) ===== -->

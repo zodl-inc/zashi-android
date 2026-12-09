@@ -1,6 +1,5 @@
 package co.electriccoin.zcash.ui.common.usecase
 
-import cash.z.ecc.android.sdk.PqMigrationFailure
 import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
@@ -14,6 +13,7 @@ import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.screen.error.ErrorArgs
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -50,13 +50,17 @@ class CreatePqMigrationProposalUseCase(
         }
     }
 
+    // Whatever the SDK throws (typed failure or not) ends in the generic error sheet, never in a crash.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun propose() {
-        val balances = pqMigrationSdk.observeBalances().first()
-        val selection = selectionRepository.selection.value.toSdkSelection(balances)
         try {
+            val balances = pqMigrationSdk.observeBalances().first()
+            val selection = selectionRepository.selection.value.toSdkSelection(balances)
             zashiProposalRepository.setPqMigrationProposal(pqMigrationSdk.proposeMigration(selection))
             navigationRouter.forward(ReviewTransactionArgs)
-        } catch (e: PqMigrationFailure) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             navigateToError(ErrorArgs.General(e))
         }
     }

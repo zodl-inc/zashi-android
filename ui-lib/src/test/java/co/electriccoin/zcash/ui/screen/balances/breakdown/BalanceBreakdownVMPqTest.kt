@@ -52,7 +52,8 @@ class BalanceBreakdownVMPqTest {
     @Test
     fun noQuantumSafeCardWhileTheEntryIsDisabled() =
         runTest(UnconfinedTestDispatcher()) {
-            every { entry.isEnabled } returns false
+            // A disabled (or non-spending-key) entry reports no balance at all.
+            every { entry.observePqBalance() } returns flowOf(null)
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
 

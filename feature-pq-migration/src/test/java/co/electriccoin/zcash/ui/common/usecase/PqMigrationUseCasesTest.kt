@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.FakePqMigrationSdk
 import cash.z.ecc.android.sdk.PqMigrationBalances
+import cash.z.ecc.android.sdk.PqMigrationSdk
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
@@ -16,6 +17,7 @@ import co.electriccoin.zcash.ui.screen.error.ErrorArgs
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
@@ -86,5 +88,30 @@ class PqMigrationUseCasesTest {
 
             verify(exactly = 2) { navigateToError(ofType<ErrorArgs.General>(), any()) }
             verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
+        }
+
+    @Test
+    fun anUnexpectedSdkExceptionShowsTheGenericErrorInsteadOfCrashing() =
+        runBlocking<Unit> {
+            val throwing =
+                mockk<PqMigrationSdk> {
+                    every { observeBalances() } returns sdk.observeBalances()
+                    coEvery { proposeMigration(any()) } throws IllegalStateException("boom")
+                }
+            val useCase =
+                CreatePqMigrationProposalUseCase(
+                    pqMigrationSdk = throwing,
+                    selectionRepository = selection,
+                    zashiProposalRepository = proposals,
+                    accountDataSource =
+                        mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns mockk<ZodlAccount>() },
+                    navigationRouter = router,
+                    navigateToError = navigateToError
+                )
+
+            useCase()
+
+            verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
+            verify(exactly = 1) { navigateToError(ofType<ErrorArgs.General>(), any()) }
         }
 }

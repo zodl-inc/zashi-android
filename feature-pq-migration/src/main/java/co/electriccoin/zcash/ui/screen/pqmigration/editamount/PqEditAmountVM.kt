@@ -198,28 +198,47 @@ class PqEditAmountVM(
         )
     }
 
-    private fun onUseFullBalanceClick() =
-        draft.update { Draft(editedPool = it.editedPool, included = PqSelection.shieldedPools.associateWith { true }) }
+    // Writes the whole balance of every pool into the draft; a saved custom amount must not survive this.
+    private fun onUseFullBalanceClick() {
+        viewModelScope.launch {
+            val balances = pqMigrationSdk.observeBalances().first()
+            draft.update {
+                Draft(
+                    editedPool = it.editedPool,
+                    included = PqSelection.shieldedPools.associateWith { true },
+                    zec =
+                        PqSelection.shieldedPools.associateWith { pool ->
+                            NumberTextFieldInnerState.fromAmount(balances[pool].convertZatoshiToZec())
+                        }
+                )
+            }
+        }
+    }
 
     private var doneJob: Job? = null
 
-    private suspend fun commit() {
+    /** Writes the draft to the selection; false (nothing written) when an amount is invalid for current balances. */
+    private suspend fun commit(): Boolean {
         val balances = pqMigrationSdk.observeBalances().first()
         val current = draft.value
         val selection = selectionRepository.selection.value
-        PqSelection.shieldedPools.filter { balances[it].value > 0 }.forEach { pool ->
-            val amount = amountOf(pool, current, selection, balances) ?: return@forEach
+        val amounts =
+            PqSelection.shieldedPools.filter { balances[it].value > 0 }.associateWith {
+                amountOf(it, current, selection, balances)
+            }
+        if (amounts.values.any { it == null }) return false
+        amounts.forEach { (pool, amount) ->
             // A pool moving its whole balance goes back to following "max"; an excluded one is stored as zero.
-            selectionRepository.setShieldedAmount(pool, amount.takeIf { it != balances[pool] })
+            selectionRepository.setShieldedAmount(pool, amount?.takeIf { it != balances[pool] })
         }
+        return true
     }
 
     private fun onDoneClick() {
         if (doneJob?.isActive == true) return
         doneJob =
             viewModelScope.launch {
-                commit()
-                navigationRouter.back()
+                if (commit()) navigationRouter.back()
             }
     }
 
@@ -275,10 +294,8 @@ private fun amountOf(
 ): Zatoshi? {
     if (!isIncluded(pool, draft, selection)) return Zatoshi(0L)
     val text = zecOf(pool, draft, selection, balances)
-    return when {
-        text.innerTextFieldState.value.isEmpty() -> Zatoshi(0L)
-        else -> text.amount?.convertZecToZatoshi()?.takeIf { it.value <= balances[pool].value }
-    }
+    // An empty field of a ticked pool is invalid (untick the pool to move nothing from it).
+    return text.amount?.convertZecToZatoshi()?.takeIf { it.value <= balances[pool].value }
 }
 
 private fun innerOf(

@@ -249,4 +249,37 @@ class PqEditAmountVMTest {
             assertEquals(emptyMap(), repository.selection.value.customAmounts)
             verify(exactly = 1) { router.back() }
         }
+
+    @Test
+    fun useFullBalanceAlsoClearsAnAmountSavedEarlier() =
+        runTest(UnconfinedTestDispatcher()) {
+            val first = vm()
+            first.pool().zecField.onValueChange(zec("1"))
+            first.current().doneButton.onClick()
+            assertEquals(Zatoshi(100_000_000L), repository.selection.value.customAmounts[PqSourcePool.ORCHARD])
+
+            val reopened = vm()
+            val button = assertNotNull(reopened.current().useFullBalanceButton)
+            button.onClick()
+
+            assertNull(reopened.current().useFullBalanceButton)
+            assertEquals(
+                0,
+                BigDecimal("3.1").compareTo(
+                    reopened
+                        .pool()
+                        .zecField.innerState.amount
+                )
+            )
+        }
+
+    @Test
+    fun anEmptyAmountOnATickedPoolDisablesDoneInsteadOfMovingZero() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+
+            vm.pool().zecField.onValueChange(NumberTextFieldInnerState())
+
+            assertFalse(vm.current().doneButton.isEnabled)
+        }
 }

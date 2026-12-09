@@ -56,7 +56,7 @@ class ReceiveVM(
             expandedIndex,
             observeSelectedWalletAccount.require(),
             observeAccountIcon.observeAll(),
-            flow { emit(pqMigrationEntry.getPqAddress()) }
+            flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
         ) { expandedIndex, account, colors, pqAddress ->
             val icon =
                 if (account is ZodlAccount) {

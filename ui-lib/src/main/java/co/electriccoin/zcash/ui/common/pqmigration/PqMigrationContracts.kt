@@ -23,7 +23,7 @@ interface PqMigrationEntry {
     suspend fun getPqAddress(): String?
 
     /** Live balance already held at the PQ transparent address. */
-    fun observePqBalance(): Flow<Zatoshi>
+    fun observePqBalance(): Flow<Zatoshi?>
 
     /** Whether the Home "New: Quantum Safe Address" prompt is shown: enabled, a spendable wallet with funds to move. */
     fun observeIsHomePromptVisible(): Flow<Boolean>

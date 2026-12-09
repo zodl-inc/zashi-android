@@ -1420,7 +1420,6 @@
     <string name="pqMigration_balances_pool">Quantum Safe transparente</string>
     <string name="pqMigration_editAmount_amount">Monto</string>
     <string name="pqMigration_editAmount_done">Listo</string>
-    <string name="pqMigration_editAmount_exceeds">El monto supera el saldo disponible.</string>
     <string name="pqMigration_editAmount_ironwoodNote">Estos fondos ya se pueden recuperar frente a ataques cuánticos. Al moverlos pasan a ser públicos.</string>
     <string name="pqMigration_editAmount_moving">Moviendo %1$s de %2$s</string>
     <string name="pqMigration_editAmount_spendable">%1$s disponibles</string>
@@ -1428,8 +1427,6 @@
     <string name="pqMigration_editAmount_subtitleSingle">Elige cuánto de tu saldo protegido mover.</string>
     <string name="pqMigration_editAmount_title">Monto protegido</string>
     <string name="pqMigration_editAmount_useFullBalance">Usar todo el saldo</string>
-    <string name="pqMigration_failure_subtitle">Tus fondos no se movieron. Inténtalo de nuevo.</string>
-    <string name="pqMigration_failure_title">No se pudo mover</string>
     <string name="pqMigration_help_body">Elige qué saldos mover y cuánto.</string>
     <string name="pqMigration_help_gotIt">Entendido</string>
     <string name="pqMigration_help_point1_text">Selecciona un saldo para moverlo entero, o edita el monto para mover menos.</string>

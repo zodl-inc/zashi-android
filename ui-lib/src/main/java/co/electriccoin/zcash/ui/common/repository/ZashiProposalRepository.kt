@@ -24,6 +24,7 @@ import co.electriccoin.zcash.ui.common.datasource.sizeBoundFor
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -214,6 +215,8 @@ class ZashiProposalRepositoryImpl(
         try {
             val txId = pqMigrationSdk.submitMigration(proposal.migration, usk)
             SubmitResult.Success(listOf(txId.value.byteArray.joinToString("") { "%02x".format(it) }))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             SubmitResult.Error(e)
         }
