@@ -47,11 +47,15 @@
     <string name="ledger_scan_advanced_message">Déjalo en 0 a menos que hayas usado otro número de cuenta de este Ledger en otra billetera.</string>
     <string name="ledger_scan_accountIndex_label">Índice de cuenta</string>
     <string name="ledger_scan_accountIndex_hint">Introduce un número del %1$d al %2$d</string>
+    <string name="ledger_scan_accountIndex_deviceNote">Tu Ledger mostrará esta cuenta como \"Account #%1$d\".</string>
 
     <!-- Approve on device -->
     <string name="ledger_handshake_waiting_title">Esperando la aprobación</string>
     <string name="ledger_handshake_waiting_subtitle">Revisa la pantalla de tu Ledger.</string>
     <string name="ledger_handshake_retry">Reintentar</string>
+    <string name="ledger_handshake_ufvk_title">Revisa tu clave de visualización</string>
+    <string name="ledger_handshake_ufvk_message">Comprueba que el principio y el final coincidan con lo que muestra tu Ledger.</string>
+    <string name="ledger_handshake_ufvk_cta">Siguiente</string>
 
     <!-- Error sheets -->
     <string name="ledger_error_tryAgain">Intentar de nuevo</string>

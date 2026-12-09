@@ -9,6 +9,10 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- Ledger: after the Ledger shares the account, and before it is added, the connect flow shows the account's whole
+  viewing key with its beginning and end highlighted, to check against what the Ledger showed when it shared the key.
+- Ledger: under Advanced options, the connect flow says which account number the Ledger will show for the account index
+  entered. The Ledger counts accounts from 1, so account index 0 is "Account #1" on the device.
 - Ledger: Swap and Pay no longer create a proposal for a 0 ZEC amount from a Ledger account; the error dialog says why.
 - Ledger: Send no longer accepts 0 ZEC from a Ledger account, which Zcash app 3.11.1 and later would sign without
   showing the memo. The amount field says why, Review stays off, and no proposal is created. Other accounts are

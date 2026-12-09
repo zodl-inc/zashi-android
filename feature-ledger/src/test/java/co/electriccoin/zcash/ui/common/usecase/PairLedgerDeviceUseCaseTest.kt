@@ -58,7 +58,7 @@ class PairLedgerDeviceUseCaseTest {
 
             val result = useCase(pairing, repository, existing = emptyList()).invoke(device, firstAccount)
 
-            assertTrue(result is PairLedgerDeviceResult.Paired)
+            assertEquals(PairLedgerDeviceResult.Paired(ufvk = "ufvk-new"), result)
             assertSame(pairing, repository.get())
         }
 
@@ -115,7 +115,7 @@ class PairLedgerDeviceUseCaseTest {
 
             val result = useCase(pairing, repository, existing = listOf(keystone)).invoke(device, firstAccount)
 
-            assertTrue(result is PairLedgerDeviceResult.Paired)
+            assertEquals(PairLedgerDeviceResult.Paired(ufvk = "ufvk-shared"), result)
         }
 
     @Test

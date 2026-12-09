@@ -14,6 +14,12 @@ data class LedgerHandshakeState(
      */
     val isConnecting: Boolean,
     /**
+     * The viewing key the Ledger just exported, once a fresh pairing awaits import: the page shows
+     * it whole, for the user to compare with the device, in place of the placeholder rows and the
+     * callout.
+     */
+    val ufvk: LedgerUfvkComparison?,
+    /**
      * A disabled Connect while the handshake runs; afterwards it retries, or repeats the sheet's
      * primary action.
      */
@@ -41,6 +47,7 @@ data class LedgerHandshakeState(
                             "Check the request and approve it."
                     ),
                 isConnecting = true,
+                ufvk = null,
                 primaryButton = ButtonState(stringRes("Connect"), isEnabled = false),
                 errorSheet = null,
                 permissionRequestNonce = 0,
@@ -56,6 +63,20 @@ data class LedgerHandshakeState(
             )
 
         val previewErrorDismissed = previewError.copy(errorSheet = null)
+
+        val previewUfvk =
+            previewConnecting.copy(
+                title = stringRes("Check Your Viewing Key"),
+                message = stringRes("Check that the beginning and end match what your Ledger shows."),
+                isConnecting = false,
+                ufvk =
+                    LedgerUfvkComparison(
+                        "uview1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+                            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
+                            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+                    ),
+                primaryButton = ButtonState(stringRes("Next")),
+            )
 
         val previewAlreadyAdded =
             previewError.copy(

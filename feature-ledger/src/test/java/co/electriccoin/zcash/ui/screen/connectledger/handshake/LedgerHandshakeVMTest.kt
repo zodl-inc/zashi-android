@@ -82,23 +82,6 @@ class LedgerHandshakeVMTest {
     }
 
     @Test
-    fun theHandshakeStartsOnItsOwnAndAFreshPairingReplacesTheScreenWithNewOrActive() =
-        runTest(dispatcher) {
-            val navigationRouter = mockk<NavigationRouter>(relaxed = true)
-            val pairLedgerDevice =
-                mockk<PairLedgerDeviceUseCase> {
-                    coEvery { this@mockk.invoke(any(), any()) } returns PairLedgerDeviceResult.Paired
-                }
-            val vm = vm(pairLedgerDevice = pairLedgerDevice, navigationRouter = navigationRouter)
-            collect(vm)
-            runCurrent()
-
-            coVerify(exactly = 1) { pairLedgerDevice.invoke(device, account) }
-            verify(exactly = 1) { navigationRouter.replace(HWNewOrActiveArgs(HWWalletEnrollment.Ledger)) }
-            verify(exactly = 0) { navigationRouter.forward(HWNewOrActiveArgs(HWWalletEnrollment.Ledger)) }
-        }
-
-    @Test
     fun whileTheHandshakeRunsThePageWaitsBehindADisabledConnect() =
         runTest(dispatcher) {
             val pending = CompletableDeferred<PairLedgerDeviceResult>()
@@ -117,6 +100,7 @@ class LedgerHandshakeVMTest {
             assertEquals(R.string.ledger_scan_select_cta, state.primaryButton.text.resourceId())
             assertFalse(state.primaryButton.isEnabled)
             assertNull(state.errorSheet)
+            assertNull(state.ufvk)
         }
 
     @Test
@@ -340,7 +324,7 @@ class LedgerHandshakeVMTest {
                         if (attempts == 1) {
                             throw mockk<LedgerException.WrongApp>(relaxed = true)
                         }
-                        PairLedgerDeviceResult.Paired
+                        PairLedgerDeviceResult.Paired(UFVK)
                     }
                 }
             val vm = vm(pairLedgerDevice = pairLedgerDevice, navigationRouter = navigationRouter)
@@ -353,7 +337,7 @@ class LedgerHandshakeVMTest {
             runCurrent()
 
             coVerify(exactly = 2) { pairLedgerDevice.invoke(device, account) }
-            verify(exactly = 1) { navigationRouter.replace(HWNewOrActiveArgs(HWWalletEnrollment.Ledger)) }
+            assertNotNull(vm.state.value.ufvk)
         }
 
     @Test
@@ -661,7 +645,7 @@ class LedgerHandshakeVMTest {
 
             vm.state.value.onBack()
             runCurrent()
-            pending.complete(PairLedgerDeviceResult.Paired)
+            pending.complete(PairLedgerDeviceResult.Paired(UFVK))
             runCurrent()
 
             verify(exactly = 1) { navigationRouter.back() }
@@ -747,3 +731,5 @@ class LedgerHandshakeVMTest {
 }
 
 private const val WRONG_APP_STATUS = 0x6E00
+
+private const val UFVK = "uview1test"

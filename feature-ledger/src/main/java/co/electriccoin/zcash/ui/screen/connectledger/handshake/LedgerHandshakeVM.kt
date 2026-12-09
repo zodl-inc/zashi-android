@@ -88,10 +88,14 @@ class LedgerHandshakeVM(
     private fun createState(internal: LedgerHandshakeInternalState): LedgerHandshakeState {
         val sheets = issueSheets(internal)
         val isConnecting = internal.phase == LedgerHandshakePhase.CONNECTING
+        val pairedUfvk = internal.pairedUfvk
+        val isPaired = pairedUfvk != null
         return LedgerHandshakeState(
-            title = stringRes(R.string.ledger_handshake_title),
-            message = stringRes(R.string.ledger_handshake_message),
+            title = stringRes(if (isPaired) R.string.ledger_handshake_ufvk_title else R.string.ledger_handshake_title),
+            message =
+                stringRes(if (isPaired) R.string.ledger_handshake_ufvk_message else R.string.ledger_handshake_message),
             isConnecting = isConnecting,
+            ufvk = pairedUfvk?.let { LedgerUfvkComparison(it) },
             primaryButton = createPrimaryButton(internal, sheets),
             errorSheet = if (internal.isSheetShown) createErrorSheet(internal, sheets) else null,
             permissionRequestNonce = internal.permissionRequestNonce,
@@ -104,7 +108,8 @@ class LedgerHandshakeVM(
      * The Figma CTA slot: a disabled Connect while the Ledger is asked, and Retry, which pairs the
      * same device again, once an issue has stopped it. An issue only Settings or a missing radio can
      * fix words the button after the sheet's action, one that trying again cannot fix leaves the
-     * disabled Connect, and an account already in the wallet offers Go to Account.
+     * disabled Connect, and an account already in the wallet offers Go to Account. A fresh pairing
+     * offers Next once its viewing key is on screen.
      */
     private fun createPrimaryButton(
         internal: LedgerHandshakeInternalState,
@@ -113,6 +118,13 @@ class LedgerHandshakeVM(
         val alreadyAdded = internal.alreadyAdded
         val issue = internal.issue
         return when {
+            internal.pairedUfvk != null -> {
+                ButtonState(
+                    text = stringRes(R.string.ledger_handshake_ufvk_cta),
+                    onClick = ::onNextClick,
+                )
+            }
+
             alreadyAdded != null -> {
                 ButtonState(
                     text = stringRes(R.string.ledger_error_alreadyAdded_primary),
@@ -219,6 +231,7 @@ class LedgerHandshakeVM(
                 phase = LedgerHandshakePhase.CONNECTING,
                 issue = null,
                 alreadyAdded = null,
+                pairedUfvk = null,
                 isSheetShown = false,
             )
         }
@@ -226,8 +239,10 @@ class LedgerHandshakeVM(
     }
 
     /**
-     * On success this screen is replaced, so backing out of the birthday screens lands on the
-     * open-the-app screen rather than on a finished handshake. An account that was only missing its
+     * A fresh pairing first shows the viewing key the Ledger exported, for the user to compare with
+     * the device before the account is imported; Next then replaces this screen, so backing out of
+     * the birthday screens lands on the open-the-app screen rather than on a finished handshake. An
+     * account that was only missing its
      * binding, or is being paired again, needs no birthday: it is connected again at once. The wrong
      * Ledger shows its issue, and Try again pairs the same device again, which may have switched
      * seeds since.
@@ -248,7 +263,7 @@ class LedgerHandshakeVM(
             currentCoroutineContext().ensureActive()
             when (result) {
                 is PairLedgerDeviceResult.Paired -> {
-                    navigationRouter.replace(HWNewOrActiveArgs(HWWalletEnrollment.Ledger))
+                    showPairedUfvk(result.ufvk)
                 }
 
                 is PairLedgerDeviceResult.Rebound -> {
@@ -281,6 +296,10 @@ class LedgerHandshakeVM(
             }
             navigateToError(ErrorArgs.General(e))
         }
+    }
+
+    private fun onNextClick() {
+        navigationRouter.replace(HWNewOrActiveArgs(HWWalletEnrollment.Ledger))
     }
 
     private fun onGoToAccountClick(account: WalletAccount) =
@@ -351,6 +370,18 @@ class LedgerHandshakeVM(
         }
     }
 
+    private fun showPairedUfvk(ufvk: String) {
+        internalState.update {
+            it.copy(
+                phase = LedgerHandshakePhase.PAIRED,
+                issue = null,
+                alreadyAdded = null,
+                pairedUfvk = ufvk,
+                isSheetShown = false,
+            )
+        }
+    }
+
     private fun showAlreadyAdded(account: WalletAccount) {
         internalState.update {
             it.copy(
@@ -367,6 +398,11 @@ private data class LedgerHandshakeInternalState(
     val phase: LedgerHandshakePhase = LedgerHandshakePhase.CONNECTING,
     val issue: LedgerIssue? = null,
     val alreadyAdded: WalletAccount? = null,
+    /**
+     * The encoded viewing key of a fresh pairing awaiting import, shown for comparison; set only in
+     * [LedgerHandshakePhase.PAIRED].
+     */
+    val pairedUfvk: String? = null,
     val isSheetShown: Boolean = false,
     val canRequestPermissionsAgain: Boolean = false,
     val permissionRequestNonce: Int = 0,
@@ -377,4 +413,9 @@ private enum class LedgerHandshakePhase {
     PERMISSION,
     CONNECTING,
     IDLE,
+
+    /**
+     * A fresh pairing succeeded and its viewing key is on screen, waiting for Next.
+     */
+    PAIRED,
 }

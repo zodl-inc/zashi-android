@@ -52,7 +52,7 @@ class PairLedgerDeviceUseCase(
 
             existing == null -> {
                 ledgerPairingRepository.set(pairing)
-                PairLedgerDeviceResult.Paired
+                PairLedgerDeviceResult.Paired(ufvk = pairing.ufvk.encoding)
             }
 
             existing.isBound -> {
@@ -94,7 +94,13 @@ class PairLedgerDeviceUseCase(
 }
 
 sealed interface PairLedgerDeviceResult {
-    data object Paired : PairLedgerDeviceResult
+    /**
+     * The pairing is stashed for import; [ufvk] is its encoded viewing key, for the user to compare
+     * with what the Ledger showed before the account is imported.
+     */
+    data class Paired(
+        val ufvk: String
+    ) : PairLedgerDeviceResult
 
     data class AlreadyAdded(
         val account: WalletAccount
