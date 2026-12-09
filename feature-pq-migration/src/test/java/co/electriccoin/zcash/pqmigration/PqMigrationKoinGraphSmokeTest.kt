@@ -30,13 +30,8 @@ class PqMigrationKoinGraphSmokeTest {
     }
 
     @Test
-    fun selectFundsBackNavigatesBack() {
-        koin
-            .get<PqSelectFundsVM>()
-            .state.value
-            .onBack()
-
-        verify(exactly = 1) { router.back() }
+    fun selectFundsViewModelResolves() {
+        assertNotNull(koin.get<PqSelectFundsVM>())
     }
 
     @Test

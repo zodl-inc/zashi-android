@@ -1417,6 +1417,15 @@ Your vote can no longer be submitted.</string>
 
     <!-- ===== pqMigration (post-quantum transparent migration flow) ===== -->
     <string name="pqMigration_selectFunds_title">Select Funds to Move</string>
+    <string name="pqMigration_selectFunds_subtitle">Each balance you select moves in full. Edit the amount to move less.</string>
+    <string name="pqMigration_selectFunds_shielded">Shielded</string>
+    <string name="pqMigration_selectFunds_transparent">Transparent</string>
+    <string name="pqMigration_selectFunds_editAmount">Edit Amount</string>
+    <string name="pqMigration_selectFunds_total">Total amount</string>
+    <string name="pqMigration_selectFunds_sendTo">Send to</string>
+    <string name="pqMigration_selectFunds_quantumSafeAddress">Quantum Safe Address</string>
+    <string name="pqMigration_selectFunds_shieldedDisclaimer">Shielded funds become public on the blockchain once moved.</string>
+    <string name="pqMigration_selectFunds_review">Review</string>
 
     <!-- ===== migration (MigrationNotifier: notification channel + Orchard→Ironwood progress) ===== -->
     <string name="migration_notification_channelName">Ironwood Migration</string>

@@ -6,6 +6,8 @@ import co.electriccoin.zcash.pqmigration.PqMigrationEntryImpl
 import co.electriccoin.zcash.pqmigration.PqMigrationNavContributorImpl
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
+import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
+import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsVM
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -20,6 +22,8 @@ val featurePqMigrationModule =
 
         // Replace with the real SDK implementation once core supports PQ transparent funds.
         single<PqMigrationSdk> { FakePqMigrationSdk() }
+
+        singleOf(::PqMigrationSelectionRepositoryImpl) bind PqMigrationSelectionRepository::class
 
         viewModelOf(::PqSelectFundsVM)
     }
