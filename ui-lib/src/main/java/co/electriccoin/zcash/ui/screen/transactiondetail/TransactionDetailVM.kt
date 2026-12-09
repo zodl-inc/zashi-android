@@ -24,12 +24,14 @@ import co.electriccoin.zcash.ui.common.model.SwapStatus.SUCCESS
 import co.electriccoin.zcash.ui.common.repository.ReceiveTransaction
 import co.electriccoin.zcash.ui.common.repository.SendTransaction
 import co.electriccoin.zcash.ui.common.repository.ShieldTransaction
+import co.electriccoin.zcash.ui.common.repository.TransactionSwapMetadata
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.common.usecase.DetailedTransactionData
 import co.electriccoin.zcash.ui.common.usecase.FlipTransactionBookmarkUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionDetailByIdUseCase
 import co.electriccoin.zcash.ui.common.usecase.MarkTxMemoAsReadUseCase
 import co.electriccoin.zcash.ui.common.usecase.SendTransactionAgainUseCase
+import co.electriccoin.zcash.ui.common.usecase.SwapQuoteStatusData
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.util.StringResource
@@ -175,6 +177,14 @@ class TransactionDetailVM(
             ?.depositAddress
             ?: recipient?.address.orEmpty()
 
+    /**
+     * The saved record of a swap whose status is never looked up (see [SwapQuoteStatusData.savedStatus]), such as a
+     * Maya swap while SwapKit is switched off: its detail shows the saved amounts, assets, recipient and price
+     * tolerance in place of a looked-up status. Null for every other swap, including one whose status is loading.
+     */
+    private val SwapQuoteStatusData.untrackedSwapMetadata: TransactionSwapMetadata?
+        get() = metadata?.takeIf { status == null && savedStatus != null }
+
     @Suppress("CyclomaticComplexMethod")
     private fun createTransactionInfoState(transaction: DetailedTransactionData): TransactionDetailInfoState {
         log("createTransactionInfoState ${transaction.transaction}")
@@ -182,19 +192,25 @@ class TransactionDetailVM(
             is SendTransaction -> {
                 when {
                     transaction.swap != null -> {
+                        val savedSwap = transaction.swap.untrackedSwapMetadata
                         val recipient =
                             transaction.swap.status
                                 ?.destinationAddress
                                 ?.address
+                                ?: savedSwap?.destinationAddress
                         SendSwapState(
                             status = transaction.swap.swapStatus,
                             message = getSwapMessage.getMessage(transaction.swap),
                             quoteHeader =
-                                mapper.createTransactionDetailQuoteHeaderState(
-                                    swap = transaction.swap.status,
-                                    originAsset = transaction.swap.originAsset,
-                                    destinationAsset = transaction.swap.destinationAsset
-                                ),
+                                if (savedSwap != null) {
+                                    mapper.createSavedSwapQuoteHeaderState(savedSwap)
+                                } else {
+                                    mapper.createTransactionDetailQuoteHeaderState(
+                                        swap = transaction.swap.status,
+                                        originAsset = transaction.swap.originAsset,
+                                        destinationAsset = transaction.swap.destinationAsset
+                                    )
+                                },
                             depositAddress = stringResByAddress(value = transaction.swapDepositAddress()),
                             totalFees =
                                 transaction.metadata.swapMetadata
@@ -228,7 +244,7 @@ class TransactionDetailVM(
                                     { onCopyToClipboard(recipient) }
                                 },
                             maxSlippage =
-                                transaction.swap.status?.maxSlippage?.let {
+                                (transaction.swap.status?.maxSlippage ?: savedSwap?.slippage)?.let {
                                     stringResByNumber(it, 0) + stringRes("%")
                                 },
                             note = transaction.metadata.note?.let { stringRes(it) },
