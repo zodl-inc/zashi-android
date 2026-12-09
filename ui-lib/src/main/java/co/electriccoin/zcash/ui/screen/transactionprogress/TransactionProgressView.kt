@@ -122,6 +122,14 @@ private fun BottomBar(state: TransactionProgressState) {
         if (state.secondaryButton != null) {
             ZashiButton(
                 state = state.secondaryButton,
+                // The default secondary fill equals the screen background in dark, so on the receipt screen (Quantum
+                // Safe) it would read as plain text; fill it like the receipt card instead.
+                defaultSecondaryColors =
+                    if (state.receipt != null) {
+                        ZashiButtonDefaults.secondaryColors(containerColor = ZashiColors.Surfaces.bgSecondary)
+                    } else {
+                        ZashiButtonDefaults.secondaryColors()
+                    },
                 modifier =
                     Modifier
                         .fillMaxWidth()
