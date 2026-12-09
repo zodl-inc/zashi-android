@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.electriccoin.zcash.ui.design.component.BlankBgScaffold
+import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiCheckboxIndicator
@@ -160,6 +162,7 @@ private fun PoolCard(state: PqPoolCardState) {
         Row(
             modifier =
                 Modifier
+                    .heightIn(min = CARD_MIN_HEIGHT)
                     .clickable(onClick = state.onClick)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -197,11 +200,31 @@ private fun PoolCard(state: PqPoolCardState) {
                     )
                 }
             }
-            state.editAmountButton?.let { ZashiButton(state = it, minHeight = 32.dp) }
+            state.editAmountButton?.let { EditAmountPill(it) }
             ZashiCheckboxIndicator(state.isChecked)
         }
     }
 }
+
+/** The small "Edit Amount" pill of the Shielded card (Figma: secondary xs button). */
+@Composable
+private fun EditAmountPill(state: ButtonState) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = ZashiColors.Btns.Secondary.btnSecondaryBg,
+        onClick = state.onClick,
+    ) {
+        Text(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            text = state.text.getValue(),
+            style = ZashiTypography.textSm,
+            fontWeight = FontWeight.SemiBold,
+            color = ZashiColors.Btns.Secondary.btnSecondaryFg,
+        )
+    }
+}
+
+private val CARD_MIN_HEIGHT = 84.dp
 
 @Composable
 private fun SummaryRow(

@@ -1453,7 +1453,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_review_fromTransparent">From Transparent</string>
     <string name="pqMigration_review_fee">Network fee</string>
     <string name="pqMigration_review_receive">You\'ll receive</string>
-    <string name="pqMigration_review_acknowledge">I understand that moving these funds to my Quantum Safe address cannot be undone.</string>
+    <string name="pqMigration_review_acknowledge">I understand that moving these funds to a Quantum Safe address makes the amount, the address\'s balance and its future payments public on the blockchain.</string>
     <string name="pqMigration_review_move">Move %1$s</string>
     <string name="pqMigration_progress_title">Moving your funds...</string>
     <string name="pqMigration_progress_subtitle">You can close this screen. Progress shows on Home.</string>
