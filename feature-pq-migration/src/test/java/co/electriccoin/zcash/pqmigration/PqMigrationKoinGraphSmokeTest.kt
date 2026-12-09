@@ -8,6 +8,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
+import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoVM
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementVM
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountVM
 import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpVM
@@ -50,6 +51,7 @@ class PqMigrationKoinGraphSmokeTest {
         assertNotNull(koin.get<PqEditAmountVM>())
         assertNotNull(koin.get<PqAnnouncementVM>())
         assertNotNull(koin.get<PqHelpVM>())
+        assertNotNull(koin.get<PqAddressInfoVM>())
     }
 
     @Test

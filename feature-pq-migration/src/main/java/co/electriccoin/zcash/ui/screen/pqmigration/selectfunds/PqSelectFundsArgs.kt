@@ -216,7 +216,7 @@ private fun PoolCard(state: PqPoolCardState) {
 private fun EditAmountPill(state: ButtonState) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = ZashiColors.Btns.Secondary.btnSecondaryBg,
+        color = ZashiColors.Surfaces.bgSecondary,
         onClick = state.onClick,
     ) {
         Text(
@@ -224,7 +224,7 @@ private fun EditAmountPill(state: ButtonState) {
             text = state.text.getValue(),
             style = ZashiTypography.textSm,
             fontWeight = FontWeight.SemiBold,
-            color = ZashiColors.Btns.Secondary.btnSecondaryFg,
+            color = ZashiColors.Text.textPrimary,
         )
     }
 }

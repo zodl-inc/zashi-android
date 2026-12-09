@@ -30,7 +30,6 @@ import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.PqTransparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Sapling
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Transparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Unified
-import co.electriccoin.zcash.ui.screen.receive.info.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.receive.info.ShieldedAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.receive.info.TransparentAddressInfoArgs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -226,7 +225,7 @@ class ReceiveVM(
 
             Transparent -> navigationRouter.forward(TransparentAddressInfoArgs)
 
-            PqTransparent -> navigationRouter.forward(PqAddressInfoArgs)
+            PqTransparent -> pqMigrationEntry.navigateToAddressInfo()
         }
     }
 }

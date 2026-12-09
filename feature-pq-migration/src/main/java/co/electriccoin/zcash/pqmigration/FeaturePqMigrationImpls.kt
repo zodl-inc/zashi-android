@@ -10,6 +10,8 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.dialogComposable
+import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
+import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoScreen
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementScreen
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
@@ -29,6 +31,7 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
             dialogComposable<PqEditAmountArgs> { PqEditAmountScreen() }
             dialogComposable<PqAnnouncementArgs> { PqAnnouncementScreen() }
             dialogComposable<PqHelpArgs> { PqHelpScreen() }
+            dialogComposable<PqAddressInfoArgs> { PqAddressInfoScreen() }
         }
     }
 }
@@ -55,6 +58,8 @@ class PqMigrationEntryImpl(
         combine(accountDataSource.selectedAccount, pqMigrationSdk.observeBalances()) { account, balances ->
             isEnabled && account is ZodlAccount && (balances.transparent.value > 0 || balances.shielded.value > 0)
         }.distinctUntilChanged()
+
+    override fun navigateToAddressInfo() = navigationRouter.forward(PqAddressInfoArgs)
 
     override fun navigateToAnnouncement() = navigationRouter.forward(PqAnnouncementArgs)
 

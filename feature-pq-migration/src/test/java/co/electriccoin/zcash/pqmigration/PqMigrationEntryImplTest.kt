@@ -9,6 +9,7 @@ import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
 import io.mockk.every
@@ -42,6 +43,13 @@ class PqMigrationEntryImplTest {
 
         verify(exactly = 1) { router.forward(PqSelectFundsArgs) }
         assertEquals(false, selection.selection.value.includeShielded)
+    }
+
+    @Test
+    fun opensTheAddressExplainer() {
+        entry().navigateToAddressInfo()
+
+        verify(exactly = 1) { router.forward(PqAddressInfoArgs) }
     }
 
     @Test
