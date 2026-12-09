@@ -296,13 +296,11 @@ internal fun createHomeMessage(
     isPqMigrationVisible: Boolean = false,
 ): HomeMessageData? =
     when {
+        // The Quantum Safe prompt is the highest message right after the status ones (sync, errors, ...): it outranks
+        // the backup, shield-funds and Orchard migration messages. While a status message shows, it waits.
+        isPqMigrationVisible && runtimeMessage?.isStatusMessage() != true -> HomeMessageData.PqMigration
+
         backup is WalletBackupData.Available -> HomeMessageData.Backup
-
-        // The status messages (sync, errors, disconnected, ...) come first, then the Quantum Safe prompt, which the
-        // product ranks above the shield-funds nudge; everything optional follows.
-        runtimeMessage != null && runtimeMessage !is HomeMessageData.ShieldFunds -> runtimeMessage
-
-        isPqMigrationVisible -> HomeMessageData.PqMigration
 
         runtimeMessage != null -> runtimeMessage
 
@@ -318,6 +316,13 @@ internal fun createHomeMessage(
 
         else -> null
     }
+
+/**
+ * The messages about the wallet's connection and sync state. Everything else a [RuntimeMessage] can be (the shield
+ * funds nudge, the Orchard migration banner) is an action prompt, which the Quantum Safe prompt outranks.
+ */
+internal fun RuntimeMessage.isStatusMessage(): Boolean =
+    this !is HomeMessageData.ShieldFunds && this !is MigrationHomeMessage
 
 /**
  * Pure decision function behind [GetHomeMessageUseCase]'s `prioritizeMessage` — extracted (like
@@ -346,7 +351,8 @@ internal fun prioritizeHomeMessage(
             null
         }
 
-        message is RuntimeMessage || message is HomeMessageData.Backup -> {
+        // The Quantum Safe prompt bypasses the hysteresis too: a sync message shown before it must not hide it.
+        message is RuntimeMessage || message is HomeMessageData.Backup || message is HomeMessageData.PqMigration -> {
             message
         }
 
