@@ -45,6 +45,7 @@ import co.electriccoin.zcash.ui.design.component.SwapTokenAmountState
 import co.electriccoin.zcash.ui.design.component.TextFieldState
 import co.electriccoin.zcash.ui.design.component.ZashiBottomBar
 import co.electriccoin.zcash.ui.design.component.ZashiButton
+import co.electriccoin.zcash.ui.design.component.ZashiCheckboxCard
 import co.electriccoin.zcash.ui.design.component.ZashiChipButton
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationBottomSheet
 import co.electriccoin.zcash.ui.design.component.ZashiHorizontalDivider
@@ -175,6 +176,11 @@ fun ReviewTransactionView(state: ReviewTransactionState) {
                         is SimpleListItemState -> {
                             Spacer(12.dp)
                             ListItemWidget(item)
+                        }
+
+                        is AcknowledgementState -> {
+                            Spacer(24.dp)
+                            ZashiCheckboxCard(state = item.checkbox)
                         }
 
                         DividerState -> {

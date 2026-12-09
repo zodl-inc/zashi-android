@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.component.CheckboxState
 import co.electriccoin.zcash.ui.design.component.ChipButtonState
 import co.electriccoin.zcash.ui.design.component.SwapQuoteHeaderState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
@@ -83,6 +84,11 @@ data class MessagePlaceholderState(
 data class OrchardPrivacyWarningState(
     val title: String,
     val body: String,
+) : ReviewTransactionItemState
+
+/** An acknowledgement the user has to tick before the primary button works (e.g. the PQ migration review). */
+data class AcknowledgementState(
+    val checkbox: CheckboxState,
 ) : ReviewTransactionItemState
 
 data object DividerState : ReviewTransactionItemState

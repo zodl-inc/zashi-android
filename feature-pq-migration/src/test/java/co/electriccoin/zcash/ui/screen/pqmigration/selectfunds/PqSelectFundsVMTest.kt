@@ -3,7 +3,9 @@ package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 import cash.z.ecc.android.sdk.FakePqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +36,9 @@ class PqSelectFundsVMTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm() = PqSelectFundsVM(router, repository, FakePqMigrationSdk())
+    private val createProposal = mockk<CreatePqMigrationProposalUseCase>(relaxed = true)
+
+    private fun vm() = PqSelectFundsVM(router, repository, FakePqMigrationSdk(), createProposal)
 
     @Test
     fun startsWithTransparentCheckedShieldedUncheckedAndNoEditButton() =
@@ -88,6 +92,17 @@ class PqSelectFundsVMTest {
             assertNotNull(assertNotNull(vm.state.value).shielded.editAmountButton).onClick()
 
             verify(exactly = 1) { router.forward(PqEditAmountArgs) }
+        }
+
+    @Test
+    fun reviewBuildsTheProposal() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+
+            assertNotNull(vm.state.value).reviewButton.onClick()
+
+            coVerify(exactly = 1) { createProposal() }
         }
 
     @Test

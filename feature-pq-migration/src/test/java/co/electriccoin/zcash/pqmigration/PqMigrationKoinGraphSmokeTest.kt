@@ -3,8 +3,14 @@ package co.electriccoin.zcash.pqmigration
 import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.pqmigration.di.featurePqMigrationModule
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.datasource.ZashiSpendingKeyDataSource
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
+import co.electriccoin.zcash.ui.common.repository.BiometricRepository
+import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
+import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountVM
+import co.electriccoin.zcash.ui.screen.pqmigration.progress.PqProgressVM
+import co.electriccoin.zcash.ui.screen.pqmigration.review.PqReviewVM
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsVM
 import io.mockk.mockk
@@ -19,7 +25,16 @@ class PqMigrationKoinGraphSmokeTest {
 
     private val koin =
         koinApplication {
-            modules(featurePqMigrationModule, module { single<NavigationRouter> { router } })
+            modules(
+                featurePqMigrationModule,
+                module {
+                    // Dependencies the module takes from ui-lib.
+                    single<NavigationRouter> { router }
+                    single { mockk<NavigateToErrorUseCase>(relaxed = true) }
+                    single { mockk<ZashiSpendingKeyDataSource>(relaxed = true) }
+                    single { mockk<BiometricRepository>(relaxed = true) }
+                }
+            )
         }.koin
 
     @Test
@@ -30,8 +45,11 @@ class PqMigrationKoinGraphSmokeTest {
     }
 
     @Test
-    fun selectFundsViewModelResolves() {
+    fun allViewModelsResolve() {
         assertNotNull(koin.get<PqSelectFundsVM>())
+        assertNotNull(koin.get<PqEditAmountVM>())
+        assertNotNull(koin.get<PqReviewVM>())
+        assertNotNull(koin.get<PqProgressVM>())
     }
 
     @Test

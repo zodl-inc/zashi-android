@@ -1435,6 +1435,20 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_emptyPools">Pools without funds</string>
     <string name="pqMigration_editAmount_emptyPool">%1$s: 0 ZEC</string>
     <string name="pqMigration_editAmount_done">Done</string>
+    <string name="pqMigration_review_title">Review</string>
+    <string name="pqMigration_review_fromShielded">From Shielded</string>
+    <string name="pqMigration_review_fromTransparent">From Transparent</string>
+    <string name="pqMigration_review_fee">Network fee</string>
+    <string name="pqMigration_review_receive">You\'ll receive</string>
+    <string name="pqMigration_review_acknowledge">I understand that moving these funds to my Quantum Safe address cannot be undone.</string>
+    <string name="pqMigration_review_move">Move %1$s</string>
+    <string name="pqMigration_progress_title">Moving your funds...</string>
+    <string name="pqMigration_progress_subtitle">You can close this screen. Progress shows on Home.</string>
+    <string name="pqMigration_success_title">Successfully moved</string>
+    <string name="pqMigration_success_subtitle">Your funds are now at your Quantum Safe address.</string>
+    <string name="pqMigration_failure_title">Moving failed</string>
+    <string name="pqMigration_failure_subtitle">Your funds were not moved. Please try again.</string>
+    <string name="pqMigration_progress_done">Done</string>
 
     <!-- ===== migration (MigrationNotifier: notification channel + Orchard→Ironwood progress) ===== -->
     <string name="migration_notification_channelName">Ironwood Migration</string>
