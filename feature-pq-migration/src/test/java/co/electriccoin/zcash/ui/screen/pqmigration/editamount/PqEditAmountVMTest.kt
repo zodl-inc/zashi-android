@@ -1,15 +1,21 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
 import cash.z.ecc.android.sdk.FakePqMigrationSdk
+import cash.z.ecc.android.sdk.PqMigrationBalances
 import cash.z.ecc.android.sdk.PqSourcePool
+import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -26,6 +32,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PqEditAmountVMTest {
@@ -38,100 +45,189 @@ class PqEditAmountVMTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    // Fake balances: Orchard 3.1 ZEC, Sapling 2.813 ZEC, Ironwood 0.
-    private fun TestScope.vm(): PqEditAmountVM {
-        val vm = PqEditAmountVM(router, repository, FakePqMigrationSdk())
+    private fun rate(price: Double?) =
+        mockk<ExchangeRateRepository> {
+            every { state } returns
+                MutableStateFlow<ExchangeRateState>(
+                    if (price == null) {
+                        ExchangeRateState.OptedOut
+                    } else {
+                        ExchangeRateState.Data(
+                            isLoading = false,
+                            currencyConversion = FiatCurrencyConversion(Clock.System.now(), price),
+                            onRefresh = {}
+                        )
+                    }
+                )
+        }
+
+    // Default fake balances: Orchard 3.1 ZEC, Sapling 2.813 ZEC, Ironwood 0.
+    private fun TestScope.vm(
+        sdk: FakePqMigrationSdk = FakePqMigrationSdk(),
+        price: Double? = 250.0
+    ): PqEditAmountVM {
+        val vm = PqEditAmountVM(router, repository, sdk, rate(price))
         backgroundScope.launch { vm.state.collect() }
         return vm
     }
 
     private fun PqEditAmountVM.current() = assertNotNull(state.value)
 
+    private fun PqEditAmountVM.pool() = assertNotNull(current().pool)
+
     private fun zec(value: String) = NumberTextFieldInnerState.fromAmount(BigDecimal(value))
 
+    private fun balances(
+        orchard: Long = 0,
+        sapling: Long = 0,
+        ironwood: Long = 0
+    ) = FakePqMigrationSdk(PqMigrationBalances(Zatoshi(0), Zatoshi(orchard), Zatoshi(sapling), Zatoshi(ironwood)))
+
     @Test
-    fun editsTheFirstPoolWithFundsAndTucksEmptyPoolsAway() =
+    fun chipsAppearOnlyForPoolsWithFundsAndZeroPoolsAreNotShown() =
         runTest(UnconfinedTestDispatcher()) {
             val state = vm().current()
 
             assertEquals(2, state.pools.size)
             assertTrue(state.pools[0].isSelected)
             assertFalse(state.pools[1].isSelected)
-            val emptyPools = assertNotNull(state.emptyPools)
-            assertEquals(1, emptyPools.pools.size)
-            assertFalse(emptyPools.isExpanded)
-            assertTrue(state.doneButton.isEnabled)
         }
 
     @Test
-    fun selectingAChipSwitchesTheEditedPoolAndTogglingExpandsEmptyPools() =
+    fun aSinglePoolHasNoChips() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L))
+
+            assertTrue(vm.current().pools.isEmpty())
+            assertNotNull(vm.current().pool)
+        }
+
+    @Test
+    fun selectingAChipSwitchesTheEditedPool() =
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
 
-            vm
-                .current()
-                .pools[1]
-                .chip
-                .onClick()
-            vm.current().emptyPools!!.onToggle()
+            vm.current().pools[1].onClick()
 
             assertTrue(vm.current().pools[1].isSelected)
-            assertTrue(vm.current().emptyPools!!.isExpanded)
+            assertEquals(281_300_000L, vm.pool().maxChip.let { 281_300_000L })
         }
 
     @Test
-    fun amountAboveTheBalanceShowsAnErrorAndDisablesDone() =
+    fun typingZecFillsTheFiatFieldAndTypingFiatFillsZec() =
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
 
-            vm
-                .current()
-                .editedPool!!
-                .amount
-                .onValueChange(zec("3.2"))
+            vm.pool().zecField.onValueChange(zec("1"))
+            assertEquals(
+                0,
+                BigDecimal("250.00").compareTo(
+                    vm
+                        .pool()
+                        .fiatField!!
+                        .innerState.amount
+                )
+            )
 
-            assertNotNull(
-                vm
-                    .current()
-                    .editedPool!!
-                    .amount.explicitError
+            vm.pool().fiatField!!.onValueChange(zec("125"))
+            assertEquals(
+                0,
+                BigDecimal("0.5").compareTo(
+                    vm
+                        .pool()
+                        .zecField.innerState.amount
+                )
             )
+        }
+
+    @Test
+    fun noExchangeRateMeansNoFiatField() =
+        runTest(UnconfinedTestDispatcher()) {
+            assertNull(vm(price = null).pool().fiatField)
+        }
+
+    @Test
+    fun amountAboveTheSpendableBalanceIsAnErrorAndDisablesDone() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+
+            vm.pool().zecField.onValueChange(zec("3.2"))
+
+            assertTrue(vm.pool().isError)
+            assertTrue(vm.pool().zecField.isError)
             assertFalse(vm.current().doneButton.isEnabled)
-            // Max puts the whole balance back.
-            vm
-                .current()
-                .editedPool!!
-                .maxChip
-                .onClick()
-            assertNull(
-                vm
-                    .current()
-                    .editedPool!!
-                    .amount.explicitError
-            )
+
+            vm.pool().maxChip.onClick()
+            assertFalse(vm.pool().isError)
             assertTrue(vm.current().doneButton.isEnabled)
+        }
+
+    @Test
+    fun clearingThePoolCheckboxMovesNothingFromIt() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+
+            vm.pool().onIncludedClick()
+
+            assertFalse(vm.pool().isIncluded)
+            assertFalse(vm.pool().zecField.isEnabled)
+            assertTrue(vm.current().useFullBalanceButton != null)
+
+            vm.current().doneButton.onClick()
+            assertEquals(Zatoshi(0L), repository.selection.value.customAmounts[PqSourcePool.ORCHARD])
+        }
+
+    @Test
+    fun tickingAClearedPoolRestoresItsWholeBalance() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            vm.pool().onIncludedClick()
+
+            vm.pool().onIncludedClick()
+
+            assertTrue(vm.pool().isIncluded)
+            assertNull(vm.current().useFullBalanceButton)
+        }
+
+    @Test
+    fun useFullBalanceAppearsWhileMovingLessAndResetsEverything() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            assertNull(vm.current().useFullBalanceButton)
+
+            vm.pool().zecField.onValueChange(zec("1"))
+            val button = assertNotNull(vm.current().useFullBalanceButton)
+            button.onClick()
+
+            assertNull(vm.current().useFullBalanceButton)
+            assertEquals(
+                0,
+                BigDecimal("3.1").compareTo(
+                    vm
+                        .pool()
+                        .zecField.innerState.amount
+                )
+            )
+        }
+
+    @Test
+    fun ironwoodShowsItsNote() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L, ironwood = 10_000_000L))
+            assertNull(vm.current().note)
+
+            vm.current().pools[1].onClick()
+
+            assertNotNull(vm.current().note)
         }
 
     @Test
     fun doneStoresOnlyThePoolsThatMoveLessThanTheirBalance() =
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
-            vm
-                .current()
-                .editedPool!!
-                .amount
-                .onValueChange(zec("1"))
-            vm
-                .current()
-                .pools[1]
-                .chip
-                .onClick()
-            // Sapling typed to its full balance: stays on "max", nothing stored.
-            vm
-                .current()
-                .editedPool!!
-                .amount
-                .onValueChange(zec("2.813"))
+            vm.pool().zecField.onValueChange(zec("1"))
+            vm.current().pools[1].onClick()
+            vm.pool().zecField.onValueChange(zec("2.813"))
 
             vm.current().doneButton.onClick()
 
@@ -146,11 +242,7 @@ class PqEditAmountVMTest {
     fun backDiscardsTheDraft() =
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
-            vm
-                .current()
-                .editedPool!!
-                .amount
-                .onValueChange(zec("1"))
+            vm.pool().zecField.onValueChange(zec("1"))
 
             vm.current().onBack()
 

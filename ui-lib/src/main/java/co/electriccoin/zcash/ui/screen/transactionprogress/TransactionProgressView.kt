@@ -3,7 +3,10 @@
 package co.electriccoin.zcash.ui.screen.transactionprogress
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +40,8 @@ import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.GradientBgScaffold
 import co.electriccoin.zcash.ui.design.component.OldZashiBottomBar
 import co.electriccoin.zcash.ui.design.component.Spacer
+import co.electriccoin.zcash.ui.design.component.StyledBalance
+import co.electriccoin.zcash.ui.design.component.StyledBalanceDefaults
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiButtonDefaults
 import co.electriccoin.zcash.ui.design.component.ZashiMaxTooManyNotesSheet
@@ -44,6 +49,7 @@ import co.electriccoin.zcash.ui.design.component.ZashiSmallTopAppBar
 import co.electriccoin.zcash.ui.design.component.ZashiTopAppBarCloseNavigation
 import co.electriccoin.zcash.ui.design.newcomponent.PreviewScreens
 import co.electriccoin.zcash.ui.design.theme.ZcashTheme
+import co.electriccoin.zcash.ui.design.theme.balances.LocalBalancesAvailable
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.dimensions.ZashiDimensions
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
@@ -176,10 +182,14 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
                     }
         ) {
             TransactionProgressImage(state.image)
-            Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacing2xl))
-            TransactionProgressTitle(state.title)
-            Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingLg))
-            TransactionProgressSubtitle(state.subtitle)
+            if (state.receipt != null) {
+                Receipt(state.receipt)
+            } else {
+                Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacing2xl))
+                TransactionProgressTitle(state.title)
+                Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingLg))
+                TransactionProgressSubtitle(state.subtitle)
+            }
 
             if (state.transactionIds != null) {
                 Spacer(32.dp)
@@ -225,6 +235,55 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
                             .padding(top = ZashiDimensions.Spacing.spacingXs)
                             .wrapContentWidth(),
                     defaultPrimaryColors = ZashiButtonDefaults.tertiaryColors()
+                )
+            }
+        }
+    }
+}
+
+/** The receipt of a finished transaction: a label, the amount in big type and a card of detail rows. */
+@Composable
+private fun ColumnScope.Receipt(receipt: TransactionReceiptState) {
+    Spacer(24.dp)
+    Text(
+        text = receipt.label.getValue(),
+        style = ZashiTypography.textSm,
+        fontWeight = FontWeight.Medium,
+        color = ZashiColors.Text.textTertiary,
+    )
+    Spacer(8.dp)
+    StyledBalance(
+        balance = receipt.amount,
+        isHideBalances = LocalBalancesAvailable.current.not(),
+        showDust = true,
+        textColor = ZashiColors.Text.textPrimary,
+        textStyle =
+            StyledBalanceDefaults.textStyles(
+                mostSignificantPart = ZashiTypography.header3.copy(fontWeight = FontWeight.SemiBold),
+                leastSignificantPart =
+                    ZashiTypography.header6.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = ZashiColors.Text.textTertiary
+                    ),
+            )
+    )
+    Spacer(24.dp)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(color = ZashiColors.Surfaces.bgSecondary, shape = RoundedCornerShape(20.dp))
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        receipt.rows.forEach { (label, value) ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = label.getValue(), style = ZashiTypography.textSm, color = ZashiColors.Text.textTertiary)
+                Text(
+                    text = value.getValue(),
+                    style = ZashiTypography.textSm,
+                    fontWeight = FontWeight.Medium,
+                    color = ZashiColors.Text.textPrimary
                 )
             }
         }

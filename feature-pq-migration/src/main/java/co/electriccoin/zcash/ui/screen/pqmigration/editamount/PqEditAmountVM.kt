@@ -7,18 +7,23 @@ import cash.z.ecc.android.sdk.PqMigrationSdk
 import cash.z.ecc.android.sdk.PqSourcePool
 import cash.z.ecc.android.sdk.ext.convertZatoshiToZec
 import cash.z.ecc.android.sdk.ext.convertZecToZatoshi
+import cash.z.ecc.android.sdk.model.FiatCurrency
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.stateIn
+import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqSelection
+import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
-import co.electriccoin.zcash.ui.design.component.ChipButtonState
+import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
 import co.electriccoin.zcash.ui.design.component.SendMaxChipState
+import co.electriccoin.zcash.ui.design.component.TextSelection
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
+import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,137 +32,187 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 
 /**
- * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (or
- * dismissing the drawer) discards the changes.
+ * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
+ * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
     private val selectionRepository: PqMigrationSelectionRepository,
     private val pqMigrationSdk: PqMigrationSdk,
+    exchangeRateRepository: ExchangeRateRepository,
 ) : ViewModel() {
-    private data class Draft(
-        val editedPool: PqSourcePool? = null,
-        val texts: Map<PqSourcePool, NumberTextFieldInnerState> = emptyMap(),
-        val isEmptySectionExpanded: Boolean = false,
-    )
-
     private val draft = MutableStateFlow(Draft())
 
     val state: StateFlow<PqEditAmountState?> =
-        combine(draft, selectionRepository.selection, pqMigrationSdk.observeBalances(), ::createState).stateIn(this)
+        combine(
+            draft,
+            selectionRepository.selection,
+            pqMigrationSdk.observeBalances(),
+            exchangeRateRepository.state,
+            ::createState
+        ).stateIn(this)
 
     private fun createState(
         draft: Draft,
         selection: PqSelection,
-        balances: PqMigrationBalances
+        balances: PqMigrationBalances,
+        exchangeRate: ExchangeRateState
     ): PqEditAmountState {
-        val (withFunds, withoutFunds) = PqSelection.shieldedPools.partition { balances[it].value > 0 }
+        val rate = rateOf(exchangeRate)
+        val withFunds = PqSelection.shieldedPools.filter { balances[it].value > 0 }
         val edited = draft.editedPool?.takeIf { it in withFunds } ?: withFunds.firstOrNull()
         val amounts = withFunds.associateWith { amountOf(it, draft, selection, balances) }
-        val isValid = withFunds.all { amounts.getValue(it) != null }
         val moving = Zatoshi(amounts.values.sumOf { it?.value ?: 0L })
+        val isFull = moving == balances.shielded
         return PqEditAmountState.create(
+            isSinglePool = withFunds.size < 2,
             pools =
-                withFunds.map { pool ->
+                withFunds.takeIf { it.size > 1 }.orEmpty().map { pool ->
                     PqEditAmountState.ChipPoolState(
-                        chip = ChipButtonState(text = pool.label(), onClick = { onPoolClick(pool) }),
-                        isSelected = pool == edited
+                        name = pool.label(),
+                        isSelected = pool == edited,
+                        onClick = { onPoolClick(pool) }
                     )
                 },
-            emptyPools =
-                withoutFunds.takeIf { it.isNotEmpty() }?.let { pools ->
-                    PqEditAmountState.EmptyPoolsState(
-                        title = stringRes(R.string.pqMigration_editAmount_emptyPools),
-                        isExpanded = draft.isEmptySectionExpanded,
-                        pools = pools.map { stringRes(R.string.pqMigration_editAmount_emptyPool, it.label()) },
-                        onToggle = ::onEmptyPoolsToggle
-                    )
-                },
-            editedPool = edited?.let { createEditedPool(it, draft, selection, balances, amounts[it]) },
+            pool = edited?.let { createPool(it, draft, selection, balances, rate, amounts[it]) },
             moving =
                 stringRes(
                     R.string.pqMigration_editAmount_moving,
                     stringRes(moving),
                     stringRes(balances.shielded)
                 ),
-            isDoneEnabled = isValid,
+            useFullBalanceButton =
+                ButtonState(
+                    text = stringRes(R.string.pqMigration_editAmount_useFullBalance),
+                    onClick = ::onUseFullBalanceClick
+                ).takeIf { !isFull },
+            note =
+                stringRes(R.string.pqMigration_editAmount_ironwoodNote).takeIf { edited == PqSourcePool.IRONWOOD },
+            isDoneEnabled = amounts.values.all { it != null } && moving.value > 0,
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
         )
     }
 
-    private fun createEditedPool(
+    @Suppress("LongParameterList")
+    private fun createPool(
         pool: PqSourcePool,
         draft: Draft,
         selection: PqSelection,
         balances: PqMigrationBalances,
+        rate: Rate?,
         amount: Zatoshi?,
-    ): PqEditAmountState.EditedPoolState {
+    ): PqEditAmountState.PoolCardState {
         val balance = balances[pool]
-        val exceeds = amount == null && textOf(pool, draft, selection, balances).amount != null
-        return PqEditAmountState.EditedPoolState(
+        val isIncluded = isIncluded(pool, draft, selection)
+        val zec = zecOf(pool, draft, selection, balances)
+        return PqEditAmountState.PoolCardState(
             name = pool.label(),
             spendable = stringRes(R.string.pqMigration_editAmount_spendable, stringRes(balance)),
+            isError = isIncluded && amount == null,
+            isIncluded = isIncluded,
+            onIncludedClick = { onIncludedClick(pool, !isIncluded, balances) },
             amountLabel = stringRes(R.string.pqMigration_editAmount_amount),
-            amount =
-                NumberTextFieldState(
-                    innerState = textOf(pool, draft, selection, balances),
-                    explicitError = stringRes(R.string.pqMigration_editAmount_exceeds).takeIf { exceeds },
-                    onValueChange = { text -> onAmountChange(pool, text) }
-                ),
             maxChip =
                 SendMaxChipState(
-                    isEnabled = amount != balance,
-                    onClick = { onAmountChange(pool, NumberTextFieldInnerState.fromAmount(balance.toZec())) }
-                )
+                    isEnabled = isIncluded && amount != balance,
+                    onClick = {
+                        val full = NumberTextFieldInnerState.fromAmount(balance.convertZatoshiToZec())
+                        onZecChange(pool, full, rate)
+                    }
+                ),
+            zecField =
+                NumberTextFieldState(
+                    innerState = zec,
+                    isEnabled = isIncluded,
+                    explicitError = stringRes("").takeIf { isIncluded && amount == null && zec.amount != null },
+                    onValueChange = { onZecChange(pool, it, rate) }
+                ),
+            fiatField =
+                rate?.let {
+                    NumberTextFieldState(
+                        innerState = draft.fiat[pool] ?: fiatInner(zec.amount, rate, NumberTextFieldInnerState()),
+                        isEnabled = isIncluded,
+                        onValueChange = { fiat -> onFiatChange(pool, fiat, rate) }
+                    )
+                },
+            fiatSymbol = rate?.symbol ?: stringRes("")
         )
-    }
-
-    private fun textOf(
-        pool: PqSourcePool,
-        draft: Draft,
-        selection: PqSelection,
-        balances: PqMigrationBalances
-    ) = draft.texts[pool]
-        ?: NumberTextFieldInnerState.fromAmount(selection.shieldedAmount(pool, balances).toZec())
-
-    /** The amount typed for [pool] in zatoshi, or null when it is not a valid amount within the balance. */
-    private fun amountOf(
-        pool: PqSourcePool,
-        draft: Draft,
-        selection: PqSelection,
-        balances: PqMigrationBalances
-    ): Zatoshi? {
-        val text = textOf(pool, draft, selection, balances)
-        return when {
-            text.innerTextFieldState.value.isEmpty() -> Zatoshi(0L)
-            else -> text.amount?.convertZecToZatoshi()?.takeIf { it.value <= balances[pool].value }
-        }
     }
 
     private fun onPoolClick(pool: PqSourcePool) = draft.update { it.copy(editedPool = pool) }
 
-    private fun onEmptyPoolsToggle() = draft.update { it.copy(isEmptySectionExpanded = !it.isEmptySectionExpanded) }
-
-    private fun onAmountChange(
+    private fun onIncludedClick(
         pool: PqSourcePool,
-        text: NumberTextFieldInnerState
-    ) = draft.update { it.copy(texts = it.texts + (pool to text)) }
+        isIncluded: Boolean,
+        balances: PqMigrationBalances
+    ) = draft.update { current ->
+        val zec = current.zec[pool]
+        val selectedAmount = selectionRepository.selection.value.customAmounts[pool]
+        // A pool that was left at zero comes back with its whole balance.
+        val wasLeftAtZero = zec?.amount?.signum() == 0 || (zec == null && selectedAmount?.value == 0L)
+        val needsFullBalance = isIncluded && wasLeftAtZero
+        current.copy(
+            included = current.included + (pool to isIncluded),
+            zec =
+                if (needsFullBalance) {
+                    current.zec + (pool to NumberTextFieldInnerState.fromAmount(balances[pool].convertZatoshiToZec()))
+                } else {
+                    current.zec
+                },
+            fiat = current.fiat - pool
+        )
+    }
+
+    private fun onZecChange(
+        pool: PqSourcePool,
+        text: NumberTextFieldInnerState,
+        rate: Rate?
+    ) = draft.update {
+        it.copy(
+            zec = it.zec + (pool to text),
+            fiat =
+                if (rate !=
+                    null
+                ) {
+                    it.fiat + (pool to fiatInner(text.amount, rate, it.fiat[pool] ?: NumberTextFieldInnerState()))
+                } else {
+                    it.fiat
+                }
+        )
+    }
+
+    private fun onFiatChange(
+        pool: PqSourcePool,
+        fiat: NumberTextFieldInnerState,
+        rate: Rate
+    ) = draft.update {
+        val zec = fiat.amount?.divide(rate.price, MathContext.DECIMAL128)?.setScale(ZEC_SCALE, RoundingMode.HALF_UP)
+        it.copy(
+            fiat = it.fiat + (pool to fiat),
+            zec = it.zec + (pool to innerOf(it.zec[pool] ?: NumberTextFieldInnerState(), zec))
+        )
+    }
+
+    private fun onUseFullBalanceClick() =
+        draft.update { Draft(editedPool = it.editedPool, included = PqSelection.shieldedPools.associateWith { true }) }
+
+    private var doneJob: Job? = null
 
     private suspend fun commit() {
         val balances = pqMigrationSdk.observeBalances().first()
         val current = draft.value
         val selection = selectionRepository.selection.value
-        current.texts.keys.forEach { pool ->
+        PqSelection.shieldedPools.filter { balances[it].value > 0 }.forEach { pool ->
             val amount = amountOf(pool, current, selection, balances) ?: return@forEach
-            // A pool moving its whole balance goes back to following "max".
+            // A pool moving its whole balance goes back to following "max"; an excluded one is stored as zero.
             selectionRepository.setShieldedAmount(pool, amount.takeIf { it != balances[pool] })
         }
     }
-
-    private var doneJob: Job? = null
 
     private fun onDoneClick() {
         if (doneJob?.isActive == true) return
@@ -174,6 +229,80 @@ class PqEditAmountVM(
     }
 }
 
+/** What the user changed; anything not here is read from the selection and the balances. */
+private data class Draft(
+    val editedPool: PqSourcePool? = null,
+    val zec: Map<PqSourcePool, NumberTextFieldInnerState> = emptyMap(),
+    val fiat: Map<PqSourcePool, NumberTextFieldInnerState> = emptyMap(),
+    val included: Map<PqSourcePool, Boolean> = emptyMap(),
+)
+
+private class Rate(
+    val price: BigDecimal,
+    val symbol: StringResource
+)
+
+private fun rateOf(state: ExchangeRateState): Rate? {
+    val data = state as? ExchangeRateState.Data
+    val conversion = data?.currencyConversion ?: return null
+    // "$" for USD like the Pay screen; other currencies show their code.
+    val symbol = if (data.expectedCurrency == FiatCurrency.USD) "$" else data.expectedCurrency.code
+    return Rate(BigDecimal(conversion.priceOfZec), stringRes(symbol))
+}
+
+private fun isIncluded(
+    pool: PqSourcePool,
+    draft: Draft,
+    selection: PqSelection
+) = draft.included[pool] ?: (selection.customAmounts[pool]?.value != 0L)
+
+private fun zecOf(
+    pool: PqSourcePool,
+    draft: Draft,
+    selection: PqSelection,
+    balances: PqMigrationBalances
+) = draft.zec[pool]
+    ?: NumberTextFieldInnerState.fromAmount(
+        selection.shieldedAmount(pool, balances).convertZatoshiToZec()
+    )
+
+/** What moves from [pool]: zero when it is excluded, null when the typed amount is invalid or above its balance. */
+private fun amountOf(
+    pool: PqSourcePool,
+    draft: Draft,
+    selection: PqSelection,
+    balances: PqMigrationBalances
+): Zatoshi? {
+    if (!isIncluded(pool, draft, selection)) return Zatoshi(0L)
+    val text = zecOf(pool, draft, selection, balances)
+    return when {
+        text.innerTextFieldState.value.isEmpty() -> Zatoshi(0L)
+        else -> text.amount?.convertZecToZatoshi()?.takeIf { it.value <= balances[pool].value }
+    }
+}
+
+private fun innerOf(
+    base: NumberTextFieldInnerState,
+    value: BigDecimal?
+) = base.copy(
+    innerTextFieldState =
+        base.innerTextFieldState.copy(
+            value = value?.let { stringResByDynamicNumber(it, includeGroupingSeparator = false) } ?: stringRes(""),
+            selection = TextSelection.End
+        ),
+    amount = value,
+    lastValidAmount = value ?: base.lastValidAmount
+)
+
+private fun fiatInner(
+    zec: BigDecimal?,
+    rate: Rate,
+    base: NumberTextFieldInnerState
+) = innerOf(base, zec?.multiply(rate.price, MathContext.DECIMAL128)?.setScale(FIAT_SCALE, RoundingMode.HALF_UP))
+
+private const val FIAT_SCALE = 2
+private const val ZEC_SCALE = 8
+
 private fun PqSourcePool.label(): StringResource =
     when (this) {
         PqSourcePool.ORCHARD -> stringRes(R.string.balance_breakdown_pool_orchard)
@@ -181,5 +310,3 @@ private fun PqSourcePool.label(): StringResource =
         PqSourcePool.IRONWOOD -> stringRes(R.string.balance_breakdown_pool_ironwood)
         PqSourcePool.TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_transparent)
     }
-
-private fun Zatoshi.toZec(): BigDecimal = convertZatoshiToZec()

@@ -3,7 +3,6 @@ package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
-import co.electriccoin.zcash.ui.design.component.ChipButtonState
 import co.electriccoin.zcash.ui.design.component.ModalBottomSheetState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
@@ -11,60 +10,76 @@ import co.electriccoin.zcash.ui.design.component.SendMaxChipState
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 
-/** Edit Amount drawer: how much to move from each shielded pool. */
+/**
+ * Edit Amount drawer: how much to move from each shielded pool. Pools without funds are not shown at all, and the
+ * pool chips only appear when at least two pools hold funds. [onBack] is also the X button.
+ */
 data class PqEditAmountState(
     val title: StringResource,
     val subtitle: StringResource,
-    /** Pools holding funds, one chip each; the edited pool's chip is selected. */
+    /** One chip per pool holding funds; empty when only one pool does. */
     val pools: List<ChipPoolState>,
-    /** Pools with nothing to move, tucked into a collapsed section. */
-    val emptyPools: EmptyPoolsState?,
-    val editedPool: EditedPoolState?,
+    val pool: PoolCardState?,
     val moving: StringResource,
+    /** "Use Full Balance": shown while less than the whole shielded balance moves. */
+    val useFullBalanceButton: ButtonState?,
+    val note: StringResource?,
     val doneButton: ButtonState,
     override val onBack: () -> Unit,
 ) : ModalBottomSheetState {
     data class ChipPoolState(
-        val chip: ChipButtonState,
+        val name: StringResource,
         val isSelected: Boolean,
+        val onClick: () -> Unit,
     )
 
-    data class EmptyPoolsState(
-        val title: StringResource,
-        val isExpanded: Boolean,
-        val pools: List<StringResource>,
-        val onToggle: () -> Unit,
-    )
-
-    data class EditedPoolState(
+    /** The card of the pool being edited: header with its checkbox, then the amount in ZEC and in fiat. */
+    data class PoolCardState(
         val name: StringResource,
         val spendable: StringResource,
+        /** The typed amount is above the spendable balance: the spendable line turns red. */
+        val isError: Boolean,
+        val isIncluded: Boolean,
+        val onIncludedClick: () -> Unit,
         val amountLabel: StringResource,
-        val amount: NumberTextFieldState,
         val maxChip: SendMaxChipState,
+        val zecField: NumberTextFieldState,
+        /** Null while there is no exchange rate; the fiat field and the arrows are then hidden. */
+        val fiatField: NumberTextFieldState?,
+        val fiatSymbol: StringResource,
     )
 
     companion object {
-        val preview = preview(isExpanded = false)
+        val preview = preview(isTwoPools = true)
 
-        val previewExpanded = preview(isExpanded = true)
+        val previewSinglePool = preview(isTwoPools = false)
 
         @Suppress("LongParameterList")
         fun create(
+            isSinglePool: Boolean,
             pools: List<ChipPoolState>,
-            emptyPools: EmptyPoolsState?,
-            editedPool: EditedPoolState?,
+            pool: PoolCardState?,
             moving: StringResource,
+            useFullBalanceButton: ButtonState?,
+            note: StringResource?,
             isDoneEnabled: Boolean,
             onDoneClick: () -> Unit,
             onBack: () -> Unit,
         ) = PqEditAmountState(
             title = stringRes(R.string.pqMigration_editAmount_title),
-            subtitle = stringRes(R.string.pqMigration_editAmount_subtitle),
+            subtitle =
+                stringRes(
+                    if (isSinglePool) {
+                        R.string.pqMigration_editAmount_subtitleSingle
+                    } else {
+                        R.string.pqMigration_editAmount_subtitle
+                    }
+                ),
             pools = pools,
-            emptyPools = emptyPools,
-            editedPool = editedPool,
+            pool = pool,
             moving = moving,
+            useFullBalanceButton = useFullBalanceButton,
+            note = note,
             doneButton =
                 ButtonState(
                     text = stringRes(R.string.pqMigration_editAmount_done),
@@ -75,33 +90,34 @@ data class PqEditAmountState(
             onBack = onBack
         )
 
-        private fun preview(isExpanded: Boolean) =
+        private fun preview(isTwoPools: Boolean) =
             create(
+                isSinglePool = !isTwoPools,
                 pools =
-                    listOf(
-                        ChipPoolState(ChipButtonState(stringRes("Orchard"), onClick = {}), isSelected = true),
-                        ChipPoolState(ChipButtonState(stringRes("Sapling"), onClick = {}), isSelected = false),
-                    ),
-                emptyPools =
-                    EmptyPoolsState(
-                        title = stringRes("Pools without funds"),
-                        isExpanded = isExpanded,
-                        pools = listOf(stringRes("Ironwood  0 ZEC")),
-                        onToggle = {}
-                    ),
-                editedPool =
-                    EditedPoolState(
+                    if (isTwoPools) {
+                        listOf(
+                            ChipPoolState(stringRes("Orchard"), isSelected = true, onClick = {}),
+                            ChipPoolState(stringRes("Ironwood"), isSelected = false, onClick = {}),
+                        )
+                    } else {
+                        emptyList()
+                    },
+                pool =
+                    PoolCardState(
                         name = stringRes("Orchard"),
                         spendable = stringRes("3.100 ZEC spendable"),
+                        isError = false,
+                        isIncluded = true,
+                        onIncludedClick = {},
                         amountLabel = stringRes("Amount"),
-                        amount =
-                            NumberTextFieldState(
-                                innerState = NumberTextFieldInnerState(),
-                                onValueChange = {}
-                            ),
-                        maxChip = SendMaxChipState(isEnabled = true, onClick = {})
+                        maxChip = SendMaxChipState(isEnabled = true, onClick = {}),
+                        zecField = NumberTextFieldState(innerState = NumberTextFieldInnerState(), onValueChange = {}),
+                        fiatField = NumberTextFieldState(innerState = NumberTextFieldInnerState(), onValueChange = {}),
+                        fiatSymbol = stringRes("$")
                     ),
-                moving = stringRes("Moving 5.913 of 5.913 ZEC"),
+                moving = stringRes("Moving 4.500 of 8.000 ZEC"),
+                useFullBalanceButton = ButtonState(stringRes("Use Full Balance")).takeIf { isTwoPools },
+                note = null,
                 isDoneEnabled = true,
                 onDoneClick = {},
                 onBack = {}

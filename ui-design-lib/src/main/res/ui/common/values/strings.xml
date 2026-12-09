@@ -1476,10 +1476,13 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_amount">Amount</string>
     <string name="pqMigration_editAmount_exceeds">Amount is more than the spendable balance.</string>
     <string name="pqMigration_editAmount_moving">Moving %1$s of %2$s</string>
-    <string name="pqMigration_editAmount_emptyPools">Pools without funds</string>
-    <string name="pqMigration_editAmount_emptyPool">%1$s: 0 ZEC</string>
+    <string name="pqMigration_editAmount_subtitleSingle">Set how much of your shielded balance to move.</string>
+    <string name="pqMigration_editAmount_useFullBalance">Use Full Balance</string>
+    <string name="pqMigration_editAmount_ironwoodNote">These funds are already quantum-recoverable. Moving them makes them public.</string>
     <string name="pqMigration_editAmount_done">Done</string>
     <string name="pqMigration_review_title">Review</string>
+    <string name="pqMigration_review_subtitle">Check the details below before you move your funds.</string>
+    <string name="pqMigration_review_yourAddress">Your Quantum Safe address</string>
     <string name="pqMigration_review_fromShielded">From Shielded</string>
     <string name="pqMigration_review_fromTransparent">From Transparent</string>
     <string name="pqMigration_review_fee">Network fee</string>
@@ -1487,6 +1490,10 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_review_acknowledge">I understand that moving these funds to a Quantum Safe address makes the amount, the address\'s balance and its future payments public on the blockchain.</string>
     <string name="pqMigration_review_move">Move %1$s</string>
     <string name="pqMigration_progress_title">Moving your funds...</string>
+    <string name="pqMigration_progress_subtitleWithAmount">Moving %1$s. You can close this screen. Progress shows on Home.</string>
+    <string name="pqMigration_success_viewBalances">View Balances</string>
+    <string name="pqMigration_success_to">To</string>
+    <string name="pqMigration_success_time">Time</string>
     <string name="pqMigration_progress_subtitle">You can close this screen. Progress shows on Home.</string>
     <string name="pqMigration_success_title">Successfully moved</string>
     <string name="pqMigration_success_subtitle">Your funds are now at your Quantum Safe address.</string>

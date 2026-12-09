@@ -59,6 +59,8 @@ class PqMigrationEntryImpl(
             isEnabled && account is ZodlAccount && (balances.transparent.value > 0 || balances.shielded.value > 0)
         }.distinctUntilChanged()
 
+    override fun navigateToHelp() = navigationRouter.forward(PqHelpArgs)
+
     override fun navigateToAddressInfo() = navigationRouter.forward(PqAddressInfoArgs)
 
     override fun navigateToAnnouncement() = navigationRouter.forward(PqAnnouncementArgs)

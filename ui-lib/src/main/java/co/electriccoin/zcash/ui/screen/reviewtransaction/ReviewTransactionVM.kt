@@ -18,6 +18,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
 import co.electriccoin.zcash.ui.common.usecase.CancelProposalFlowUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetExchangeRateUseCase
@@ -32,6 +33,7 @@ import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.CheckboxState
 import co.electriccoin.zcash.ui.design.component.ChipButtonState
+import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.Ellipsize
 import co.electriccoin.zcash.ui.design.util.ImageResource
@@ -65,6 +67,7 @@ class ReviewTransactionVM(
     private val getExchangeRate: GetExchangeRateUseCase,
     private val navigationRouter: NavigationRouter,
     private val submitProposal: SubmitProposalUseCase,
+    private val pqMigrationEntry: PqMigrationEntry,
 ) : ViewModel() {
     private val isReceiverExpanded = MutableStateFlow(false)
 
@@ -308,6 +311,13 @@ class ReviewTransactionVM(
         isAcknowledged: Boolean
     ) = ReviewTransactionState(
         title = stringRes(DesignR.string.pqMigration_review_title),
+        header =
+            ReviewHeaderState(
+                appBarTitle = stringRes(DesignR.string.pqMigration_selectFunds_appBarTitle),
+                heading = stringRes(DesignR.string.pqMigration_review_title),
+                subheading = stringRes(DesignR.string.pqMigration_review_subtitle),
+                helpButton = IconButtonState(R.drawable.ic_help, onClick = pqMigrationEntry::navigateToHelp)
+            ),
         items =
             listOfNotNull(
                 migration.fromPools
@@ -316,26 +326,42 @@ class ReviewTransactionVM(
                     .sumOf { it.value }
                     .takeIf { it > 0 }
                     ?.let {
-                        FinancialInfoState(stringRes(DesignR.string.pqMigration_review_fromShielded), Zatoshi(it))
+                        SummaryRowState(
+                            label = stringRes(DesignR.string.pqMigration_review_fromShielded),
+                            value = stringRes(Zatoshi(it)),
+                            icon = R.drawable.ic_shield_tick
+                        )
                     },
                 migration.fromPools[PqSourcePool.TRANSPARENT]?.let {
-                    FinancialInfoState(stringRes(DesignR.string.pqMigration_review_fromTransparent), it)
+                    SummaryRowState(
+                        label = stringRes(DesignR.string.pqMigration_review_fromTransparent),
+                        value = stringRes(it),
+                        icon = R.drawable.ic_shield_off
+                    )
                 },
-                ReceiverState(
-                    title = stringRes(DesignR.string.pqMigration_selectFunds_sendTo),
-                    name = stringRes(DesignR.string.pqMigration_selectFunds_quantumSafeAddress),
-                    address = stringResByAddress(migration.destinationAddress, Ellipsize.MIDDLE)
+                SummaryRowState(
+                    label = stringRes(DesignR.string.pqMigration_selectFunds_sendTo),
+                    value = stringRes(DesignR.string.pqMigration_review_yourAddress)
+                ),
+                SummaryRowState(
+                    label = stringRes(DesignR.string.pqMigration_review_fee),
+                    value = stringRes(migration.fee)
                 ),
                 DividerState,
-                FinancialInfoState(stringRes(DesignR.string.pqMigration_review_fee), migration.fee),
-                FinancialInfoState(stringRes(DesignR.string.pqMigration_review_receive), migration.amountReceived),
+                SummaryRowState(
+                    label = stringRes(DesignR.string.pqMigration_review_receive),
+                    value = stringRes(migration.amountReceived)
+                ),
+            ),
+        pinnedItems =
+            listOf(
                 AcknowledgementState(
                     CheckboxState(
                         title = stringRes(DesignR.string.pqMigration_review_acknowledge),
                         isChecked = isAcknowledged,
                         onClick = { isPqAcknowledged.update { !it } }
                     )
-                ),
+                )
             ),
         primaryButton =
             ButtonState(

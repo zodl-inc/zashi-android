@@ -34,6 +34,7 @@ import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByAddress
+import co.electriccoin.zcash.ui.design.util.stringResByDateTime
 import co.electriccoin.zcash.ui.design.util.styledStringResource
 import co.electriccoin.zcash.ui.design.util.withStyle
 import co.electriccoin.zcash.ui.screen.transactionprogress.TransactionProgressState.Background.ERROR
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
 import co.electriccoin.zcash.ui.design.R as DesignR
 
 class TransactionProgressVM(
@@ -166,7 +168,10 @@ class TransactionProgressVM(
                     }
 
                     is PqMigrationTransactionProposal -> {
-                        stringRes(DesignR.string.pqMigration_progress_subtitle).withStyle()
+                        stringRes(
+                            DesignR.string.pqMigration_progress_subtitleWithAmount,
+                            stringRes(proposal.migration.amountReceived)
+                        ).withStyle()
                     }
 
                     else -> {
@@ -186,13 +191,28 @@ class TransactionProgressVM(
             primaryButton = null,
             secondaryButton = null,
             background = null,
-            image = loadingImageRes()
+            image =
+                if (proposal is PqMigrationTransactionProposal) {
+                    imageRes(R.drawable.pq_moving_medallion)
+                } else {
+                    loadingImageRes()
+                }
         )
+
+    private val pqMigrationSuccessTime: ZonedDateTime by lazy { ZonedDateTime.now() }
 
     private suspend fun createSuccessState(
         proposal: TransactionProposal,
         result: SubmitResult.Success
     ): TransactionProgressState {
+        if (proposal is PqMigrationTransactionProposal) {
+            return createPqMigrationSuccessState(
+                proposal = proposal,
+                time = pqMigrationSuccessTime,
+                onClose = ::onCloseClick,
+                onViewBalances = viewTransactionsAfterSuccessfulProposal::viewBalances
+            )
+        }
         val txId = result.txIds.lastOrNull()
         return TransactionProgressState(
             onBack = ::onCloseClick,

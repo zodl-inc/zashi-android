@@ -76,7 +76,7 @@ data class PqSelectFundsState(
             transparent =
                 PqPoolCardState(
                     title = stringRes(R.string.pqMigration_selectFunds_transparent),
-                    icon = PqR.drawable.ic_shield_off,
+                    icon = UiR.drawable.ic_shield_off,
                     amount = transparentAmount,
                     caption = null,
                     isChecked = transparentChecked,

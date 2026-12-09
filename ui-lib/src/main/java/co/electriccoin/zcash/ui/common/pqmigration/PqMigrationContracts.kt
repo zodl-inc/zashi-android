@@ -28,6 +28,9 @@ interface PqMigrationEntry {
     /** Whether the Home "New: Quantum Safe Address" prompt is shown: enabled, a spendable wallet with funds to move. */
     fun observeIsHomePromptVisible(): Flow<Boolean>
 
+    /** Opens the "Moving Funds to Quantum Safe Address" help sheet (the "?" of Select Funds and Review). */
+    fun navigateToHelp()
+
     /** Opens the Quantum Safe address explainer (the info button of the Receive card). */
     fun navigateToAddressInfo()
 

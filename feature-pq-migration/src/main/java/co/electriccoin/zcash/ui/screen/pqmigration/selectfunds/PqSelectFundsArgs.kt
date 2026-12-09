@@ -7,11 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -112,7 +115,6 @@ private fun Actions(state: PqSelectFundsState) {
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = ZashiDimensions.Spacing.spacing3xl)
-                .padding(bottom = 16.dp)
     ) {
         state.notes.forEach {
             Note(it)
@@ -120,6 +122,10 @@ private fun Actions(state: PqSelectFundsState) {
         }
         Spacer(12.dp)
         ZashiButton(state = state.reviewButton, modifier = Modifier.fillMaxWidth())
+        // Keep the button above the system gesture bar, like the other screens with a bottom button.
+        Spacer(16.dp)
+        androidx.compose.foundation.layout
+            .Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
     }
 }
 
