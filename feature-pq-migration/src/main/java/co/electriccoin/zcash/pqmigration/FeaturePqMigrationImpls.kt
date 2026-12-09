@@ -14,6 +14,8 @@ import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementAr
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementScreen
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountScreen
+import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
+import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpScreen
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsScreen
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +28,7 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
             composable<PqSelectFundsArgs> { PqSelectFundsScreen() }
             dialogComposable<PqEditAmountArgs> { PqEditAmountScreen() }
             dialogComposable<PqAnnouncementArgs> { PqAnnouncementScreen() }
+            dialogComposable<PqHelpArgs> { PqHelpScreen() }
         }
     }
 }

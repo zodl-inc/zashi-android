@@ -1431,6 +1431,17 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_announcement_point3_text">You can send funds back to your Shielded balance anytime, for the usual network fee.</string>
     <string name="pqMigration_announcement_point4_title">Directly spendable</string>
     <string name="pqMigration_announcement_point4_text">No shielding needed, a temporary exception until quantum safe shielded pool arrives.</string>
+    <string name="pqMigration_help_title">Moving Funds to Quantum Safe Address</string>
+    <string name="pqMigration_help_body">Choose which balances to move, and how much.</string>
+    <string name="pqMigration_help_point1_title">Move all or part</string>
+    <string name="pqMigration_help_point1_text">Select a balance to move all of it, or edit the amount to move less.</string>
+    <string name="pqMigration_help_point2_title">Shielded funds become public</string>
+    <string name="pqMigration_help_point2_text">Once moved, the amount and any future payments are visible on the blockchain.</string>
+    <string name="pqMigration_help_point3_title">You can move back later</string>
+    <string name="pqMigration_help_point3_text">Send funds back to your shielded balance anytime, for the usual network fee.</string>
+    <string name="pqMigration_help_point4_title">Limited support for now</string>
+    <string name="pqMigration_help_point4_text">Many exchanges and wallets cannot send to Quantum Safe addresses yet.</string>
+    <string name="pqMigration_help_gotIt">Got It</string>
     <string name="pqMigration_announcement_notNow">Not Now</string>
     <string name="pqMigration_announcement_moveFunds">Move Funds</string>
     <string name="pqMigration_receive_title">Zcash Quantum Safe Address</string>

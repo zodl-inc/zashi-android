@@ -49,6 +49,7 @@ fun ZodlInfoBottomSheetView(
     secondaryButton: ButtonState? = null,
     sheetState: SheetState = rememberScreenModalBottomSheetState(),
     contentPadding: PaddingValues = ZodlInfoBottomSheetDefaults.contentPadding,
+    hero: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ZodlInfoBottomSheetView(
@@ -64,6 +65,7 @@ fun ZodlInfoBottomSheetView(
         secondaryButton = secondaryButton,
         sheetState = sheetState,
         contentPadding = contentPadding,
+        hero = hero,
         content = { content() },
     )
 }
@@ -84,6 +86,7 @@ fun <T : ModalBottomSheetState> ZodlInfoBottomSheetView(
     secondaryButton: ButtonState? = null,
     sheetState: SheetState = rememberScreenModalBottomSheetState(),
     contentPadding: PaddingValues = ZodlInfoBottomSheetDefaults.contentPadding,
+    hero: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.(state: T) -> Unit,
 ) {
     ZashiScreenModalBottomSheet(
@@ -105,6 +108,8 @@ fun <T : ModalBottomSheetState> ZodlInfoBottomSheetView(
                             bottom = sheetPadding.calculateBottomPadding(),
                         ),
             ) {
+                // An optional full-width illustration above the padded content (e.g. the Quantum Safe announcement).
+                hero?.invoke()
                 Column(modifier = Modifier.padding(contentPadding)) {
                     content(innerState)
                 }

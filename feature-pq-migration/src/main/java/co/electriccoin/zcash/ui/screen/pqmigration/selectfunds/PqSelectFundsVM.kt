@@ -10,6 +10,7 @@ import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
+import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -40,6 +41,7 @@ class PqSelectFundsVM(
                 onShieldedClick = selectionRepository::onShieldedToggled,
                 onEditAmountClick = ::onEditAmountClick,
                 onReviewClick = ::onReviewClick,
+                onHelpClick = ::onHelpClick,
                 onBack = ::onBack
             )
         }.stateIn(this)
@@ -48,6 +50,8 @@ class PqSelectFundsVM(
         if (reviewJob?.isActive == true) return
         reviewJob = viewModelScope.launch { createPqMigrationProposal() }
     }
+
+    private fun onHelpClick() = navigationRouter.forward(PqHelpArgs)
 
     private fun onEditAmountClick() = navigationRouter.forward(PqEditAmountArgs)
 

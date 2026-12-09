@@ -10,6 +10,7 @@ import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementVM
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountVM
+import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpVM
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsVM
 import io.mockk.mockk
@@ -48,6 +49,7 @@ class PqMigrationKoinGraphSmokeTest {
         assertNotNull(koin.get<PqSelectFundsVM>())
         assertNotNull(koin.get<PqEditAmountVM>())
         assertNotNull(koin.get<PqAnnouncementVM>())
+        assertNotNull(koin.get<PqHelpVM>())
     }
 
     @Test

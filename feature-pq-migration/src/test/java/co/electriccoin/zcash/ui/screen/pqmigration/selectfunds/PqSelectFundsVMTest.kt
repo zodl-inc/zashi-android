@@ -5,6 +5,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
+import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
@@ -94,6 +95,17 @@ class PqSelectFundsVMTest {
             assertNotNull(assertNotNull(vm.state.value).shielded.editAmountButton).onClick()
 
             verify(exactly = 1) { router.forward(PqEditAmountArgs) }
+        }
+
+    @Test
+    fun helpButtonOpensTheHelpSheet() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+
+            assertNotNull(vm.state.value).helpButton.onClick()
+
+            verify(exactly = 1) { router.forward(PqHelpArgs) }
         }
 
     @Test

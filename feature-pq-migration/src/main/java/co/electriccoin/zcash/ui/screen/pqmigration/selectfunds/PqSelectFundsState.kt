@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
+import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.pqmigration.R as PqR
@@ -22,6 +23,8 @@ data class PqSelectFundsState(
     /** Pinned above Review: the shielded-becomes-public warning (only while shielded is selected) and a hint. */
     val notes: List<PqNoteState>,
     val reviewButton: ButtonState,
+    /** The "?" in the app bar; opens the help sheet. */
+    val helpButton: IconButtonState,
     val onBack: () -> Unit,
 ) {
     companion object {
@@ -44,6 +47,7 @@ data class PqSelectFundsState(
             onShieldedClick: () -> Unit,
             onEditAmountClick: () -> Unit,
             onReviewClick: () -> Unit,
+            onHelpClick: () -> Unit,
             onBack: () -> Unit,
         ) = PqSelectFundsState(
             appBarTitle = stringRes(R.string.pqMigration_selectFunds_appBarTitle),
@@ -104,6 +108,7 @@ data class PqSelectFundsState(
                     isEnabled = isReviewEnabled,
                     onClick = onReviewClick
                 ),
+            helpButton = IconButtonState(UiR.drawable.ic_help, onClick = onHelpClick),
             onBack = onBack
         )
 
@@ -130,6 +135,7 @@ data class PqSelectFundsState(
             onShieldedClick = {},
             onEditAmountClick = {},
             onReviewClick = {},
+            onHelpClick = {},
             onBack = {}
         )
     }

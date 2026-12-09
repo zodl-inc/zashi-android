@@ -32,6 +32,7 @@ import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiCheckboxIndicator
+import co.electriccoin.zcash.ui.design.component.ZashiIconButton
 import co.electriccoin.zcash.ui.design.component.ZashiSmallTopAppBar
 import co.electriccoin.zcash.ui.design.component.ZashiTopAppBarBackNavigation
 import co.electriccoin.zcash.ui.design.newcomponent.PreviewScreens
@@ -64,6 +65,10 @@ fun PqSelectFundsView(state: PqSelectFundsState) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = ZcashTheme.colors.topAppBarColors.copyColors(containerColor = Color.Transparent),
                 navigationAction = { ZashiTopAppBarBackNavigation(onBack = state.onBack) },
+                regularActions = {
+                    ZashiIconButton(state.helpButton)
+                    Spacer(20.dp)
+                },
             )
         },
         bottomBar = { Actions(state) }
