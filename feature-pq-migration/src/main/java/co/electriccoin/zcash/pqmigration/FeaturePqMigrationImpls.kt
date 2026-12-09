@@ -2,6 +2,7 @@ package co.electriccoin.zcash.pqmigration
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
@@ -26,8 +27,19 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
     }
 }
 
+/**
+ * Entry points stay hidden in release builds: until core supports PQ transparent funds the SDK behind the flow is
+ * a fake, so it must not be reachable by users. Replace with a real flag once the real implementation lands.
+ */
+val PQ_MIGRATION_ENABLED = BuildConfig.DEBUG
+
 class PqMigrationEntryImpl(
-    private val navigationRouter: NavigationRouter
+    private val navigationRouter: NavigationRouter,
+    private val pqMigrationSdk: PqMigrationSdk,
 ) : PqMigrationEntry {
+    override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
+
+    override fun observePqBalance() = pqMigrationSdk.observePqBalance()
+
     override fun navigateToPqMigration() = navigationRouter.forward(PqSelectFundsArgs)
 }

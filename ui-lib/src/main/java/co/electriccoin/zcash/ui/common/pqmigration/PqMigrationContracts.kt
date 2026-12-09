@@ -1,6 +1,8 @@
 package co.electriccoin.zcash.ui.common.pqmigration
 
 import androidx.navigation.NavGraphBuilder
+import cash.z.ecc.android.sdk.model.Zatoshi
+import kotlinx.coroutines.flow.Flow
 
 /*
  * ui-lib side of the seam to the feature-pq-migration module (feature modules depend on ui-lib, never the other
@@ -14,6 +16,12 @@ interface PqMigrationNavContributor {
 
 /** Entry points into the PQ migration flow (More sheet, Pool Balances sheet, Home prompt). */
 interface PqMigrationEntry {
+    /** Kill switch: while false no entry point (More sheet, Pool Balances sheet) is shown. */
+    val isEnabled: Boolean
+
+    /** Live balance already held at the PQ transparent address. */
+    fun observePqBalance(): Flow<Zatoshi>
+
     /** Opens the first screen of the flow, depending on whether the intro was already seen. */
     fun navigateToPqMigration()
 }

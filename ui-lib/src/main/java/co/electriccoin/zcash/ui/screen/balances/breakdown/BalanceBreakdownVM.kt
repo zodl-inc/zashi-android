@@ -7,6 +7,7 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetBalancePoolsUseCase
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import java.math.BigDecimal
 import java.math.MathContext
@@ -29,20 +31,26 @@ class BalanceBreakdownVM(
     getBalancePools: GetBalancePoolsUseCase,
     exchangeRateRepository: ExchangeRateRepository,
     private val navigationRouter: NavigationRouter,
+    private val pqMigrationEntry: PqMigrationEntry,
 ) : ViewModel() {
     val state: StateFlow<BalanceBreakdownState?> =
         combine(
             getBalancePools.observe().filterNotNull(),
             exchangeRateRepository.state,
-        ) { pools, exchangeRate ->
-            createState(pools, exchangeRate)
+            if (pqMigrationEntry.isEnabled) pqMigrationEntry.observePqBalance() else flowOf(null),
+        ) { pools, exchangeRate, pqBalance ->
+            createState(pools, exchangeRate, pqBalance)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(ANDROID_STATE_FLOW_TIMEOUT),
             initialValue = null
         )
 
-    private fun createState(pools: BalancePools?, exchangeRate: ExchangeRateState): BalanceBreakdownState? {
+    private fun createState(
+        pools: BalancePools?,
+        exchangeRate: ExchangeRateState,
+        pqBalance: Zatoshi?
+    ): BalanceBreakdownState? {
         if (pools == null) return null
         return BalanceBreakdownState(
             title = stringRes(R.string.balance_breakdown_title),
@@ -60,6 +68,16 @@ class BalanceBreakdownVM(
                     poolItem(R.string.balance_breakdown_pool_sapling, pools.sapling, exchangeRate),
                     poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate),
                 ),
+            pqPool =
+                pqBalance?.let {
+                    BalanceBreakdownItemState(
+                        title = stringRes(R.string.pqMigration_balances_pool),
+                        amount = it,
+                        fiat = fiatOf(it, exchangeRate),
+                        onClick = ::onPqPoolClick,
+                        hint = stringRes(R.string.pqMigration_balances_moveHere)
+                    )
+                },
             positive =
                 ButtonState(
                     text = stringRes(R.string.balance_breakdown_got_it),
@@ -96,4 +114,6 @@ class BalanceBreakdownVM(
     }
 
     private fun onBack() = navigationRouter.back()
+
+    private fun onPqPoolClick() = pqMigrationEntry.navigateToPqMigration()
 }

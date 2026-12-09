@@ -871,6 +871,8 @@
     <string name="settings_addressBook">Address Book</string>
     <string name="settings_whats_new">What\'s New</string>
     <string name="settings_coinholderPolling" tools:ignore="MissingTranslation">Beta: Coinholder Polling</string>
+    <string name="settings_quantumSafe" tools:ignore="MissingTranslation">Quantum Safe</string>
+    <string name="settings_quantumSafeSubtitle" tools:ignore="MissingTranslation">Move funds to your Quantum Safe address.</string>
     <string name="settings_troubleshooting_menu_content_description">Additional settings</string>
     <string name="settings_troubleshooting_rescan">Rescan blockchain</string>
     <string name="settings_troubleshooting_enable_background_sync">Background sync</string>
@@ -1416,6 +1418,8 @@ Your vote can no longer be submitted.</string>
     <string name="whats_new_title">What\'s new</string>
 
     <!-- ===== pqMigration (post-quantum transparent migration flow) ===== -->
+    <string name="pqMigration_balances_pool">Quantum Safe Transparent</string>
+    <string name="pqMigration_balances_moveHere">Move funds here</string>
     <string name="pqMigration_selectFunds_title">Select Funds to Move</string>
     <string name="pqMigration_selectFunds_subtitle">Each balance you select moves in full. Edit the amount to move less.</string>
     <string name="pqMigration_selectFunds_shielded">Shielded</string>
