@@ -48,6 +48,11 @@ import kotlinx.coroutines.launch
  * Asks the Ledger the scan screen bonded with for its account, over a fresh link, once the user
  * has opened the Zcash app on it. The handshake starts as soon as the screen opens.
  *
+ * The account is exported twice: the device shows the viewing key on its "Share" prompt and the app
+ * only receives the key once the user approves, so the app shows the key from the first export and
+ * asks for it again, for the user to compare it with the device's second prompt. Nothing is added
+ * or stored until the second export returns the same key ([PairLedgerDeviceUseCase]).
+ *
  * The device, and the account the user chose for it on the scan screen, come from
  * [LedgerSelectedDeviceRepository]; when process death has emptied it, the flow falls back to the
  * wallet root. The transport each attempt opens is closed by the data
@@ -88,14 +93,17 @@ class LedgerHandshakeVM(
     private fun createState(internal: LedgerHandshakeInternalState): LedgerHandshakeState {
         val sheets = issueSheets(internal)
         val isConnecting = internal.phase == LedgerHandshakePhase.CONNECTING
-        val pairedUfvk = internal.pairedUfvk
-        val isPaired = pairedUfvk != null
+        val exportedUfvk = internal.exportedUfvk
+        val isVerifying = exportedUfvk != null
         return LedgerHandshakeState(
-            title = stringRes(if (isPaired) R.string.ledger_handshake_ufvk_title else R.string.ledger_handshake_title),
+            title =
+                stringRes(if (isVerifying) R.string.ledger_handshake_ufvk_title else R.string.ledger_handshake_title),
             message =
-                stringRes(if (isPaired) R.string.ledger_handshake_ufvk_message else R.string.ledger_handshake_message),
+                stringRes(
+                    if (isVerifying) R.string.ledger_handshake_ufvk_message else R.string.ledger_handshake_message
+                ),
             isConnecting = isConnecting,
-            ufvk = pairedUfvk?.let { LedgerUfvkComparison(it) },
+            ufvk = exportedUfvk?.let { LedgerUfvkComparison(it) },
             primaryButton = createPrimaryButton(internal, sheets),
             errorSheet = if (internal.isSheetShown) createErrorSheet(internal, sheets) else null,
             permissionRequestNonce = internal.permissionRequestNonce,
@@ -108,8 +116,8 @@ class LedgerHandshakeVM(
      * The Figma CTA slot: a disabled Connect while the Ledger is asked, and Retry, which pairs the
      * same device again, once an issue has stopped it. An issue only Settings or a missing radio can
      * fix words the button after the sheet's action, one that trying again cannot fix leaves the
-     * disabled Connect, and an account already in the wallet offers Go to Account. A fresh pairing
-     * offers Next once its viewing key is on screen.
+     * disabled Connect, and an account already in the wallet offers Go to Account. While the second
+     * export waits on the device, the button is disabled and loading under the viewing key.
      */
     private fun createPrimaryButton(
         internal: LedgerHandshakeInternalState,
@@ -118,10 +126,11 @@ class LedgerHandshakeVM(
         val alreadyAdded = internal.alreadyAdded
         val issue = internal.issue
         return when {
-            internal.pairedUfvk != null -> {
+            internal.exportedUfvk != null -> {
                 ButtonState(
-                    text = stringRes(R.string.ledger_handshake_ufvk_cta),
-                    onClick = ::onNextClick,
+                    text = stringRes(R.string.ledger_scan_select_cta),
+                    isEnabled = false,
+                    isLoading = true,
                 )
             }
 
@@ -231,7 +240,7 @@ class LedgerHandshakeVM(
                 phase = LedgerHandshakePhase.CONNECTING,
                 issue = null,
                 alreadyAdded = null,
-                pairedUfvk = null,
+                exportedUfvk = null,
                 isSheetShown = false,
             )
         }
@@ -239,10 +248,10 @@ class LedgerHandshakeVM(
     }
 
     /**
-     * A fresh pairing first shows the viewing key the Ledger exported, for the user to compare with
-     * the device before the account is imported; Next then replaces this screen, so backing out of
-     * the birthday screens lands on the open-the-app screen rather than on a finished handshake. An
-     * account that was only missing its
+     * The first export's key is shown while the second export waits on the device; a second export
+     * that disagrees shows the mismatch, and nothing is added. On success this screen is replaced,
+     * so backing out of the birthday screens lands on the open-the-app screen rather than on a
+     * finished handshake. An account that was only missing its
      * binding, or is being paired again, needs no birthday: it is connected again at once. The wrong
      * Ledger shows its issue, and Try again pairs the same device again, which may have switched
      * seeds since.
@@ -259,11 +268,19 @@ class LedgerHandshakeVM(
         zip32AccountIndex: Zip32AccountIndex,
     ) {
         try {
-            val result = pairLedgerDevice(device, zip32AccountIndex)
+            val first = pairLedgerDevice.export(device, zip32AccountIndex)
+            currentCoroutineContext().ensureActive()
+            showExportedUfvk(first.ufvk.encoding)
+            val result = pairLedgerDevice(device, zip32AccountIndex, first)
             currentCoroutineContext().ensureActive()
             when (result) {
                 is PairLedgerDeviceResult.Paired -> {
-                    showPairedUfvk(result.ufvk)
+                    navigationRouter.replace(HWNewOrActiveArgs(HWWalletEnrollment.Ledger))
+                }
+
+                is PairLedgerDeviceResult.Mismatch -> {
+                    Twig.warn { "Ledger enrollment: the second export did not match the first" }
+                    showIssue(LedgerIssue.ufvkMismatch)
                 }
 
                 is PairLedgerDeviceResult.Rebound -> {
@@ -291,15 +308,12 @@ class LedgerHandshakeVM(
                 it.copy(
                     phase = LedgerHandshakePhase.IDLE,
                     issue = LedgerIssue.unknown,
+                    exportedUfvk = null,
                     isSheetShown = false,
                 )
             }
             navigateToError(ErrorArgs.General(e))
         }
-    }
-
-    private fun onNextClick() {
-        navigationRouter.replace(HWNewOrActiveArgs(HWWalletEnrollment.Ledger))
     }
 
     private fun onGoToAccountClick(account: WalletAccount) =
@@ -365,18 +379,19 @@ class LedgerHandshakeVM(
                 phase = LedgerHandshakePhase.IDLE,
                 issue = issue,
                 alreadyAdded = null,
+                exportedUfvk = null,
                 isSheetShown = true,
             )
         }
     }
 
-    private fun showPairedUfvk(ufvk: String) {
+    private fun showExportedUfvk(ufvk: String) {
         internalState.update {
             it.copy(
-                phase = LedgerHandshakePhase.PAIRED,
+                phase = LedgerHandshakePhase.VERIFYING,
                 issue = null,
                 alreadyAdded = null,
-                pairedUfvk = ufvk,
+                exportedUfvk = ufvk,
                 isSheetShown = false,
             )
         }
@@ -388,6 +403,7 @@ class LedgerHandshakeVM(
                 phase = LedgerHandshakePhase.IDLE,
                 issue = null,
                 alreadyAdded = account,
+                exportedUfvk = null,
                 isSheetShown = true,
             )
         }
@@ -399,10 +415,10 @@ private data class LedgerHandshakeInternalState(
     val issue: LedgerIssue? = null,
     val alreadyAdded: WalletAccount? = null,
     /**
-     * The encoded viewing key of a fresh pairing awaiting import, shown for comparison; set only in
-     * [LedgerHandshakePhase.PAIRED].
+     * The encoded viewing key of the first export, shown for comparison with the device's second
+     * prompt; set only in [LedgerHandshakePhase.VERIFYING].
      */
-    val pairedUfvk: String? = null,
+    val exportedUfvk: String? = null,
     val isSheetShown: Boolean = false,
     val canRequestPermissionsAgain: Boolean = false,
     val permissionRequestNonce: Int = 0,
@@ -415,7 +431,7 @@ private enum class LedgerHandshakePhase {
     IDLE,
 
     /**
-     * A fresh pairing succeeded and its viewing key is on screen, waiting for Next.
+     * The first export's viewing key is on screen while the second export waits on the device.
      */
-    PAIRED,
+    VERIFYING,
 }

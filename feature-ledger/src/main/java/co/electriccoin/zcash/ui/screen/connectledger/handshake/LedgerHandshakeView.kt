@@ -34,9 +34,9 @@ import co.electriccoin.zcash.ui.screen.connectledger.common.LedgerWaitingIndicat
 /**
  * The Figma "Approve on Your Ledger" frame: while the Ledger is asked, the placeholder rows with
  * the waiting indicator over them; after an issue, only the header and the callout, with the
- * issue's sheet on top. Once a fresh pairing succeeds, the paired account's whole viewing key with
- * Next, for the user to compare with the Ledger before the account is imported. The back arrow
- * cancels a running handshake.
+ * issue's sheet on top. Between the two exports, the account's whole viewing key from the first,
+ * for the user to compare with the Ledger's second prompt before the account is added. The back
+ * arrow cancels a running handshake.
  */
 @Composable
 fun LedgerHandshakeView(state: LedgerHandshakeState) {
