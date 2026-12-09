@@ -94,7 +94,10 @@ class ReviewTransactionVMTest {
             observeSelectedWalletAccount =
                 mockk<ObserveSelectedWalletAccountUseCase> { every { require() } returns flowOf(zodl) },
             observeProposal =
-                mockk<ObserveProposalUseCase> { every { filterSend() } returns MutableStateFlow(proposal) },
+                mockk<ObserveProposalUseCase> {
+                    every { filterReview() } returns MutableStateFlow(proposal)
+                    every { filterSend() } returns MutableStateFlow(proposal)
+                },
             observeAccountIcon = AccountIconFixtures.useCase(MutableStateFlow(metadata)),
             cancelProposalFlow = mockk(relaxed = true),
             getExchangeRate = mockk(relaxed = true),

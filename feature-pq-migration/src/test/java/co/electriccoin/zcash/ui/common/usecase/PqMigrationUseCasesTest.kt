@@ -2,114 +2,89 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.FakePqMigrationSdk
 import cash.z.ecc.android.sdk.PqMigrationBalances
-import cash.z.ecc.android.sdk.model.UnifiedSpendingKey
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
-import co.electriccoin.zcash.ui.common.datasource.ZashiSpendingKeyDataSource
-import co.electriccoin.zcash.ui.common.repository.BiometricRepository
-import co.electriccoin.zcash.ui.common.repository.BiometricsCancelledException
-import co.electriccoin.zcash.ui.common.repository.PqMigrationRepositoryImpl
+import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
+import co.electriccoin.zcash.ui.common.model.KeystoneAccount
+import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
+import co.electriccoin.zcash.ui.common.model.WalletAccount
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
-import co.electriccoin.zcash.ui.common.repository.PqSubmitState
+import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.screen.error.ErrorArgs
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
-import co.electriccoin.zcash.ui.screen.pqmigration.progress.PqProgressArgs
-import co.electriccoin.zcash.ui.screen.pqmigration.review.PqReviewArgs
+import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class PqMigrationUseCasesTest {
     private val router = mockk<NavigationRouter>(relaxed = true)
     private val navigateToError = mockk<NavigateToErrorUseCase>(relaxed = true)
-    private val repository = PqMigrationRepositoryImpl()
+    private val proposals = mockk<ZashiProposalRepository>(relaxed = true)
     private val selection = PqMigrationSelectionRepositoryImpl()
-    private val sdk = FakePqMigrationSdk(confirmationDelayMillis = 0L)
+    private val sdk = FakePqMigrationSdk()
 
-    private val create = CreatePqMigrationProposalUseCase(sdk, selection, repository, router, navigateToError)
+    private fun create(
+        account: WalletAccount = mockk<ZodlAccount>(),
+        fake: FakePqMigrationSdk = sdk
+    ) = CreatePqMigrationProposalUseCase(
+        pqMigrationSdk = fake,
+        selectionRepository = selection,
+        zashiProposalRepository = proposals,
+        accountDataSource = mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns account },
+        navigationRouter = router,
+        navigateToError = navigateToError
+    )
 
     @Test
-    fun createStoresTheProposalAndOpensReview() =
+    fun adoptsTheProposalAndOpensTheSharedReview() =
         runBlocking<Unit> {
-            create()
+            create()()
 
-            assertNotNull(repository.proposal.value)
-            verify(exactly = 1) { router.forward(PqReviewArgs) }
+            verify(exactly = 1) { proposals.setPqMigrationProposal(any()) }
+            verify(exactly = 1) { router.forward(ReviewTransactionArgs) }
         }
 
     @Test
-    fun createShowsTheGenericErrorWhenNothingIsSelected() =
+    fun adoptedProposalIsTheOneTheSdkBuilt() {
+        // PqMigrationTransactionProposal wraps exactly what the SDK proposed.
+        val proposal = runBlocking { sdk.proposeMigration(sdk.defaultSelection()) }
+
+        kotlin.test.assertEquals(proposal, PqMigrationTransactionProposal(proposal).migration)
+    }
+
+    @Test
+    fun showsTheGenericErrorWhenNothingIsSelected() =
         runBlocking<Unit> {
             selection.onTransparentToggled()
 
-            create()
+            create()()
 
-            assertNull(repository.proposal.value)
+            verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
             verify(exactly = 1) { navigateToError(ofType<ErrorArgs.General>(), any()) }
-            verify(exactly = 0) { router.forward(PqReviewArgs) }
         }
 
     @Test
-    fun createFailsOnAnEmptyWalletWithoutOpeningReview() =
+    fun failsWithoutOpeningReviewOnAnEmptyWallet() =
         runBlocking<Unit> {
             val empty = Zatoshi(0L)
-            val emptyCreate =
-                CreatePqMigrationProposalUseCase(
-                    FakePqMigrationSdk(PqMigrationBalances(empty, empty, empty, empty)),
-                    selection,
-                    repository,
-                    router,
-                    navigateToError
-                )
 
-            emptyCreate()
+            create(fake = FakePqMigrationSdk(PqMigrationBalances(empty, empty, empty, empty)))()
 
-            verify(exactly = 0) { router.forward(PqReviewArgs) }
-        }
-
-    private fun submitUseCase(biometrics: BiometricRepository) =
-        SubmitPqMigrationUseCase(
-            pqMigrationSdk = sdk,
-            pqMigrationRepository = repository,
-            spendingKeyDataSource =
-                mockk<ZashiSpendingKeyDataSource> {
-                    coEvery { getZashiSpendingKey() } returns mockk<UnifiedSpendingKey>()
-                },
-            biometricRepository = biometrics,
-            navigationRouter = router
-        )
-
-    @Test
-    fun submitOpensProgressAndEndsInSuccess() =
-        runBlocking<Unit> {
-            create()
-
-            submitUseCase(mockk(relaxed = true))()
-
-            verify(exactly = 1) { router.replace(PqProgressArgs) }
-            val result = withTimeout(5_000) { repository.submitState.first { it is PqSubmitState.Success } }
-            assertIs<PqSubmitState.Success>(result)
+            verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
         }
 
     @Test
-    fun cancelledBiometricsSubmitNothing() =
+    fun accountsWithoutASpendingKeyGetTheUnsupportedError() =
         runBlocking<Unit> {
-            create()
-            val biometrics =
-                mockk<BiometricRepository> {
-                    coEvery { requestBiometrics(any()) } throws BiometricsCancelledException()
-                }
+            create(account = mockk<ViewOnlyAccount>())()
+            create(account = mockk<KeystoneAccount>())()
 
-            submitUseCase(biometrics)()
-
-            verify(exactly = 0) { router.replace(PqProgressArgs) }
-            assertNull(repository.submitState.value)
+            verify(exactly = 2) { navigateToError(ofType<ErrorArgs.General>(), any()) }
+            verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
         }
 }

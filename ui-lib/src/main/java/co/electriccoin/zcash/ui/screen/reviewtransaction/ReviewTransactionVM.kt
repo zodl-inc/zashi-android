@@ -2,11 +2,15 @@ package co.electriccoin.zcash.ui.screen.reviewtransaction
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cash.z.ecc.android.sdk.PqMigrationProposal
+import cash.z.ecc.android.sdk.PqSourcePool
 import cash.z.ecc.android.sdk.model.WalletAddress
+import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.Zip321TransactionProposal
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
@@ -26,6 +30,7 @@ import co.electriccoin.zcash.ui.common.usecase.SubmitProposalUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
+import co.electriccoin.zcash.ui.design.component.CheckboxState
 import co.electriccoin.zcash.ui.design.component.ChipButtonState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.Ellipsize
@@ -48,6 +53,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import co.electriccoin.zcash.ui.design.R as DesignR
 
 class ReviewTransactionVM(
     getWalletAccounts: GetWalletAccountsUseCase,
@@ -63,6 +69,8 @@ class ReviewTransactionVM(
     private val isReceiverExpanded = MutableStateFlow(false)
 
     private val orchardWarningSheet = MutableStateFlow<ZashiConfirmationState?>(null)
+
+    private val isPqAcknowledged = MutableStateFlow(false)
 
     private val exchangeRate =
         flow {
@@ -80,13 +88,17 @@ class ReviewTransactionVM(
             combine(observeSelectedWalletAccount.require(), observeAccountIcon.observeAll()) { wallet, colors ->
                 wallet to observeAccountIcon.iconOf(colors, wallet)
             },
-            observeProposal.filterSend(),
+            observeProposal.filterReview(),
             isReceiverExpanded,
             exchangeRate,
             getWalletAccounts.observe()
         ) { wallet, zecSend, isReceiverExpanded, exchangeRate, accounts ->
             Quintuple(wallet, zecSend, isReceiverExpanded, exchangeRate, accounts)
         }.flatMapLatest { (selected, proposal, isReceiverExpanded, exchangeRate, accounts) ->
+            if (proposal is PqMigrationTransactionProposal) {
+                return@flatMapLatest isPqAcknowledged.map { createPqMigrationState(proposal.migration, it) }
+            }
+            proposal as SendTransactionProposal
             val (selectedWallet, selectedWalletIcon) = selected
             observeContactByAddress(
                 if (proposal is ExactOutputSwapTransactionProposal) {
@@ -286,6 +298,50 @@ class ReviewTransactionVM(
                         is ViewOnlyAccount -> stringRes(R.string.tabs_send)
                         is ZodlAccount -> stringRes(R.string.tabs_send)
                     },
+                onClick = ::onConfirmClick
+            ),
+        onBack = ::onBack,
+    )
+
+    private fun createPqMigrationState(
+        migration: PqMigrationProposal,
+        isAcknowledged: Boolean
+    ) = ReviewTransactionState(
+        title = stringRes(DesignR.string.pqMigration_review_title),
+        items =
+            listOfNotNull(
+                migration.fromPools
+                    .filterKeys { it.isShielded }
+                    .values
+                    .sumOf { it.value }
+                    .takeIf { it > 0 }
+                    ?.let {
+                        FinancialInfoState(stringRes(DesignR.string.pqMigration_review_fromShielded), Zatoshi(it))
+                    },
+                migration.fromPools[PqSourcePool.TRANSPARENT]?.let {
+                    FinancialInfoState(stringRes(DesignR.string.pqMigration_review_fromTransparent), it)
+                },
+                ReceiverState(
+                    title = stringRes(DesignR.string.pqMigration_selectFunds_sendTo),
+                    name = stringRes(DesignR.string.pqMigration_selectFunds_quantumSafeAddress),
+                    address = stringResByAddress(migration.destinationAddress, Ellipsize.MIDDLE)
+                ),
+                DividerState,
+                FinancialInfoState(stringRes(DesignR.string.pqMigration_review_fee), migration.fee),
+                FinancialInfoState(stringRes(DesignR.string.pqMigration_review_receive), migration.amountReceived),
+                AcknowledgementState(
+                    CheckboxState(
+                        title = stringRes(DesignR.string.pqMigration_review_acknowledge),
+                        isChecked = isAcknowledged,
+                        onClick = { isPqAcknowledged.update { !it } }
+                    )
+                ),
+            ),
+        primaryButton =
+            ButtonState(
+                text = stringRes(DesignR.string.pqMigration_review_move, stringRes(migration.amountReceived)),
+                style = ButtonStyle.PRIMARY,
+                isEnabled = isAcknowledged,
                 onClick = ::onConfirmClick
             ),
         onBack = ::onBack,

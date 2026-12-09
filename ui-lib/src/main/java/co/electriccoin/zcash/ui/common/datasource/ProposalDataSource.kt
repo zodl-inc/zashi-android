@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.common.datasource
 
+import cash.z.ecc.android.sdk.PqMigrationProposal
 import cash.z.ecc.android.sdk.SdkSynchronizer
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.PcztException
@@ -635,11 +636,23 @@ private fun TransactionSubmitResult.statusDescription() =
         }
     }
 
-sealed interface TransactionProposal {
+sealed interface TransactionProposal
+
+/** A proposal built by the SDK for the wallet's regular send pipeline; it carries the SDK [Proposal] to submit. */
+sealed interface SdkTransactionProposal : TransactionProposal {
     val proposal: Proposal
 }
 
-sealed interface SendTransactionProposal : TransactionProposal {
+/**
+ * The one-time migration of funds to the post-quantum transparent address. It comes from
+ * [cash.z.ecc.android.sdk.PqMigrationSdk.proposeMigration] rather than from a regular SDK [Proposal] (core has no
+ * PQ proposal yet), and is submitted through [cash.z.ecc.android.sdk.PqMigrationSdk.submitMigration].
+ */
+data class PqMigrationTransactionProposal(
+    val migration: PqMigrationProposal,
+) : TransactionProposal
+
+sealed interface SendTransactionProposal : SdkTransactionProposal {
     val destination: WalletAddress
     val amount: Zatoshi
     val memo: Memo
@@ -685,7 +698,7 @@ private fun SwapTransactionProposal.paysDepositMemo(quote: SwapQuote): Boolean {
 
 data class ShieldTransactionProposal(
     override val proposal: Proposal,
-) : TransactionProposal
+) : SdkTransactionProposal
 
 data class RegularTransactionProposal(
     override val destination: WalletAddress,
@@ -739,7 +752,7 @@ data class ExactOutputSwapTransactionProposal(
 data class MigrationSweepTransactionProposal(
     val amount: Zatoshi,
     override val proposal: Proposal,
-) : TransactionProposal
+) : SdkTransactionProposal
 
 private const val DEFAULT_SHIELDING_THRESHOLD = 100000L
 private const val ZEC_DECIMALS = 8

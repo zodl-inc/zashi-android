@@ -6,13 +6,10 @@ import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
+import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.dialogComposable
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountScreen
-import co.electriccoin.zcash.ui.screen.pqmigration.progress.PqProgressArgs
-import co.electriccoin.zcash.ui.screen.pqmigration.progress.PqProgressScreen
-import co.electriccoin.zcash.ui.screen.pqmigration.review.PqReviewArgs
-import co.electriccoin.zcash.ui.screen.pqmigration.review.PqReviewScreen
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsScreen
 
@@ -21,8 +18,6 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
         with(navGraphBuilder) {
             composable<PqSelectFundsArgs> { PqSelectFundsScreen() }
             dialogComposable<PqEditAmountArgs> { PqEditAmountScreen() }
-            composable<PqReviewArgs> { PqReviewScreen() }
-            composable<PqProgressArgs> { PqProgressScreen() }
         }
     }
 }
@@ -36,6 +31,7 @@ val PQ_MIGRATION_ENABLED = BuildConfig.DEBUG
 class PqMigrationEntryImpl(
     private val navigationRouter: NavigationRouter,
     private val pqMigrationSdk: PqMigrationSdk,
+    private val selectionRepository: PqMigrationSelectionRepository,
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
@@ -43,5 +39,9 @@ class PqMigrationEntryImpl(
 
     override fun observePqBalance() = pqMigrationSdk.observePqBalance()
 
-    override fun navigateToPqMigration() = navigationRouter.forward(PqSelectFundsArgs)
+    override fun navigateToPqMigration() {
+        // Every visit starts from the default selection (transparent only, shielded at max).
+        selectionRepository.clear()
+        navigationRouter.forward(PqSelectFundsArgs)
+    }
 }
