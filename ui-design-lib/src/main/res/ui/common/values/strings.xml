@@ -1426,6 +1426,15 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_selectFunds_quantumSafeAddress">Quantum Safe Address</string>
     <string name="pqMigration_selectFunds_shieldedDisclaimer">Shielded funds become public on the blockchain once moved.</string>
     <string name="pqMigration_selectFunds_review">Review</string>
+    <string name="pqMigration_editAmount_title">Shielded Amount</string>
+    <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
+    <string name="pqMigration_editAmount_spendable">%1$s spendable</string>
+    <string name="pqMigration_editAmount_amount">Amount</string>
+    <string name="pqMigration_editAmount_exceeds">Amount is more than the spendable balance.</string>
+    <string name="pqMigration_editAmount_moving">Moving %1$s of %2$s</string>
+    <string name="pqMigration_editAmount_emptyPools">Pools without funds</string>
+    <string name="pqMigration_editAmount_emptyPool">%1$s: 0 ZEC</string>
+    <string name="pqMigration_editAmount_done">Done</string>
 
     <!-- ===== migration (MigrationNotifier: notification channel + Orchard→Ironwood progress) ===== -->
     <string name="migration_notification_channelName">Ironwood Migration</string>

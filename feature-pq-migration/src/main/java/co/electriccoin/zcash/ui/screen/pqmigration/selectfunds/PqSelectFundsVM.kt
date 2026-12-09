@@ -6,6 +6,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.design.util.stringRes
+import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 
@@ -26,12 +27,14 @@ class PqSelectFundsVM(
                 isReviewEnabled = total.value > 0,
                 onTransparentClick = selectionRepository::onTransparentToggled,
                 onShieldedClick = selectionRepository::onShieldedToggled,
-                // Edit Amount and Review are wired in the following commits (drawer and review screen).
-                onEditAmountClick = {},
+                onEditAmountClick = ::onEditAmountClick,
+                // Review is wired in a following commit (review screen).
                 onReviewClick = {},
                 onBack = ::onBack
             )
         }.stateIn(this)
+
+    private fun onEditAmountClick() = navigationRouter.forward(PqEditAmountArgs)
 
     private fun onBack() {
         selectionRepository.clear()

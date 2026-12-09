@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 import cash.z.ecc.android.sdk.FakePqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +76,18 @@ class PqSelectFundsVMTest {
             assertNotNull(vm.state.value).transparent.checkbox.onClick()
 
             assertFalse(assertNotNull(vm.state.value).reviewButton.isEnabled)
+        }
+
+    @Test
+    fun editAmountOpensTheDrawer() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+            assertNotNull(vm.state.value).shielded.checkbox.onClick()
+
+            assertNotNull(assertNotNull(vm.state.value).shielded.editAmountButton).onClick()
+
+            verify(exactly = 1) { router.forward(PqEditAmountArgs) }
         }
 
     @Test

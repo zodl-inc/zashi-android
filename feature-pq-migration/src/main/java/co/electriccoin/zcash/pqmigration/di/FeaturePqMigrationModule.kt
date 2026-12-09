@@ -8,6 +8,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountVM
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsVM
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -26,4 +27,5 @@ val featurePqMigrationModule =
         singleOf(::PqMigrationSelectionRepositoryImpl) bind PqMigrationSelectionRepository::class
 
         viewModelOf(::PqSelectFundsVM)
+        viewModelOf(::PqEditAmountVM)
     }
