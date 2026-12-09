@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,8 @@ fun PqInfoPoint(
         Image(
             painter = painterResource(state.icon),
             contentDescription = null,
+            // The vectors carry a fixed stroke colour; tint them with the text colour so they follow the theme.
+            colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary),
             modifier = Modifier.padding(top = 1.dp).size(20.dp)
         )
         Column {
