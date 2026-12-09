@@ -2,10 +2,14 @@ package co.electriccoin.zcash.ui.screen.swap.info
 
 import androidx.lifecycle.ViewModel
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.SwapProvider
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
+import co.electriccoin.zcash.ui.design.util.StringResource
+import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.ExternalUrl
 import co.electriccoin.zcash.ui.screen.swap.icon
+import co.electriccoin.zcash.ui.util.CURRENCY_TICKER
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,9 +28,17 @@ class SwapInfoVM(
                     .reversed()
                     .filter { it in swapRepository.providers }
                     .map { it.icon() },
+            message = message(),
             onLearnMoreClick = ::onLearnMoreClick,
             onBack = ::onBack,
         )
+
+    private fun message(): StringResource =
+        if (SwapProvider.MAYA in swapRepository.providers) {
+            stringRes(R.string.swap_info_message)
+        } else {
+            stringRes(R.string.swap_info_message_near, CURRENCY_TICKER, CURRENCY_TICKER, CURRENCY_TICKER)
+        }
 
     private fun onBack() = navigationRouter.back()
 
