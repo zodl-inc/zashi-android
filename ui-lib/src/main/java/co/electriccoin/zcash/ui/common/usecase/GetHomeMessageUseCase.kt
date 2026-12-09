@@ -297,13 +297,25 @@ internal fun createHomeMessage(
 ): HomeMessageData? =
     when {
         backup is WalletBackupData.Available -> HomeMessageData.Backup
-        runtimeMessage != null -> runtimeMessage
+
+        // The status messages (sync, errors, disconnected, ...) come first, then the Quantum Safe prompt, which the
+        // product ranks above the shield-funds nudge; everything optional follows.
+        runtimeMessage != null && runtimeMessage !is HomeMessageData.ShieldFunds -> runtimeMessage
+
         isPqMigrationVisible -> HomeMessageData.PqMigration
+
+        runtimeMessage != null -> runtimeMessage
+
         isCoinholderPollingVisible -> HomeMessageData.CoinholderPolling
+
         isTorVisible -> HomeMessageData.EnableTor
+
         isCurrencyConversionEnabled -> HomeMessageData.EnableCurrencyConversion
+
         isCrashReportingVisible -> HomeMessageData.CrashReport
+
         isOhttpOptInVisible -> HomeMessageData.OhttpOptIn
+
         else -> null
     }
 

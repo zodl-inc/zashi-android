@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.common.usecase
 
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.repository.HomeMessageData
 import co.electriccoin.zcash.ui.common.repository.RuntimeMessage
 import kotlin.test.Test
@@ -36,6 +37,20 @@ class GetHomeMessageUseCasePqMigrationPriorityTest {
         val syncing = HomeMessageData.Syncing(progress = 0.4f)
 
         assertEquals(syncing, message(runtime = syncing, coinholder = true))
+    }
+
+    @Test
+    fun itOutranksTheShieldFundsNudge() {
+        val shield = HomeMessageData.ShieldFunds(Zatoshi(1_000L))
+
+        assertEquals(HomeMessageData.PqMigration, message(runtime = shield))
+    }
+
+    @Test
+    fun theShieldFundsNudgeStillShowsWithoutThePrompt() {
+        val shield = HomeMessageData.ShieldFunds(Zatoshi(1_000L))
+
+        assertEquals(shield, message(runtime = shield, pq = false))
     }
 
     @Test
