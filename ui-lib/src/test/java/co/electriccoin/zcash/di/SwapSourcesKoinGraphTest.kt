@@ -53,13 +53,22 @@ class SwapSourcesKoinGraphTest {
         assertFalse(SwapkitProviderConfig.IS_SWITCHED_ON)
     }
 
+    @Test
+    fun theShippedMainnetGraphAggregatesNearAloneAndNeverCreatesTheSwapkitSource() {
+        val aggregator = aggregator(isTestnet = false, isSwitchedOn = null)
+
+        assertEquals(listOf(SwapProvider.NEAR), aggregator.providers)
+        assertEquals(0, swapkitSourcesCreated)
+    }
+
     /**
-     * The aggregator of a graph built for the network. The graph is closed afterwards: [repositoryModule] is shared
-     * by every test, and a single it created stays cached in it until its graph closes.
+     * The aggregator of a graph built for the network, with the SwapKit switch overridden to [isSwitchedOn], or with
+     * the module's own binding, the value that ships, when it is null. The graph is closed afterwards:
+     * [repositoryModule] is shared by every test, and a single it created stays cached in it until its graph closes.
      */
     private fun aggregator(
         isTestnet: Boolean,
-        isSwitchedOn: Boolean
+        isSwitchedOn: Boolean?
     ): SwapAggregatorRepository {
         val koinApplication =
             koinApplication {
@@ -70,7 +79,9 @@ class SwapSourcesKoinGraphTest {
                         single<Application> {
                             mockk(relaxed = true) { every { resources.getBoolean(any()) } returns isTestnet }
                         }
-                        single(SWAPKIT_SWITCHED_ON) { isSwitchedOn }
+                        if (isSwitchedOn != null) {
+                            single(SWAPKIT_SWITCHED_ON) { isSwitchedOn }
+                        }
                         single<SwapRepository>(named(SwapProvider.NEAR)) { source(SwapProvider.NEAR) }
                         single<SwapRepository>(SWAPKIT_SWAP_SOURCE) {
                             swapkitSourcesCreated++
