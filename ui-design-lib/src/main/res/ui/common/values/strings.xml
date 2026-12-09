@@ -1418,6 +1418,21 @@ Your vote can no longer be submitted.</string>
     <string name="whats_new_title">What\'s new</string>
 
     <!-- ===== pqMigration (post-quantum transparent migration flow) ===== -->
+    <string name="home_message_pqMigration_title">New: Quantum Safe Address</string>
+    <string name="home_message_pqMigration_subtitle">Move funds when you are ready</string>
+    <string name="home_message_pqMigration_button">View</string>
+    <string name="pqMigration_announcement_title">Say Hello to Quantum Safe</string>
+    <string name="pqMigration_announcement_body">A new transparent address in your wallet, built to stay secure against future quantum computers.</string>
+    <string name="pqMigration_announcement_point1_title">Built for the quantum era</string>
+    <string name="pqMigration_announcement_point1_text">Ready for a future with quantum computers.</string>
+    <string name="pqMigration_announcement_point2_title">You choose what moves</string>
+    <string name="pqMigration_announcement_point2_text">Only the balances you choose will move</string>
+    <string name="pqMigration_announcement_point3_title">You can move back later</string>
+    <string name="pqMigration_announcement_point3_text">You can send funds back to your Shielded balance anytime, for the usual network fee.</string>
+    <string name="pqMigration_announcement_point4_title">Directly spendable</string>
+    <string name="pqMigration_announcement_point4_text">No shielding needed, a temporary exception until quantum safe shielded pool arrives.</string>
+    <string name="pqMigration_announcement_notNow">Not Now</string>
+    <string name="pqMigration_announcement_moveFunds">Move Funds</string>
     <string name="pqMigration_receive_title">Zcash Quantum Safe Address</string>
     <string name="pqMigration_receive_help_desc1">Uses the latest cryptography designed to stay secure against quantum computers.</string>
     <string name="pqMigration_receive_help_desc2">Like a transparent address, its balance and activity are public on the blockchain.</string>

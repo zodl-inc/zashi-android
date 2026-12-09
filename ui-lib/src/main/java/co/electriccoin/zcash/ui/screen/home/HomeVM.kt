@@ -8,6 +8,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.WalletSnapshotDataSource
 import co.electriccoin.zcash.ui.common.migration.MigrationHomeMessageSource
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.ShieldFundsInfoProvider
 import co.electriccoin.zcash.ui.common.repository.HomeMessageData
 import co.electriccoin.zcash.ui.common.repository.MigrationHomeMessage
@@ -36,6 +37,7 @@ import co.electriccoin.zcash.ui.screen.home.disconnected.WalletDisconnectedInfo
 import co.electriccoin.zcash.ui.screen.home.disconnected.WalletDisconnectedMessageState
 import co.electriccoin.zcash.ui.screen.home.error.WalletErrorMessageState
 import co.electriccoin.zcash.ui.screen.home.ohttpoptin.OhttpOptInMessageState
+import co.electriccoin.zcash.ui.screen.home.pqmigration.PqMigrationMessageState
 import co.electriccoin.zcash.ui.screen.home.reporting.CrashReportMessageState
 import co.electriccoin.zcash.ui.screen.home.reporting.CrashReportOptIn
 import co.electriccoin.zcash.ui.screen.home.restoring.WalletRestoringInfo
@@ -79,6 +81,7 @@ class HomeVM(
     private val navigateToVoting: NavigateToVotingUseCase,
     private val votingHomeHooks: VotingHomeHooks,
     private val migrationHomeMessageSource: MigrationHomeMessageSource,
+    private val pqMigrationEntry: PqMigrationEntry,
     private val homeMessageMapper: HomeMessageMapper,
     walletSnapshotDataSource: WalletSnapshotDataSource,
     getSelectedWalletAccount: GetSelectedWalletAccountUseCase,
@@ -268,6 +271,13 @@ class HomeVM(
                 EnableTorMessageState(
                     onClick = ::onEnableTorClick,
                     onButtonClick = ::onEnableTorClick
+                )
+            }
+
+            HomeMessageData.PqMigration -> {
+                PqMigrationMessageState(
+                    onClick = pqMigrationEntry::navigateToAnnouncement,
+                    onButtonClick = pqMigrationEntry::navigateToAnnouncement
                 )
             }
 

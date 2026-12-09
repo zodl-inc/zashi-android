@@ -8,6 +8,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
+import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementVM
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountVM
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsVM
@@ -46,6 +47,7 @@ class PqMigrationKoinGraphSmokeTest {
     fun allViewModelsResolve() {
         assertNotNull(koin.get<PqSelectFundsVM>())
         assertNotNull(koin.get<PqEditAmountVM>())
+        assertNotNull(koin.get<PqAnnouncementVM>())
     }
 
     @Test

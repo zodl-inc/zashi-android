@@ -9,6 +9,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
+import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementVM
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountVM
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsVM
 import org.koin.core.module.dsl.factoryOf
@@ -32,4 +33,5 @@ val featurePqMigrationModule =
 
         viewModelOf(::PqSelectFundsVM)
         viewModelOf(::PqEditAmountVM)
+        viewModelOf(::PqAnnouncementVM)
     }

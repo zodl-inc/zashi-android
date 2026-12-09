@@ -155,6 +155,7 @@ class HomeVMButtonsTest {
         navigateToVoting = mockk(relaxed = true),
         votingHomeHooks = mockk(relaxed = true),
         migrationHomeMessageSource = mockk(relaxed = true),
+        pqMigrationEntry = mockk(relaxed = true),
         homeMessageMapper = mockk(relaxed = true),
         walletSnapshotDataSource =
             mockk<WalletSnapshotDataSource> {

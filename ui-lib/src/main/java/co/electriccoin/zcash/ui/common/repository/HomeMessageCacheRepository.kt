@@ -116,6 +116,16 @@ sealed interface HomeMessageData {
     data object CoinholderPolling : Prioritized {
         override val priority: Int = 5
     }
+
+    /**
+     * "New: Quantum Safe Address" prompt for the one-time PQ transparent migration. Optional and not dismissible (the
+     * announcement sheet's Not Now leaves it), so like [CoinholderPolling] it has no persisted flag: its producer
+     * (`PqMigrationEntry.observeIsHomePromptVisible`) is data-driven. The highest of the optional messages; it ranks
+     * right after the sync and error messages in `createHomeMessage`.
+     */
+    data object PqMigration : Prioritized {
+        override val priority: Int = 7
+    }
 }
 
 /**
