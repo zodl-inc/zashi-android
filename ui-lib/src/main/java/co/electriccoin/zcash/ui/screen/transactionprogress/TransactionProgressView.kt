@@ -161,10 +161,10 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
                     bottom.linkTo(content.top)
 
                     height =
-                        if (state.transactionIds == null) {
-                            Dimension.percent(.45f)
-                        } else {
-                            Dimension.value(12.dp)
+                        when {
+                            state.receipt != null -> Dimension.percent(RECEIPT_TOP_SPACE_FRACTION)
+                            state.transactionIds == null -> Dimension.percent(.45f)
+                            else -> Dimension.value(12.dp)
                         }
                 }
         )
@@ -351,6 +351,9 @@ internal fun TransactionProgressImage(imageResource: ImageResource) {
 }
 
 private const val LOTTIE_ANIM_SCALE = 1.54f
+
+/** The receipt is tall, so it starts higher than the centered title-and-subtitle layouts. */
+private const val RECEIPT_TOP_SPACE_FRACTION = .12f
 
 @PreviewScreens
 @Composable
