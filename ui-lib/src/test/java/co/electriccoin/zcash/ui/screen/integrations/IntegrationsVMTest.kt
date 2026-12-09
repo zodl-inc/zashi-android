@@ -10,6 +10,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletRestoringStateUseCase
@@ -17,6 +18,7 @@ import co.electriccoin.zcash.ui.common.usecase.Status
 import co.electriccoin.zcash.ui.design.util.StringResource
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,9 +120,52 @@ class IntegrationsVMTest {
             assertEquals(R.string.integrations_redeemGift, items[0].title.resourceId())
         }
 
+    @Test
+    fun quantumSafeIsTheFirstRowAndOpensTheMigrationWhenEnabled() =
+        runTest {
+            val entry = pqEntry(isEnabled = true)
+            val vm = vm(zashi(), pqMigrationEntry = entry)
+            collect(vm)
+
+            val items = assertNotNull(vm.state.value).items
+            assertEquals(4, items.size)
+            assertEquals(
+                co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe,
+                items[0].title.resourceId()
+            )
+            assertEquals(true, items[0].isEnabled)
+
+            items[0].onClick?.invoke()
+            verify(exactly = 1) { entry.navigateToPqMigration() }
+        }
+
+    @Test
+    fun quantumSafeIsDisabledForAccountsWithoutASpendingKey() =
+        runTest {
+            val vm = vm(keystone(), Status.UNAVAILABLE, pqEntry(isEnabled = true))
+            collect(vm)
+
+            assertEquals(false, assertNotNull(vm.state.value).items[0].isEnabled)
+        }
+
+    @Test
+    fun noQuantumSafeRowWhileTheEntryIsDisabled() =
+        runTest {
+            val vm = vm(zashi())
+            collect(vm)
+
+            assertEquals(3, assertNotNull(vm.state.value).items.size)
+        }
+
+    private fun pqEntry(isEnabled: Boolean) =
+        mockk<PqMigrationEntry>(relaxed = true) {
+            every { this@mockk.isEnabled } returns isEnabled
+        }
+
     private fun vm(
         selectedAccount: WalletAccount,
         flexaStatus: Status = Status.DISABLED,
+        pqMigrationEntry: PqMigrationEntry = pqEntry(isEnabled = false),
     ) =
         IntegrationsVM(
             getWalletRestoringState =
@@ -137,6 +182,7 @@ class IntegrationsVMTest {
                 },
             navigationRouter = mockk<NavigationRouter>(relaxed = true),
             viewOnlyContent = mockk(relaxed = true),
+            pqMigrationEntry = pqMigrationEntry,
         )
 
     private fun zashi() =

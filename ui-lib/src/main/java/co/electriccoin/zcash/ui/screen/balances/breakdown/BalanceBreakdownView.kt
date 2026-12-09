@@ -1,10 +1,12 @@
 package co.electriccoin.zcash.ui.screen.balances.breakdown
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -141,51 +144,67 @@ private fun BalanceCard(
     state: BalanceBreakdownItemState,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Row(
         modifier =
             modifier
                 .clip(RoundedCornerShape(16.dp))
                 .background(color = ZashiColors.Surfaces.bgPrimary)
                 .then(if (state.onClick != null) Modifier.clickable(onClick = state.onClick) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Column(modifier = Modifier.weight(1f)) {
+            BalanceCardContent(state)
+        }
+        // A tappable card shows the chevron of the other tappable rows.
+        if (state.onClick != null) {
+            Spacer(12.dp)
+            Image(
+                painter = painterResource(co.electriccoin.zcash.ui.design.R.drawable.ic_chevron_right),
+                contentDescription = null,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.BalanceCardContent(state: BalanceBreakdownItemState) {
+    Text(
+        text = state.title.getValue(),
+        color = ZashiColors.Text.textTertiary,
+        style = ZashiTypography.textSm,
+        fontWeight = FontWeight.Medium,
+    )
+    Spacer(4.dp)
+    StyledBalance(
+        balance = state.amount,
+        isHideBalances = LocalBalancesAvailable.current.not(),
+        showDust = true,
+        textColor = ZashiColors.Text.textPrimary,
+        textStyle =
+            StyledBalanceDefaults.textStyles(
+                mostSignificantPart = ZashiTypography.textMd.copy(fontWeight = FontWeight.SemiBold),
+                leastSignificantPart = ZashiTypography.textXs.copy(fontWeight = FontWeight.SemiBold),
+            )
+    )
+    state.hint?.let { hint ->
+        Spacer(2.dp)
         Text(
-            text = state.title.getValue(),
+            text = hint.getValue(),
             color = ZashiColors.Text.textTertiary,
             style = ZashiTypography.textSm,
             fontWeight = FontWeight.Medium,
         )
-        Spacer(4.dp)
-        StyledBalance(
-            balance = state.amount,
-            isHideBalances = LocalBalancesAvailable.current.not(),
-            showDust = true,
-            textColor = ZashiColors.Text.textPrimary,
-            textStyle =
-                StyledBalanceDefaults.textStyles(
-                    mostSignificantPart = ZashiTypography.textMd.copy(fontWeight = FontWeight.SemiBold),
-                    leastSignificantPart = ZashiTypography.textXs.copy(fontWeight = FontWeight.SemiBold),
-                )
+    }
+    state.fiat?.let { fiat ->
+        Spacer(2.dp)
+        Text(
+            text =
+                fiat orHiddenString
+                    stringRes(co.electriccoin.zcash.ui.design.R.string.general_hideBalancesMost),
+            color = ZashiColors.Text.textQuaternary,
+            style = ZashiTypography.textXs,
         )
-        state.hint?.let { hint ->
-            Spacer(2.dp)
-            Text(
-                text = hint.getValue(),
-                color = ZashiColors.Text.textTertiary,
-                style = ZashiTypography.textXs,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-        state.fiat?.let { fiat ->
-            Spacer(2.dp)
-            Text(
-                text =
-                    fiat orHiddenString
-                        stringRes(co.electriccoin.zcash.ui.design.R.string.general_hideBalancesMost),
-                color = ZashiColors.Text.textQuaternary,
-                style = ZashiTypography.textXs,
-            )
-        }
     }
 }
 

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.NavigationTargets.WHATS_NEW
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.GetVersionInfoProvider
 import co.electriccoin.zcash.ui.common.usecase.NavigateToAddressBookUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToVotingUseCase
@@ -31,7 +30,6 @@ class MoreVM(
     private val navigateToAddressBook: NavigateToAddressBookUseCase,
     private val navigateToVoting: NavigateToVotingUseCase,
     private val votingSettingsEntry: VotingSettingsEntry,
-    private val pqMigrationEntry: PqMigrationEntry,
 ) : ViewModel() {
     val state: StateFlow<MoreState> = MutableStateFlow(createState())
 
@@ -41,12 +39,6 @@ class MoreVM(
             onBack = ::onBack,
             items =
                 listOfNotNull(
-                    ListItemState(
-                        title = stringRes(R.string.settings_quantumSafe),
-                        subtitle = stringRes(R.string.settings_quantumSafeSubtitle),
-                        bigIcon = imageRes(R.drawable.ic_settings_quantum_safe),
-                        onClick = pqMigrationEntry::navigateToPqMigration
-                    ).takeIf { pqMigrationEntry.isEnabled },
                     ListItemState(
                         title = stringRes(R.string.settings_addressBook),
                         bigIcon = imageRes(R.drawable.ic_settings_address_book),

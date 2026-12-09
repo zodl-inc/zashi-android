@@ -47,11 +47,13 @@ class PqSelectFundsVMTest {
             backgroundScope.launch { vm.state.collect() }
 
             val state = assertNotNull(vm.state.value)
-            assertTrue(state.transparent.checkbox.isChecked)
-            assertFalse(state.shielded.checkbox.isChecked)
+            assertTrue(state.transparent.isChecked)
+            assertFalse(state.shielded.isChecked)
             assertNull(state.transparent.editAmountButton)
             assertNull(state.shielded.editAmountButton)
-            assertNull(state.shieldedDisclaimer)
+            // The "limited support" hint is always there; the warning only with shielded funds.
+            assertEquals(1, state.notes.size)
+            assertTrue(state.notes.none { it.isWarning })
             assertTrue(state.reviewButton.isEnabled)
         }
 
@@ -61,12 +63,12 @@ class PqSelectFundsVMTest {
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
 
-            assertNotNull(vm.state.value).shielded.checkbox.onClick()
+            assertNotNull(vm.state.value).shielded.onClick()
 
             val state = assertNotNull(vm.state.value)
-            assertTrue(state.shielded.checkbox.isChecked)
+            assertTrue(state.shielded.isChecked)
             assertNotNull(state.shielded.editAmountButton)
-            assertNotNull(state.shieldedDisclaimer)
+            assertTrue(state.notes.any { it.isWarning })
             // The transparent pool never offers an amount edit.
             assertNull(state.transparent.editAmountButton)
         }
@@ -77,7 +79,7 @@ class PqSelectFundsVMTest {
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
 
-            assertNotNull(vm.state.value).transparent.checkbox.onClick()
+            assertNotNull(vm.state.value).transparent.onClick()
 
             assertFalse(assertNotNull(vm.state.value).reviewButton.isEnabled)
         }
@@ -87,7 +89,7 @@ class PqSelectFundsVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
-            assertNotNull(vm.state.value).shielded.checkbox.onClick()
+            assertNotNull(vm.state.value).shielded.onClick()
 
             assertNotNull(assertNotNull(vm.state.value).shielded.editAmountButton).onClick()
 

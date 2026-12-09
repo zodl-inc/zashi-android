@@ -1,23 +1,26 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
+import androidx.annotation.DrawableRes
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
-import co.electriccoin.zcash.ui.design.component.CheckboxState
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
+import co.electriccoin.zcash.pqmigration.R as PqR
+import co.electriccoin.zcash.ui.R as UiR
 
 data class PqSelectFundsState(
+    val appBarTitle: StringResource,
     val title: StringResource,
     val subtitle: StringResource,
-    val transparent: PqPoolCardState,
     val shielded: PqPoolCardState,
+    val transparent: PqPoolCardState,
     val totalLabel: StringResource,
     val total: StringResource,
     val sendToLabel: StringResource,
     val sendTo: StringResource,
-    /** Shown while shielded funds are selected, since they become public once moved. */
-    val shieldedDisclaimer: StringResource?,
+    /** Pinned above Review: the shielded-becomes-public warning (only while shielded is selected) and a hint. */
+    val notes: List<PqNoteState>,
     val reviewButton: ButtonState,
     val onBack: () -> Unit,
 ) {
@@ -32,6 +35,7 @@ data class PqSelectFundsState(
         fun create(
             transparentAmount: StringResource,
             shieldedAmount: StringResource,
+            shieldedPoolCount: Int,
             transparentChecked: Boolean,
             shieldedChecked: Boolean,
             total: StringResource,
@@ -42,42 +46,57 @@ data class PqSelectFundsState(
             onReviewClick: () -> Unit,
             onBack: () -> Unit,
         ) = PqSelectFundsState(
+            appBarTitle = stringRes(R.string.pqMigration_selectFunds_appBarTitle),
             title = stringRes(R.string.pqMigration_selectFunds_title),
             subtitle = stringRes(R.string.pqMigration_selectFunds_subtitle),
-            transparent =
-                PqPoolCardState(
-                    checkbox =
-                        CheckboxState(
-                            title = stringRes(R.string.pqMigration_selectFunds_transparent),
-                            subtitle = transparentAmount,
-                            isChecked = transparentChecked,
-                            onClick = onTransparentClick
-                        ),
-                    // The transparent balance always moves in full.
-                    editAmountButton = null
-                ),
             shielded =
                 PqPoolCardState(
-                    checkbox =
-                        CheckboxState(
-                            title = stringRes(R.string.pqMigration_selectFunds_shielded),
-                            subtitle = shieldedAmount,
-                            isChecked = shieldedChecked,
-                            onClick = onShieldedClick
-                        ),
+                    title = stringRes(R.string.pqMigration_selectFunds_shielded),
+                    icon = UiR.drawable.ic_shield_tick,
+                    amount = shieldedAmount,
+                    caption =
+                        when (shieldedPoolCount) {
+                            0 -> null
+                            1 -> stringRes(R.string.pqMigration_selectFunds_inOnePool)
+                            else -> stringRes(R.string.pqMigration_selectFunds_inPools, shieldedPoolCount)
+                        },
+                    isChecked = shieldedChecked,
                     editAmountButton =
                         ButtonState(
                             text = stringRes(R.string.pqMigration_selectFunds_editAmount),
                             style = ButtonStyle.SECONDARY,
                             onClick = onEditAmountClick
-                        ).takeIf { shieldedChecked }
+                        ).takeIf { shieldedChecked },
+                    onClick = onShieldedClick
+                ),
+            transparent =
+                PqPoolCardState(
+                    title = stringRes(R.string.pqMigration_selectFunds_transparent),
+                    icon = PqR.drawable.ic_shield_off,
+                    amount = transparentAmount,
+                    caption = null,
+                    isChecked = transparentChecked,
+                    // The transparent balance always moves in full.
+                    editAmountButton = null,
+                    onClick = onTransparentClick
                 ),
             totalLabel = stringRes(R.string.pqMigration_selectFunds_total),
             total = total,
             sendToLabel = stringRes(R.string.pqMigration_selectFunds_sendTo),
             sendTo = stringRes(R.string.pqMigration_selectFunds_quantumSafeAddress),
-            shieldedDisclaimer =
-                stringRes(R.string.pqMigration_selectFunds_shieldedDisclaimer).takeIf { shieldedChecked },
+            notes =
+                listOfNotNull(
+                    PqNoteState(
+                        icon = UiR.drawable.ic_warning_triangle,
+                        text = stringRes(R.string.pqMigration_selectFunds_shieldedDisclaimer),
+                        isWarning = true
+                    ).takeIf { shieldedChecked },
+                    PqNoteState(
+                        icon = R.drawable.ic_info,
+                        text = stringRes(R.string.pqMigration_selectFunds_limitedSupport),
+                        isWarning = false
+                    ),
+                ),
             reviewButton =
                 ButtonState(
                     text = stringRes(R.string.pqMigration_selectFunds_review),
@@ -94,6 +113,7 @@ data class PqSelectFundsState(
         ) = create(
             transparentAmount = stringRes("0.100 ZEC"),
             shieldedAmount = stringRes("6.023 ZEC"),
+            shieldedPoolCount = 3,
             transparentChecked = transparentChecked,
             shieldedChecked = shieldedChecked,
             total =
@@ -115,8 +135,19 @@ data class PqSelectFundsState(
     }
 }
 
-/** One pool row: its checkbox, and an Edit Amount button for pools whose amount the user can change. */
+/** One pool card: icon and title, the amount, an optional caption, an Edit Amount button and the checkbox. */
 data class PqPoolCardState(
-    val checkbox: CheckboxState,
+    val title: StringResource,
+    @param:DrawableRes val icon: Int,
+    val amount: StringResource,
+    val caption: StringResource?,
+    val isChecked: Boolean,
     val editAmountButton: ButtonState?,
+    val onClick: () -> Unit,
+)
+
+data class PqNoteState(
+    @param:DrawableRes val icon: Int,
+    val text: StringResource,
+    val isWarning: Boolean,
 )

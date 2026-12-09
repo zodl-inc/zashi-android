@@ -11,6 +11,7 @@ import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletRestoringStateUseCase
@@ -37,6 +38,7 @@ class IntegrationsVM(
     getFlexaStatus: GetFlexaStatusUseCase,
     private val navigationRouter: NavigationRouter,
     private val viewOnlyContent: ViewOnlyContent,
+    private val pqMigrationEntry: PqMigrationEntry,
 ) : ViewModel() {
     private val isRestoring = getWalletRestoringState.observe().map { it == WalletRestoringState.RESTORING }
 
@@ -92,6 +94,13 @@ class IntegrationsVM(
         items =
             listOfNotNull(
                 ListItemState(
+                    isEnabled = isRestoring.not() && selectedAccount is ZodlAccount,
+                    title = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe),
+                    subtitle = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafeSubtitle),
+                    bigIcon = imageRes(R.drawable.ic_integrations_quantum_safe),
+                    onClick = ::onQuantumSafeClicked,
+                ).takeIf { pqMigrationEntry.isEnabled },
+                ListItemState(
                     // Set the wallet currency by app build is more future-proof, although we hide it from
                     // the UI in the Testnet build
                     isEnabled = isRestoring.not() && selectedAccount is ZodlAccount,
@@ -131,6 +140,8 @@ class IntegrationsVM(
     private fun onBack() = navigationRouter.back()
 
     private fun onFlexaClicked() = navigationRouter.replace(Flexa)
+
+    private fun onQuantumSafeClicked() = pqMigrationEntry.navigateToPqMigration()
 
     private fun onMoreClick() = navigationRouter.forward(MoreArgs)
 

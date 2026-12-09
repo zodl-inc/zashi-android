@@ -871,8 +871,8 @@
     <string name="settings_addressBook">Address Book</string>
     <string name="settings_whats_new">What\'s New</string>
     <string name="settings_coinholderPolling" tools:ignore="MissingTranslation">Beta: Coinholder Polling</string>
-    <string name="settings_quantumSafe" tools:ignore="MissingTranslation">Quantum Safe</string>
-    <string name="settings_quantumSafeSubtitle" tools:ignore="MissingTranslation">Move funds to your Quantum Safe address.</string>
+    <string name="integrations_quantumSafe" tools:ignore="MissingTranslation">Quantum Safe</string>
+    <string name="integrations_quantumSafeSubtitle" tools:ignore="MissingTranslation">Move funds to your Quantum Safe address.</string>
     <string name="settings_troubleshooting_menu_content_description">Additional settings</string>
     <string name="settings_troubleshooting_rescan">Rescan blockchain</string>
     <string name="settings_troubleshooting_enable_background_sync">Background sync</string>
@@ -1435,6 +1435,10 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_selectFunds_quantumSafeAddress">Quantum Safe Address</string>
     <string name="pqMigration_selectFunds_shieldedDisclaimer">Shielded funds become public on the blockchain once moved.</string>
     <string name="pqMigration_selectFunds_review">Review</string>
+    <string name="pqMigration_selectFunds_appBarTitle">QUANTUM SAFE</string>
+    <string name="pqMigration_selectFunds_inOnePool">in 1 pool</string>
+    <string name="pqMigration_selectFunds_inPools">in %1$d pools</string>
+    <string name="pqMigration_selectFunds_limitedSupport">Quantum Safe addresses have limited support. Many exchanges can\'t send to them yet.</string>
     <string name="pqMigration_editAmount_title">Shielded Amount</string>
     <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
     <string name="pqMigration_editAmount_spendable">%1$s spendable</string>

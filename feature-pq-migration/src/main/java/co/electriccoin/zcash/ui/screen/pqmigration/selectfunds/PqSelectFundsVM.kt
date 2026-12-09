@@ -6,6 +6,7 @@ import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
+import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
@@ -27,7 +28,10 @@ class PqSelectFundsVM(
             val total = selection.total(balances)
             PqSelectFundsState.create(
                 transparentAmount = stringRes(balances.transparent),
-                shieldedAmount = stringRes(balances.shielded),
+                // While selected, the card shows what moves (it follows Edit Amount), otherwise the whole balance.
+                shieldedAmount =
+                    stringRes(if (selection.includeShielded) selection.shieldedTotal(balances) else balances.shielded),
+                shieldedPoolCount = PqSelection.shieldedPools.count { balances[it].value > 0 },
                 transparentChecked = selection.includeTransparent,
                 shieldedChecked = selection.includeShielded,
                 total = stringRes(total),
