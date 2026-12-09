@@ -330,7 +330,9 @@ class RequestVM(
 
             RequestStage.QR_CODE -> {
                 when (ReceiveAddressType.fromOrdinal(addressTypeOrdinal)) {
-                    ReceiveAddressType.Transparent -> stage.update { RequestStage.AMOUNT }
+                    ReceiveAddressType.Transparent,
+                    ReceiveAddressType.PqTransparent -> stage.update { RequestStage.AMOUNT }
+
                     ReceiveAddressType.Unified, ReceiveAddressType.Sapling -> stage.update { RequestStage.MEMO }
                 }
             }

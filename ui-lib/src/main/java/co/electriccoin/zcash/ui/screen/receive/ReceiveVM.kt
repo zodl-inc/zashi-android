@@ -24,6 +24,7 @@ import co.electriccoin.zcash.ui.design.util.stringResByAddress
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressState.ColorMode.DEFAULT
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressState.ColorMode.HW_WALLET
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressState.ColorMode.ZASHI
+import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.PqTransparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Sapling
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Transparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Unified
@@ -170,7 +171,8 @@ class ReceiveVM(
                         }
                     }
 
-                    Transparent -> {
+                    Transparent,
+                    PqTransparent -> {
                         R.drawable.ic_receive_zcash_info
                     }
                 },
@@ -193,6 +195,9 @@ class ReceiveVM(
             Unified -> navigationRouter.forward(ShieldedAddressInfoArgs)
 
             Transparent -> navigationRouter.forward(TransparentAddressInfoArgs)
+
+            // Pending core support: replace with the dedicated Quantum Safe address explainer
+            PqTransparent -> navigationRouter.forward(TransparentAddressInfoArgs)
         }
     }
 }
