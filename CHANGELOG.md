@@ -7,6 +7,13 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Added:
+
+- [PRO-536] Quantum Safe migration (debug builds only for now, behind a fake SDK until core supports PQ transparent
+  funds): a flow to move transparent and shielded funds to a Quantum Safe address, reachable from the Home "More" sheet,
+  the Pool Balances sheet and a Home prompt. Includes the Select Funds, Edit Amount, Review and success screens, a
+  Quantum Safe card with an explainer on Receive, and the `PQ_TRANSPARENT` address type.
+
 ## [3.23.0 (4116)] - 2026-12-08
 
 ### Added:
