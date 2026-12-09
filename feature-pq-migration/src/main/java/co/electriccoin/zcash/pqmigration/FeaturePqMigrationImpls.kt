@@ -39,6 +39,8 @@ class PqMigrationEntryImpl(
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
+    override suspend fun getPqAddress() = pqMigrationSdk.getPqAddress().takeIf { isEnabled }
+
     override fun observePqBalance() = pqMigrationSdk.observePqBalance()
 
     override fun navigateToPqMigration() = navigationRouter.forward(PqSelectFundsArgs)

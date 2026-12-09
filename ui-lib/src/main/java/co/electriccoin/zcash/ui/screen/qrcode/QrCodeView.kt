@@ -401,6 +401,6 @@ private fun WalletAddress.toAddressType() =
     when (this) {
         is WalletAddress.Unified -> AddressType.UNIFIED
         is WalletAddress.Sapling -> AddressType.SAPLING
-        is WalletAddress.Transparent -> AddressType.TRANSPARENT
+        is WalletAddress.Transparent, is WalletAddress.PqTransparent -> AddressType.TRANSPARENT
         else -> error("Unsupported address type: $this")
     }

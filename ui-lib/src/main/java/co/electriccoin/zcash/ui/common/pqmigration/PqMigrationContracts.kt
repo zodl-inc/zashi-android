@@ -19,6 +19,9 @@ interface PqMigrationEntry {
     /** Kill switch: while false no entry point (More sheet, Pool Balances sheet) is shown. */
     val isEnabled: Boolean
 
+    /** The wallet's PQ transparent address, or null while there is none (feature disabled or not derivable yet). */
+    suspend fun getPqAddress(): String?
+
     /** Live balance already held at the PQ transparent address. */
     fun observePqBalance(): Flow<Zatoshi>
 

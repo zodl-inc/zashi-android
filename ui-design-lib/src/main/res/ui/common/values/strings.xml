@@ -1418,6 +1418,11 @@ Your vote can no longer be submitted.</string>
     <string name="whats_new_title">What\'s new</string>
 
     <!-- ===== pqMigration (post-quantum transparent migration flow) ===== -->
+    <string name="pqMigration_receive_title">Zcash Quantum Safe Address</string>
+    <string name="pqMigration_receive_help_desc1">Uses the latest cryptography designed to stay secure against quantum computers.</string>
+    <string name="pqMigration_receive_help_desc2">Like a transparent address, its balance and activity are public on the blockchain.</string>
+    <string name="pqMigration_receive_help_desc3">Funds moved here do not need to be shielded again.</string>
+    <string name="pqMigration_receive_help_desc4">Wallet and service support is still limited, so use it only to move your own funds.</string>
     <string name="pqMigration_balances_pool">Quantum Safe Transparent</string>
     <string name="pqMigration_balances_moveHere">Move funds here</string>
     <string name="pqMigration_selectFunds_title">Select Funds to Move</string>
