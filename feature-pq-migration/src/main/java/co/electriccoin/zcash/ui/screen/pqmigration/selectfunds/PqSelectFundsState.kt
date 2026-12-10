@@ -14,8 +14,9 @@ data class PqSelectFundsState(
     val appBarTitle: StringResource,
     val title: StringResource,
     val subtitle: StringResource,
-    val shielded: PqPoolCardState,
-    val transparent: PqPoolCardState,
+    /** The Transparent card comes first. A card is null (not shown) when its balance is 0 or too small to move. */
+    val transparent: PqPoolCardState?,
+    val shielded: PqPoolCardState?,
     val totalLabel: StringResource,
     val total: StringResource,
     val sendToLabel: StringResource,
@@ -34,11 +35,28 @@ data class PqSelectFundsState(
 
         val previewNothingChecked = preview(transparentChecked = false, shieldedChecked = false)
 
+        /** Only Shielded is shown (frame 4a): the Transparent row is hidden. */
+        val previewShieldedOnly = preview(transparentChecked = false, shieldedChecked = true, showTransparent = false)
+
+        /** After Done in the drawer: the Shielded card shows "X of Y" (frame 7). */
+        val previewAfterDone =
+            preview(
+                transparentChecked = true,
+                shieldedChecked = true,
+                shieldedAmount = "4.423 ZEC",
+                shieldedCaption = "of 6.023 ZEC",
+                total = "4.523 ZEC"
+            )
+
+        /**
+         * [transparentAmount] and [shieldedAmount] are null for a row that is not shown. [shieldedCaption] says which
+         * pools hold the funds, or "of Y" once less than everything moves.
+         */
         @Suppress("LongParameterList")
         fun create(
-            transparentAmount: StringResource,
-            shieldedAmount: StringResource,
-            shieldedPoolCount: Int,
+            transparentAmount: StringResource?,
+            shieldedAmount: StringResource?,
+            shieldedCaption: StringResource?,
             transparentChecked: Boolean,
             shieldedChecked: Boolean,
             total: StringResource,
@@ -53,37 +71,36 @@ data class PqSelectFundsState(
             appBarTitle = stringRes(R.string.pqMigration_selectFunds_appBarTitle),
             title = stringRes(R.string.pqMigration_selectFunds_title),
             subtitle = stringRes(R.string.pqMigration_selectFunds_subtitle),
-            shielded =
-                PqPoolCardState(
-                    title = stringRes(R.string.pqMigration_selectFunds_shielded),
-                    icon = UiR.drawable.ic_shield_tick,
-                    amount = shieldedAmount,
-                    caption =
-                        when (shieldedPoolCount) {
-                            0 -> null
-                            1 -> stringRes(R.string.pqMigration_selectFunds_inOnePool)
-                            else -> stringRes(R.string.pqMigration_selectFunds_inPools, shieldedPoolCount)
-                        },
-                    isChecked = shieldedChecked,
-                    editAmountButton =
-                        ButtonState(
-                            text = stringRes(R.string.pqMigration_selectFunds_editAmount),
-                            style = ButtonStyle.SECONDARY,
-                            onClick = onEditAmountClick
-                        ).takeIf { shieldedChecked },
-                    onClick = onShieldedClick
-                ),
             transparent =
-                PqPoolCardState(
-                    title = stringRes(R.string.pqMigration_selectFunds_transparent),
-                    icon = UiR.drawable.ic_shield_off,
-                    amount = transparentAmount,
-                    caption = null,
-                    isChecked = transparentChecked,
-                    // The transparent balance always moves in full.
-                    editAmountButton = null,
-                    onClick = onTransparentClick
-                ),
+                transparentAmount?.let {
+                    PqPoolCardState(
+                        title = stringRes(R.string.pqMigration_selectFunds_transparent),
+                        icon = UiR.drawable.ic_shield_off,
+                        amount = it,
+                        caption = null,
+                        isChecked = transparentChecked,
+                        // The transparent balance always moves in full.
+                        editAmountButton = null,
+                        onClick = onTransparentClick
+                    )
+                },
+            shielded =
+                shieldedAmount?.let {
+                    PqPoolCardState(
+                        title = stringRes(R.string.pqMigration_selectFunds_shielded),
+                        icon = UiR.drawable.ic_shield_tick,
+                        amount = it,
+                        caption = shieldedCaption,
+                        isChecked = shieldedChecked,
+                        editAmountButton =
+                            ButtonState(
+                                text = stringRes(R.string.pqMigration_selectFunds_editAmount),
+                                style = ButtonStyle.SECONDARY,
+                                onClick = onEditAmountClick
+                            ).takeIf { shieldedChecked },
+                        onClick = onShieldedClick
+                    )
+                },
             totalLabel = stringRes(R.string.pqMigration_selectFunds_total),
             total = total,
             sendToLabel = stringRes(R.string.pqMigration_selectFunds_sendTo),
@@ -112,23 +129,29 @@ data class PqSelectFundsState(
             onBack = onBack
         )
 
+        @Suppress("LongParameterList")
         private fun preview(
             transparentChecked: Boolean,
-            shieldedChecked: Boolean
+            shieldedChecked: Boolean,
+            showTransparent: Boolean = true,
+            shieldedAmount: String = "6.023 ZEC",
+            shieldedCaption: String = "in 3 pools",
+            total: String? = null
         ) = create(
-            transparentAmount = stringRes("0.100 ZEC"),
-            shieldedAmount = stringRes("6.023 ZEC"),
-            shieldedPoolCount = 3,
+            transparentAmount = stringRes("0.100 ZEC").takeIf { showTransparent },
+            shieldedAmount = stringRes(shieldedAmount),
+            shieldedCaption = stringRes(shieldedCaption),
             transparentChecked = transparentChecked,
             shieldedChecked = shieldedChecked,
             total =
                 stringRes(
-                    when {
-                        transparentChecked && shieldedChecked -> "6.123 ZEC"
-                        transparentChecked -> "0.100 ZEC"
-                        shieldedChecked -> "6.023 ZEC"
-                        else -> "0 ZEC"
-                    }
+                    total
+                        ?: when {
+                            transparentChecked && shieldedChecked -> "6.123 ZEC"
+                            transparentChecked -> "0.100 ZEC"
+                            shieldedChecked -> "6.023 ZEC"
+                            else -> "0 ZEC"
+                        }
                 ),
             isReviewEnabled = transparentChecked || shieldedChecked,
             onTransparentClick = {},

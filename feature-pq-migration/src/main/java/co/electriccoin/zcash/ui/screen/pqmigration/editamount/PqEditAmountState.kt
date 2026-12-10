@@ -23,7 +23,8 @@ data class PqEditAmountState(
     val moving: StringResource,
     /** "Use Full Balance": shown while less than the whole shielded balance moves. */
     val useFullBalanceButton: ButtonState?,
-    val note: StringResource?,
+    /** What moving this pool does to its privacy, in red under the card; Orchard also offers the Ironwood migration. */
+    val warning: WarningState?,
     val doneButton: ButtonState,
     override val onBack: () -> Unit,
 ) : ModalBottomSheetState {
@@ -31,6 +32,12 @@ data class PqEditAmountState(
         val name: StringResource,
         val isSelected: Boolean,
         val onClick: () -> Unit,
+    )
+
+    data class WarningState(
+        val text: StringResource,
+        /** "Migrate Orchard Funds to Ironwood": only on the Orchard warning. */
+        val link: ButtonState?,
     )
 
     /** The card of the pool being edited: header with its checkbox, then the amount in ZEC and in fiat. */
@@ -54,6 +61,9 @@ data class PqEditAmountState(
 
         val previewSinglePool = preview(isTwoPools = false)
 
+        /** The amount is above the spendable balance: red outline and spendable line, Done disabled. */
+        val previewError = preview(isTwoPools = true, isError = true)
+
         @Suppress("LongParameterList")
         fun create(
             isSinglePool: Boolean,
@@ -61,7 +71,7 @@ data class PqEditAmountState(
             pool: PoolCardState?,
             moving: StringResource,
             useFullBalanceButton: ButtonState?,
-            note: StringResource?,
+            warning: WarningState?,
             isDoneEnabled: Boolean,
             onDoneClick: () -> Unit,
             onBack: () -> Unit,
@@ -79,7 +89,7 @@ data class PqEditAmountState(
             pool = pool,
             moving = moving,
             useFullBalanceButton = useFullBalanceButton,
-            note = note,
+            warning = warning,
             doneButton =
                 ButtonState(
                     text = stringRes(R.string.pqMigration_editAmount_done),
@@ -90,7 +100,10 @@ data class PqEditAmountState(
             onBack = onBack
         )
 
-        private fun preview(isTwoPools: Boolean) =
+        private fun preview(
+            isTwoPools: Boolean,
+            isError: Boolean = false
+        ) =
             create(
                 isSinglePool = !isTwoPools,
                 pools =
@@ -106,19 +119,28 @@ data class PqEditAmountState(
                     PoolCardState(
                         name = stringRes("Orchard"),
                         spendable = stringRes("3.100 ZEC spendable"),
-                        isError = false,
+                        isError = isError,
                         isIncluded = true,
                         onIncludedClick = {},
                         amountLabel = stringRes("Amount"),
                         maxChip = SendMaxChipState(isEnabled = true, onClick = {}),
-                        zecField = NumberTextFieldState(innerState = NumberTextFieldInnerState(), onValueChange = {}),
+                        zecField =
+                            NumberTextFieldState(
+                                innerState = NumberTextFieldInnerState(),
+                                explicitError = stringRes("").takeIf { isError },
+                                onValueChange = {}
+                            ),
                         fiatField = NumberTextFieldState(innerState = NumberTextFieldInnerState(), onValueChange = {}),
                         fiatSymbol = stringRes("$")
                     ),
                 moving = stringRes("Moving 4.500 of 8.000 ZEC"),
                 useFullBalanceButton = ButtonState(stringRes("Use Full Balance")).takeIf { isTwoPools },
-                note = null,
-                isDoneEnabled = true,
+                warning =
+                    WarningState(
+                        text = stringRes("Orchard funds are shielded but not quantum-recoverable."),
+                        link = ButtonState(stringRes("Migrate Orchard Funds to Ironwood"), onClick = {})
+                    ),
+                isDoneEnabled = !isError,
                 onDoneClick = {},
                 onBack = {}
             )

@@ -8,6 +8,7 @@ import cash.z.ecc.android.sdk.model.FiatCurrency
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
 import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
@@ -28,6 +29,7 @@ import co.electriccoin.zcash.ui.design.component.TextSelection
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
+import co.electriccoin.zcash.ui.screen.pqmigration.common.label
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +52,7 @@ class PqEditAmountVM(
     private val spendablePools: GetSpendableBalancePoolsUseCase,
     exchangeRateRepository: ExchangeRateRepository,
     private val swapRepository: SwapRepository,
+    private val migrationNavigator: MigrationNavigator,
 ) : ViewModel() {
     private val draft = MutableStateFlow(Draft())
 
@@ -80,7 +83,13 @@ class PqEditAmountVM(
         val withFunds = PqSelection.shieldedPools.filter { balances[it].value > 0 }
         val edited = draft.editedPool?.takeIf { it in withFunds } ?: withFunds.firstOrNull()
         val amounts = withFunds.associateWith { amountOf(it, draft, selection, balances) }
-        val moving = Zatoshi(amounts.values.sumOf { it?.value ?: 0L })
+        // A pool with an invalid amount (above its balance) keeps its last valid amount in the total.
+        val moving =
+            Zatoshi(
+                amounts.entries.sumOf { (pool, amount) ->
+                    (amount ?: lastValidOf(pool, draft, selection, balances)).value
+                }
+            )
         val isFull = moving == balances.shielded
         return PqEditAmountState.create(
             isSinglePool = withFunds.size < 2,
@@ -92,7 +101,8 @@ class PqEditAmountVM(
                         onClick = { onPoolClick(pool) }
                     )
                 },
-            pool = edited?.let { createPool(it, draft, selection, balances, rate, amounts[it]) },
+            pool =
+                edited?.let { createPool(it, draft, selection, balances, rate, amounts[it], withFunds.size < 2) },
             moving =
                 stringRes(
                     R.string.pqMigration_editAmount_moving,
@@ -104,8 +114,7 @@ class PqEditAmountVM(
                     text = stringRes(R.string.pqMigration_editAmount_useFullBalance),
                     onClick = ::onUseFullBalanceClick
                 ).takeIf { !isFull },
-            note =
-                stringRes(R.string.pqMigration_editAmount_ironwoodNote).takeIf { edited == TransactionPool.IRONWOOD },
+            warning = edited?.let { warningOf(it, migrationNavigator::forwardToOrchardMigration) },
             isDoneEnabled = amounts.values.all { it != null } && moving.value > 0,
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
@@ -120,13 +129,20 @@ class PqEditAmountVM(
         balances: BalancePools,
         rate: Rate?,
         amount: Zatoshi?,
+        isSinglePool: Boolean,
     ): PqEditAmountState.PoolCardState {
         val balance = balances[pool]
         val isIncluded = isIncluded(pool, draft, selection)
         val zec = zecOf(pool, draft, selection, balances)
         return PqEditAmountState.PoolCardState(
-            name = pool.label(),
-            spendable = stringRes(R.string.pqMigration_editAmount_spendable, stringRes(balance)),
+            // One pool: the card says "Shielded" and names the pool next to the spendable amount.
+            name = if (isSinglePool) stringRes(R.string.pqMigration_selectFunds_shielded) else pool.label(),
+            spendable =
+                if (isSinglePool) {
+                    stringRes(R.string.pqMigration_editAmount_spendableIn, stringRes(balance), pool.label())
+                } else {
+                    stringRes(R.string.pqMigration_editAmount_spendable, stringRes(balance))
+                },
             isError = isIncluded && amount == null,
             isIncluded = isIncluded,
             onIncludedClick = { onIncludedClick(pool, !isIncluded, balances) },
@@ -136,7 +152,7 @@ class PqEditAmountVM(
                     isEnabled = isIncluded && amount != balance,
                     onClick = {
                         val full = NumberTextFieldInnerState.fromAmount(balance.convertZatoshiToZec())
-                        onZecChange(pool, full, rate)
+                        onZecChange(pool, full, rate, balance)
                     }
                 ),
             zecField =
@@ -144,7 +160,7 @@ class PqEditAmountVM(
                     innerState = zec,
                     isEnabled = isIncluded,
                     explicitError = stringRes("").takeIf { isIncluded && amount == null && zec.amount != null },
-                    onValueChange = { onZecChange(pool, it, rate) }
+                    onValueChange = { onZecChange(pool, it, rate, balance) }
                 ),
             // Always shown, like on the Pay screen. Without a price it stays empty and disabled.
             fiatField =
@@ -154,7 +170,7 @@ class PqEditAmountVM(
                             ?: rate?.let { fiatInner(zec.amount, it, NumberTextFieldInnerState()) }
                             ?: NumberTextFieldInnerState(),
                     isEnabled = isIncluded && rate != null,
-                    onValueChange = { fiat -> rate?.let { onFiatChange(pool, fiat, it) } }
+                    onValueChange = { fiat -> rate?.let { onFiatChange(pool, fiat, it, balance) } }
                 ),
             fiatSymbol = rate?.symbol ?: stringRes(USD_SYMBOL)
         )
@@ -187,10 +203,12 @@ class PqEditAmountVM(
     private fun onZecChange(
         pool: TransactionPool,
         text: NumberTextFieldInnerState,
-        rate: Rate?
+        rate: Rate?,
+        balance: Zatoshi
     ) = draft.update {
         it.copy(
             zec = it.zec + (pool to text),
+            lastValid = it.lastValid.withValid(pool, text.amount, balance),
             fiat =
                 if (rate !=
                     null
@@ -205,11 +223,13 @@ class PqEditAmountVM(
     private fun onFiatChange(
         pool: TransactionPool,
         fiat: NumberTextFieldInnerState,
-        rate: Rate
+        rate: Rate,
+        balance: Zatoshi
     ) = draft.update {
         val zec = fiat.amount?.divide(rate.price, MathContext.DECIMAL128)?.setScale(ZEC_SCALE, RoundingMode.HALF_UP)
         it.copy(
             fiat = it.fiat + (pool to fiat),
+            lastValid = it.lastValid.withValid(pool, zec, balance),
             zec = it.zec + (pool to innerOf(it.zec[pool] ?: NumberTextFieldInnerState(), zec))
         )
     }
@@ -270,7 +290,26 @@ private data class Draft(
     val zec: Map<TransactionPool, NumberTextFieldInnerState> = emptyMap(),
     val fiat: Map<TransactionPool, NumberTextFieldInnerState> = emptyMap(),
     val included: Map<TransactionPool, Boolean> = emptyMap(),
+    /** The last typed amount of a pool that was within its balance: what the total keeps while the field is invalid. */
+    val lastValid: Map<TransactionPool, Zatoshi> = emptyMap(),
 )
+
+private fun Map<TransactionPool, Zatoshi>.withValid(
+    pool: TransactionPool,
+    zec: BigDecimal?,
+    balance: Zatoshi
+): Map<TransactionPool, Zatoshi> {
+    val amount = zec?.convertZecToZatoshi()?.takeIf { it.value <= balance.value } ?: return this
+    return this + (pool to amount)
+}
+
+/** What the total counts for a pool whose typed amount is invalid: its last valid amount, else what is selected. */
+private fun lastValidOf(
+    pool: TransactionPool,
+    draft: Draft,
+    selection: PqSelection,
+    balances: BalancePools
+): Zatoshi = draft.lastValid[pool] ?: selection.shieldedAmount(pool, balances)
 
 private class Rate(
     val price: BigDecimal,
@@ -360,11 +399,44 @@ private fun fiatInner(
 private const val FIAT_SCALE = 2
 private const val ZEC_SCALE = 8
 
-private fun TransactionPool.label(): StringResource =
-    when (this) {
-        TransactionPool.ORCHARD -> stringRes(R.string.balance_breakdown_pool_orchard)
-        TransactionPool.SAPLING -> stringRes(R.string.balance_breakdown_pool_sapling)
-        TransactionPool.IRONWOOD -> stringRes(R.string.balance_breakdown_pool_ironwood)
-        TransactionPool.TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_transparent)
-        TransactionPool.PQ_TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_quantumSafeAddress)
+/**
+ * What moving [pool] does to its privacy, with the exact Figma text. Orchard also offers [onMigrateOrchard].
+ *
+ * The link opens the start of the Orchard migration. The Home banner of that migration routes by its state (setup,
+ * progress, complete) inside feature-migration, with no seam to reuse, so a wallet already mid-migration lands on the
+ * setup screen here; routing by state is a follow-up once the migration exposes its entry.
+ */
+private fun warningOf(
+    pool: TransactionPool,
+    onMigrateOrchard: () -> Unit
+): PqEditAmountState.WarningState? =
+    when (pool) {
+        TransactionPool.ORCHARD -> {
+            PqEditAmountState.WarningState(
+                text = stringRes(R.string.pqMigration_editAmount_orchardWarning),
+                link =
+                    ButtonState(
+                        text = stringRes(R.string.pqMigration_editAmount_migrateOrchardLink),
+                        onClick = onMigrateOrchard
+                    )
+            )
+        }
+
+        TransactionPool.SAPLING -> {
+            PqEditAmountState.WarningState(
+                text = stringRes(R.string.pqMigration_editAmount_saplingWarning),
+                link = null
+            )
+        }
+
+        TransactionPool.IRONWOOD -> {
+            PqEditAmountState.WarningState(
+                text = stringRes(R.string.pqMigration_editAmount_ironwoodNote),
+                link = null
+            )
+        }
+
+        TransactionPool.TRANSPARENT, TransactionPool.PQ_TRANSPARENT -> {
+            null
+        }
     }

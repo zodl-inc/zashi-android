@@ -4,6 +4,7 @@ import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
 import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
@@ -13,7 +14,9 @@ import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
+import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
+import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -42,6 +45,7 @@ import kotlin.time.Clock
 class PqEditAmountVMTest {
     private val router = mockk<NavigationRouter>(relaxed = true)
     private val repository = PqMigrationSelectionRepositoryImpl()
+    private val migrationNavigator = mockk<MigrationNavigator>(relaxed = true)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -83,7 +87,7 @@ class PqEditAmountVMTest {
         price: Double? = 250.0,
         swapPrice: Double? = null
     ): PqEditAmountVM {
-        val vm = PqEditAmountVM(router, repository, sdk, rate(price), swap(swapPrice))
+        val vm = PqEditAmountVM(router, repository, sdk, rate(price), swap(swapPrice), migrationNavigator)
         backgroundScope.launch { vm.state.collect() }
         return vm
     }
@@ -91,6 +95,8 @@ class PqEditAmountVMTest {
     private fun PqEditAmountVM.current() = assertNotNull(state.value)
 
     private fun PqEditAmountVM.pool() = assertNotNull(current().pool)
+
+    private fun PqEditAmountVM.warning() = assertNotNull(current().warning)
 
     private fun zec(value: String) = NumberTextFieldInnerState.fromAmount(BigDecimal(value))
 
@@ -283,14 +289,69 @@ class PqEditAmountVMTest {
         }
 
     @Test
-    fun ironwoodShowsItsNote() =
+    fun everyPoolHasItsOwnWarning() =
         runTest(UnconfinedTestDispatcher()) {
-            val vm = vm(balances(orchard = 310_000_000L, ironwood = 10_000_000L))
-            assertNull(vm.current().note)
+            val vm = vm(balances(orchard = 310_000_000L, sapling = 281_300_000L, ironwood = 10_000_000L))
 
+            assertEquals(stringRes(R.string.pqMigration_editAmount_orchardWarning), vm.warning().text)
             vm.current().pools[1].onClick()
+            assertEquals(stringRes(R.string.pqMigration_editAmount_saplingWarning), vm.warning().text)
+            assertNull(vm.warning().link)
+            vm.current().pools[2].onClick()
+            assertEquals(stringRes(R.string.pqMigration_editAmount_ironwoodNote), vm.warning().text)
+            assertNull(vm.warning().link)
+        }
 
-            assertNotNull(vm.current().note)
+    @Test
+    fun theOrchardWarningOffersTheIronwoodMigration() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+
+            assertEquals(
+                stringRes(R.string.pqMigration_editAmount_migrateOrchardLink),
+                assertNotNull(vm.warning().link).text
+            )
+            assertNotNull(vm.warning().link).onClick()
+
+            verify(exactly = 1) { migrationNavigator.forwardToOrchardMigration() }
+        }
+
+    @Test
+    fun aSinglePoolCardIsCalledShieldedAndNamesThePoolNextToTheSpendableAmount() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L))
+
+            assertEquals(stringRes(R.string.pqMigration_selectFunds_shielded), vm.pool().name)
+            assertEquals(
+                stringRes(
+                    R.string.pqMigration_editAmount_spendableIn,
+                    stringRes(Zatoshi(310_000_000L)),
+                    stringRes(R.string.balance_breakdown_pool_orchard)
+                ),
+                vm.pool().spendable
+            )
+        }
+
+    @Test
+    fun anAmountAboveTheBalanceIsAnErrorAndTheTotalKeepsTheLastValidAmount() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            vm.pool().zecField.onValueChange(zec("1"))
+
+            vm.pool().zecField.onValueChange(zec("4"))
+
+            assertTrue(vm.pool().isError)
+            assertNotNull(vm.pool().zecField.explicitError)
+            assertFalse(vm.current().doneButton.isEnabled)
+            // 1 ZEC from Orchard (the last valid amount) and the whole 2.813 ZEC of Sapling.
+            assertEquals(
+                stringRes(
+                    R.string.pqMigration_editAmount_moving,
+                    stringRes(Zatoshi(381_300_000L)),
+                    stringRes(Zatoshi(591_300_000L))
+                ),
+                vm.current().moving
+            )
         }
 
     @Test

@@ -9,13 +9,13 @@ import kotlin.test.assertEquals
 
 class PqSelectionTest {
     private val balances =
-        testPools(transparent = 100L, orchard = 3_000L, sapling = 2_000L, ironwood = 0L)
+        testPools(transparent = 100_000L, orchard = 3_000_000L, sapling = 2_000_000L, ironwood = 0L)
 
     @Test
     fun defaultMovesOnlyTheWholeTransparentBalance() {
         val selection = PqSelection()
 
-        assertEquals(Zatoshi(100L), selection.total(balances))
+        assertEquals(Zatoshi(100_000L), selection.total(balances))
         assertEquals(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), selection.toSources(balances))
     }
 
@@ -31,7 +31,7 @@ class PqSelectionTest {
             ),
             selection.toSources(balances)
         )
-        assertEquals(Zatoshi(5_100L), selection.total(balances))
+        assertEquals(Zatoshi(5_100_000L), selection.total(balances))
     }
 
     @Test
@@ -40,11 +40,11 @@ class PqSelectionTest {
             PqSelection(
                 includeShielded = true,
                 customAmounts =
-                    mapOf(TransactionPool.ORCHARD to Zatoshi(500L), TransactionPool.SAPLING to Zatoshi(9_999L))
+                    mapOf(TransactionPool.ORCHARD to Zatoshi(500_000L), TransactionPool.SAPLING to Zatoshi(9_999_000L))
             )
 
-        assertEquals(Zatoshi(500L), selection.shieldedAmount(TransactionPool.ORCHARD, balances))
-        assertEquals(Zatoshi(2_000L), selection.shieldedAmount(TransactionPool.SAPLING, balances))
+        assertEquals(Zatoshi(500_000L), selection.shieldedAmount(TransactionPool.ORCHARD, balances))
+        assertEquals(Zatoshi(2_000_000L), selection.shieldedAmount(TransactionPool.SAPLING, balances))
     }
 
     @Test
@@ -54,11 +54,11 @@ class PqSelectionTest {
                 includeTransparent = false,
                 includeShielded = true,
                 customAmounts =
-                    mapOf(TransactionPool.ORCHARD to Zatoshi(500L), TransactionPool.SAPLING to Zatoshi(2_000L))
+                    mapOf(TransactionPool.ORCHARD to Zatoshi(500_000L), TransactionPool.SAPLING to Zatoshi(2_000_000L))
             )
 
         assertEquals(
-            mapOf(TransactionPool.ORCHARD to PqDraw.Amount(Zatoshi(500L)), TransactionPool.SAPLING to PqDraw.All),
+            mapOf(TransactionPool.ORCHARD to PqDraw.Amount(Zatoshi(500_000L)), TransactionPool.SAPLING to PqDraw.All),
             selection.toSources(balances)
         )
     }
@@ -68,7 +68,7 @@ class PqSelectionTest {
         val selection =
             PqSelection(
                 includeTransparent = false,
-                customAmounts = mapOf(TransactionPool.ORCHARD to Zatoshi(500L))
+                customAmounts = mapOf(TransactionPool.ORCHARD to Zatoshi(500_000L))
             )
 
         assertEquals(Zatoshi(0L), selection.total(balances))
@@ -88,5 +88,33 @@ class PqSelectionTest {
         repository.onTransparentToggled()
         repository.clear()
         assertEquals(PqSelection(), repository.selection.value)
+    }
+
+    @Test
+    fun aRowTooSmallToMoveMovesNothing() {
+        // 20_000 zatoshi is the movable threshold: a row has to exceed it (the fee would swallow it otherwise).
+        val small = testPools(transparent = PQ_MIN_MOVABLE_ZATOSHI, orchard = 3_000_000L, sapling = 0L, ironwood = 0L)
+        val selection = PqSelection(includeShielded = true)
+
+        assertEquals(Zatoshi(3_000_000L), selection.total(small))
+        assertEquals(mapOf(TransactionPool.ORCHARD to PqDraw.All), selection.toSources(small))
+    }
+
+    @Test
+    fun aShieldedRowTooSmallToMoveMovesNothing() {
+        val small = testPools(transparent = 100_000L, orchard = PQ_MIN_MOVABLE_ZATOSHI, sapling = 0L, ironwood = 0L)
+        val selection = PqSelection(includeShielded = true)
+
+        assertEquals(false, selection.movesShielded(small))
+        assertEquals(Zatoshi(100_000L), selection.total(small))
+    }
+
+    @Test
+    fun repositorySetsTheTicksAtOnce() {
+        val repository = PqMigrationSelectionRepositoryImpl()
+
+        repository.setTicks(includeTransparent = false, includeShielded = true)
+
+        assertEquals(PqSelection(includeTransparent = false, includeShielded = true), repository.selection.value)
     }
 }

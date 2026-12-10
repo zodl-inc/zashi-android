@@ -86,6 +86,12 @@ interface MigrationNavigator {
 
     /** Opens the Restart Migration screen (Advanced settings entry point). */
     fun forwardToRestartMigration()
+
+    /**
+     * Opens the start of the Orchard to Ironwood migration (its setup screen). The Edit Amount drawer of the PQ move
+     * offers it as the private alternative for Orchard funds.
+     */
+    fun forwardToOrchardMigration()
 }
 
 /** Debug-menu migration actions; each returns the result text the debug screen displays. */

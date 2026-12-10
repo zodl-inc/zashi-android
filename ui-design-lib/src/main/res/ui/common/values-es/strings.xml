@@ -1424,6 +1424,10 @@
     <string name="pqMigration_editAmount_ironwoodNote">Los fondos de Ironwood están protegidos y diseñados para ser recuperables ante computadoras cuánticas, sin necesidad de moverlos. Al moverlos a una dirección PQ pasan a ser transparentes y públicos.</string>
     <string name="pqMigration_editAmount_moving">Moviendo %1$s de %2$s</string>
     <string name="pqMigration_editAmount_spendable">%1$s disponibles</string>
+    <string name="pqMigration_editAmount_spendableIn">%1$s disponibles · %2$s</string>
+    <string name="pqMigration_editAmount_orchardWarning">Los fondos de Orchard están protegidos, pero no son recuperables ante computadoras cuánticas. Migrarlos de forma privada a Ironwood es la mejor opción. Al moverlos a una dirección PQ pasan a ser transparentes y públicos.</string>
+    <string name="pqMigration_editAmount_saplingWarning">Los fondos de Sapling están protegidos, pero no son recuperables ante computadoras cuánticas. Una migración privada a Ironwood llegará en una futura actualización. Al moverlos a una dirección PQ pasan a ser transparentes y públicos.</string>
+    <string name="pqMigration_editAmount_migrateOrchardLink">Migrar fondos de Orchard a Ironwood</string>
     <string name="pqMigration_editAmount_subtitle">Elige cuánto mover de cada pool.</string>
     <string name="pqMigration_editAmount_subtitleSingle">Elige cuánto de tu saldo protegido mover.</string>
     <string name="pqMigration_editAmount_title">Monto protegido</string>
@@ -1455,7 +1459,10 @@
     <string name="pqMigration_review_yourAddress">Dirección Transparente PQ</string>
     <string name="pqMigration_selectFunds_appBarTitle">POSCUÁNTICA</string>
     <string name="pqMigration_selectFunds_editAmount">Editar monto</string>
-    <string name="pqMigration_selectFunds_inOnePool">en 1 pool</string>
+    <string name="pqMigration_selectFunds_inPool">en %1$s</string>
+    <string name="pqMigration_selectFunds_inTwoPools">en %1$s y %2$s</string>
+    <string name="pqMigration_selectFunds_ofTotal">de %1$s</string>
+    <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">en %1$d pools</string>
     <string name="pqMigration_selectFunds_limitedSupport">Las direcciones transparentes poscuánticas (PQ) tienen compatibilidad limitada. Muchos exchanges aún no pueden enviar a ellas.</string>
     <string name="pqMigration_selectFunds_quantumSafeAddress">Dirección Transparente PQ</string>

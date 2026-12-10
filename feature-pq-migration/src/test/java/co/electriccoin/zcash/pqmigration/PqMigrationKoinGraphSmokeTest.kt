@@ -3,6 +3,7 @@ package co.electriccoin.zcash.pqmigration
 import co.electriccoin.zcash.pqmigration.di.featurePqMigrationModule
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -43,6 +44,7 @@ class PqMigrationKoinGraphSmokeTest {
                     single { mockk<GetSpendableBalancePoolsUseCase>(relaxed = true) }
                     single { mockk<GetPqTransparentBalanceUseCase>(relaxed = true) }
                     single { mockk<SynchronizerProvider>(relaxed = true) }
+                    single { mockk<MigrationNavigator>(relaxed = true) }
                 }
             )
         }.koin

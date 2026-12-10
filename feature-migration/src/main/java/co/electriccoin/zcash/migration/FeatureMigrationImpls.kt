@@ -242,6 +242,8 @@ class MigrationNavigatorImpl(
     override fun backToMigrationReview() = navigationRouter.backTo(MigrationReviewArgs::class)
 
     override fun forwardToRestartMigration() = navigationRouter.forward(MigrationRestartArgs)
+
+    override fun forwardToOrchardMigration() = navigationRouter.forward(MigrationSetupArgs)
 }
 
 class MigrationNavContributorImpl : MigrationNavContributor {

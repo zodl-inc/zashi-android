@@ -96,9 +96,11 @@ fun PqSelectFundsView(state: PqSelectFundsState) {
                 color = ZashiColors.Text.textPrimary,
             )
             Spacer(24.dp)
-            PoolCard(state.shielded)
-            Spacer(12.dp)
-            PoolCard(state.transparent)
+            // Transparent first, like the design; a card that is not shown leaves no gap.
+            listOfNotNull(state.transparent, state.shielded).forEachIndexed { index, card ->
+                if (index > 0) Spacer(12.dp)
+                PoolCard(card)
+            }
             Spacer(24.dp)
             SummaryRow(state.totalLabel.getValue(), state.total.getValue())
             Spacer(12.dp)
@@ -268,4 +270,11 @@ private fun PqSelectFundsPreview() =
 private fun PqSelectFundsBothCheckedPreview() =
     ZcashTheme {
         PqSelectFundsView(PqSelectFundsState.previewBothChecked)
+    }
+
+@PreviewScreens
+@Composable
+private fun PqSelectFundsAfterDonePreview() =
+    ZcashTheme {
+        PqSelectFundsView(PqSelectFundsState.previewAfterDone)
     }

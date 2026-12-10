@@ -149,6 +149,10 @@ class CancelProposalFlowUseCaseTest {
             backToReviewCalls++
         }
 
+        override fun forwardToOrchardMigration() {
+            // no-op fake
+        }
+
         override fun forwardToRestartMigration() {
             // no-op fake
         }

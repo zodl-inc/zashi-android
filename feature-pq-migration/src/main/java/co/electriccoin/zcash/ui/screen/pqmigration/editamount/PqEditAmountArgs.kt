@@ -95,14 +95,9 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                     Spacer(24.dp)
                     PoolCard(it)
                 }
-                innerState.note?.let {
+                innerState.warning?.let {
                     Spacer(12.dp)
-                    Text(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        text = it.getValue(),
-                        style = ZashiTypography.textXs,
-                        color = ZashiColors.Text.textTertiary,
-                    )
+                    Warning(it)
                 }
                 Spacer(16.dp)
             }
@@ -249,6 +244,44 @@ private fun PoolCard(state: PqEditAmountState.PoolCardState) {
     }
 }
 
+/** The red note under the card: a warning icon and the text, then the optional link, centered. */
+@Composable
+private fun Warning(state: PqEditAmountState.WarningState) {
+    val color = ZashiColors.Utility.WarningYellow.utilityOrange700
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_warning_triangle),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(color),
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                modifier = Modifier.weight(1f),
+                text = state.text.getValue(),
+                style = ZashiTypography.textXs,
+                color = color,
+            )
+        }
+        state.link?.let {
+            Spacer(8.dp)
+            Text(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = it.onClick),
+                text = it.text.getValue(),
+                style = ZashiTypography.textXs,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = TextDecoration.Underline,
+                textAlign = TextAlign.Center,
+                color = ZashiColors.Text.textPrimary,
+            )
+        }
+    }
+}
+
 @Composable
 private fun Moving(state: PqEditAmountState) {
     Row(
@@ -286,4 +319,11 @@ private fun PqEditAmountPreview() =
 private fun PqEditAmountSinglePoolPreview() =
     ZcashTheme {
         PqEditAmountView(PqEditAmountState.previewSinglePool)
+    }
+
+@PreviewScreens
+@Composable
+private fun PqEditAmountErrorPreview() =
+    ZcashTheme {
+        PqEditAmountView(PqEditAmountState.previewError)
     }
