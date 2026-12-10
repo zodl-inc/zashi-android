@@ -108,9 +108,18 @@ class OhttpBuildConfigurationTest {
     fun thePostQuantumPathIsOffByDefault() {
         assertFalse(OhttpBuildConfiguration.POST_QUANTUM_ENABLED)
         assertTrue(mainnet.postQuantum.isEmpty())
-        assertTrue(OhttpPostQuantumAppConfig.mainnet.isEmpty())
-        assertTrue(OhttpPostQuantumAppConfig.testnet.isEmpty())
+        assertNull(mainnet.copy(postQuantum = OhttpPostQuantumAppConfig.mainnet).postQuantumValues())
+        assertNull(testnet.copy(postQuantum = OhttpPostQuantumAppConfig.testnet).postQuantumValues())
         assertNull(mainnet.copy(postQuantum = POST_QUANTUM).postQuantumValues())
+    }
+
+    @Test
+    fun thePackageValuesAreEmptyOrWellFormed() {
+        // app-config 1.3.0 carries the post-quantum values of a network or none of them: either way the build
+        // must not hold a partial or malformed group.
+        listOf(OhttpPostQuantumAppConfig.mainnet, OhttpPostQuantumAppConfig.testnet).forEach { values ->
+            assertTrue(values.isEmpty() || values.refusal() == null, values.refusal() ?: "")
+        }
     }
 
     @Test
