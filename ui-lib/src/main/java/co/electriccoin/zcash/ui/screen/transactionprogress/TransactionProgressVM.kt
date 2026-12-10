@@ -197,7 +197,8 @@ class TransactionProgressVM(
                 } else {
                     loadingImageRes()
                 },
-            isContentCentered = proposal is PqMigrationTransactionProposal
+            isContentCentered = proposal is PqMigrationTransactionProposal,
+            isImagePulsing = proposal is PqMigrationTransactionProposal
         )
 
     private val pqMigrationSuccessTime: ZonedDateTime by lazy { ZonedDateTime.now() }

@@ -25,6 +25,8 @@ data class TransactionProgressState(
     // Only the PQ migration's Moving screen sets this: its content is centered in the screen like the design, instead
     // of starting at the 45% line the other progress screens use.
     val isContentCentered: Boolean = false,
+    // Only the PQ migration's Moving screen sets this: the medallion pulses while the move is in progress.
+    val isImagePulsing: Boolean = false,
 ) {
     enum class Background { SUCCESS, PENDING, ERROR }
 }

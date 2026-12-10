@@ -2,6 +2,12 @@
 
 package co.electriccoin.zcash.ui.screen.transactionprogress
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -206,7 +212,11 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
 @Suppress("MagicNumber")
 @Composable
 private fun ColumnScope.ContentBody(state: TransactionProgressState) {
-    TransactionProgressImage(state.image)
+    if (state.isImagePulsing) {
+        PulsingImage(state.image)
+    } else {
+        TransactionProgressImage(state.image)
+    }
     if (state.receipt != null) {
         Receipt(state.receipt)
     } else {
@@ -339,6 +349,31 @@ internal fun TransactionProgressSubtitle(subtitle: StyledStringResource) {
         color = ZashiColors.Text.textPrimary
     )
 }
+
+/** The medallion of the PQ Moving screen: a slow, soft pulse (scale and opacity) while the move is in progress. */
+@Composable
+private fun PulsingImage(image: ImageResource) {
+    val transition = rememberInfiniteTransition(label = "pqMedallionPulse")
+    val scale by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = PULSE_SCALE,
+        animationSpec = infiniteRepeatable(tween(PULSE_MILLIS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "scale"
+    )
+    val alpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = PULSE_ALPHA,
+        animationSpec = infiniteRepeatable(tween(PULSE_MILLIS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "alpha"
+    )
+    Box(modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale, alpha = alpha)) {
+        TransactionProgressImage(image)
+    }
+}
+
+private const val PULSE_SCALE = 1.06f
+private const val PULSE_ALPHA = 0.8f
+private const val PULSE_MILLIS = 1100
 
 /** The image of a progress screen, or the progress animation for [ImageResource.Loading]. */
 @Composable
