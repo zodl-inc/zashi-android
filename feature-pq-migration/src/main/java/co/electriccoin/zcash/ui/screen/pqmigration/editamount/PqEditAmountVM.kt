@@ -12,6 +12,8 @@ import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqSelection
+import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
+import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.repository.get
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
@@ -47,8 +49,15 @@ class PqEditAmountVM(
     private val selectionRepository: PqMigrationSelectionRepository,
     private val spendablePools: GetSpendableBalancePoolsUseCase,
     exchangeRateRepository: ExchangeRateRepository,
+    private val swapRepository: SwapRepository,
 ) : ViewModel() {
     private val draft = MutableStateFlow(Draft())
+
+    init {
+        // The USD price comes from the swap catalog like on the Pay screen, so the fiat field works without the
+        // currency conversion setting. Refreshing it here keeps the price from depending on a visit to Pay first.
+        swapRepository.requestRefreshAssets()
+    }
 
     val state: StateFlow<PqEditAmountState?> =
         combine(
@@ -56,6 +65,7 @@ class PqEditAmountVM(
             selectionRepository.selection,
             spendablePools.observe().filterNotNull(),
             exchangeRateRepository.state,
+            swapRepository.assets,
             ::createState
         ).stateIn(this)
 
@@ -63,9 +73,10 @@ class PqEditAmountVM(
         draft: Draft,
         selection: PqSelection,
         balances: BalancePools,
-        exchangeRate: ExchangeRateState
+        exchangeRate: ExchangeRateState,
+        swapAssets: SwapAssetsData
     ): PqEditAmountState {
-        val rate = rateOf(exchangeRate)
+        val rate = rateOf(swapAssets, exchangeRate)
         val withFunds = PqSelection.shieldedPools.filter { balances[it].value > 0 }
         val edited = draft.editedPool?.takeIf { it in withFunds } ?: withFunds.firstOrNull()
         val amounts = withFunds.associateWith { amountOf(it, draft, selection, balances) }
@@ -135,15 +146,17 @@ class PqEditAmountVM(
                     explicitError = stringRes("").takeIf { isIncluded && amount == null && zec.amount != null },
                     onValueChange = { onZecChange(pool, it, rate) }
                 ),
+            // Always shown, like on the Pay screen. Without a price it stays empty and disabled.
             fiatField =
-                rate?.let {
-                    NumberTextFieldState(
-                        innerState = draft.fiat[pool] ?: fiatInner(zec.amount, rate, NumberTextFieldInnerState()),
-                        isEnabled = isIncluded,
-                        onValueChange = { fiat -> onFiatChange(pool, fiat, rate) }
-                    )
-                },
-            fiatSymbol = rate?.symbol ?: stringRes("")
+                NumberTextFieldState(
+                    innerState =
+                        draft.fiat[pool]
+                            ?: rate?.let { fiatInner(zec.amount, it, NumberTextFieldInnerState()) }
+                            ?: NumberTextFieldInnerState(),
+                    isEnabled = isIncluded && rate != null,
+                    onValueChange = { fiat -> rate?.let { onFiatChange(pool, fiat, it) } }
+                ),
+            fiatSymbol = rate?.symbol ?: stringRes(USD_SYMBOL)
         )
     }
 
@@ -264,12 +277,36 @@ private class Rate(
     val symbol: StringResource
 )
 
-private fun rateOf(state: ExchangeRateState): Rate? {
+private const val USD_SYMBOL = "$"
+
+/**
+ * The USD price of ZEC from the swap catalog, the way the Pay screen gets it, or else the price of the currency
+ * conversion setting. Null when neither is known.
+ */
+private fun rateOf(
+    swapAssets: SwapAssetsData,
+    state: ExchangeRateState
+): Rate? {
+    val swapPrice = swapAssets.zecAsset?.usdPrice?.takeIf { it.signum() > 0 }
     val data = state as? ExchangeRateState.Data
-    val conversion = data?.currencyConversion ?: return null
-    // "$" for USD like the Pay screen; other currencies show their code.
-    val symbol = if (data.expectedCurrency == FiatCurrency.USD) "$" else data.expectedCurrency.code
-    return Rate(BigDecimal(conversion.priceOfZec), stringRes(symbol))
+    val conversion = data?.currencyConversion
+    return when {
+        swapPrice != null -> {
+            Rate(swapPrice, stringRes(USD_SYMBOL))
+        }
+
+        // "$" for USD like the Pay screen; other currencies show their code.
+        data != null && conversion != null -> {
+            Rate(
+                BigDecimal(conversion.priceOfZec),
+                stringRes(if (data.expectedCurrency == FiatCurrency.USD) USD_SYMBOL else data.expectedCurrency.code)
+            )
+        }
+
+        else -> {
+            null
+        }
+    }
 }
 
 private fun isIncluded(

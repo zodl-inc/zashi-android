@@ -4,8 +4,11 @@ import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
+import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
@@ -62,12 +65,25 @@ class PqEditAmountVMTest {
                 )
         }
 
-    // Default fake balances: Orchard 3.1 ZEC, Sapling 2.813 ZEC, Ironwood 0.
+    private fun swapAsset(price: Double): SwapAsset {
+        val asset = mockk<SwapAsset>(relaxed = true)
+        every { asset.usdPrice } returns BigDecimal(price)
+        return asset
+    }
+
+    private fun swap(usdPrice: Double?) =
+        mockk<SwapRepository>(relaxed = true) {
+            every { assets } returns MutableStateFlow(SwapAssetsData(zecAsset = usdPrice?.let(::swapAsset)))
+        }
+
+    // Default fake balances: Orchard 3.1 ZEC, Sapling 2.813 ZEC, Ironwood 0. Price: the currency conversion setting;
+    // swapPrice: the swap catalog (the Pay screen's source), which wins when present.
     private fun TestScope.vm(
         sdk: GetSpendableBalancePoolsUseCase = spendablePoolsOf(),
-        price: Double? = 250.0
+        price: Double? = 250.0,
+        swapPrice: Double? = null
     ): PqEditAmountVM {
-        val vm = PqEditAmountVM(router, repository, sdk, rate(price))
+        val vm = PqEditAmountVM(router, repository, sdk, rate(price), swap(swapPrice))
         backgroundScope.launch { vm.state.collect() }
         return vm
     }
@@ -125,12 +141,12 @@ class PqEditAmountVMTest {
                 BigDecimal("250.00").compareTo(
                     vm
                         .pool()
-                        .fiatField!!
+                        .fiatField
                         .innerState.amount
                 )
             )
 
-            vm.pool().fiatField!!.onValueChange(zec("125"))
+            vm.pool().fiatField.onValueChange(zec("125"))
             assertEquals(
                 0,
                 BigDecimal("0.5").compareTo(
@@ -142,9 +158,64 @@ class PqEditAmountVMTest {
         }
 
     @Test
-    fun noExchangeRateMeansNoFiatField() =
+    fun theFiatFieldIsShownWithoutAnyPriceButEmptyAndDisabled() =
         runTest(UnconfinedTestDispatcher()) {
-            assertNull(vm(price = null).pool().fiatField)
+            val pool = vm(price = null, swapPrice = null).pool()
+
+            assertFalse(pool.fiatField.isEnabled)
+            assertNull(pool.fiatField.innerState.amount)
+        }
+
+    @Test
+    fun theFiatFieldUsesTheSwapUsdPriceWithoutCurrencyConversion() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(price = null, swapPrice = 40.0)
+
+            vm.pool().zecField.onValueChange(zec("0.5"))
+
+            assertTrue(vm.pool().fiatField.isEnabled)
+            assertEquals(
+                0,
+                BigDecimal("20.00").compareTo(
+                    vm
+                        .pool()
+                        .fiatField.innerState.amount
+                )
+            )
+        }
+
+    @Test
+    fun theSwapPriceWinsOverTheCurrencyConversionPrice() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(price = 250.0, swapPrice = 40.0)
+
+            vm.pool().zecField.onValueChange(zec("1"))
+
+            assertEquals(
+                0,
+                BigDecimal("40.00").compareTo(
+                    vm
+                        .pool()
+                        .fiatField.innerState.amount
+                )
+            )
+        }
+
+    @Test
+    fun withoutASwapPriceTheCurrencyConversionPriceIsUsed() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(price = 250.0, swapPrice = null)
+
+            vm.pool().zecField.onValueChange(zec("1"))
+
+            assertEquals(
+                0,
+                BigDecimal("250.00").compareTo(
+                    vm
+                        .pool()
+                        .fiatField.innerState.amount
+                )
+            )
         }
 
     @Test

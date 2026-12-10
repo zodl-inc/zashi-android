@@ -4,6 +4,7 @@ package co.electriccoin.zcash.ui.screen.transactionprogress
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -156,6 +157,14 @@ private fun BottomBar(state: TransactionProgressState) {
 @Suppress("MagicNumber")
 @Composable
 private fun Content(state: TransactionProgressState, modifier: Modifier = Modifier) {
+    if (state.isContentCentered) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                ContentBody(state)
+            }
+        }
+        return
+    }
     ConstraintLayout(modifier = modifier.fillMaxSize()) {
         val (content, spaceTop) = createRefs()
 
@@ -189,63 +198,69 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
                         height = Dimension.wrapContent
                     }
         ) {
-            TransactionProgressImage(state.image)
-            if (state.receipt != null) {
-                Receipt(state.receipt)
-            } else {
-                Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacing2xl))
-                TransactionProgressTitle(state.title)
-                Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingLg))
-                TransactionProgressSubtitle(state.subtitle)
-            }
-
-            if (state.transactionIds != null) {
-                Spacer(32.dp)
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(id = R.string.send_confirmation_multiple_trx_failure_ids_title),
-                    fontWeight = FontWeight.Medium,
-                    style = ZashiTypography.textSm,
-                    color = ZashiColors.Inputs.Default.label
-                )
-                Spacer(6.dp)
-                state.transactionIds.forEachIndexed { index, item ->
-                    if (index != 0) {
-                        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingMd))
-                    }
-
-                    Text(
-                        text = item.getValue(),
-                        maxLines = 1,
-                        style = ZashiTypography.textMd,
-                        color = ZashiColors.Inputs.Default.text,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    shape = RoundedCornerShape(ZashiDimensions.Radius.radiusLg),
-                                    color = ZashiColors.Inputs.Default.bg
-                                ).padding(
-                                    horizontal = ZashiDimensions.Spacing.spacingLg,
-                                    vertical = ZashiDimensions.Spacing.spacingMd
-                                ),
-                        overflow = TextOverflow.MiddleEllipsis
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingXl))
-            if (state.middleButton != null) {
-                ZashiButton(
-                    state = state.middleButton,
-                    modifier =
-                        Modifier
-                            .padding(top = ZashiDimensions.Spacing.spacingXs)
-                            .wrapContentWidth(),
-                    defaultPrimaryColors = ZashiButtonDefaults.tertiaryColors()
-                )
-            }
+            ContentBody(state)
         }
+    }
+}
+
+@Suppress("MagicNumber")
+@Composable
+private fun ColumnScope.ContentBody(state: TransactionProgressState) {
+    TransactionProgressImage(state.image)
+    if (state.receipt != null) {
+        Receipt(state.receipt)
+    } else {
+        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacing2xl))
+        TransactionProgressTitle(state.title)
+        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingLg))
+        TransactionProgressSubtitle(state.subtitle)
+    }
+
+    if (state.transactionIds != null) {
+        Spacer(32.dp)
+        Text(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(id = R.string.send_confirmation_multiple_trx_failure_ids_title),
+            fontWeight = FontWeight.Medium,
+            style = ZashiTypography.textSm,
+            color = ZashiColors.Inputs.Default.label
+        )
+        Spacer(6.dp)
+        state.transactionIds.forEachIndexed { index, item ->
+            if (index != 0) {
+                Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingMd))
+            }
+
+            Text(
+                text = item.getValue(),
+                maxLines = 1,
+                style = ZashiTypography.textMd,
+                color = ZashiColors.Inputs.Default.text,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(
+                            shape = RoundedCornerShape(ZashiDimensions.Radius.radiusLg),
+                            color = ZashiColors.Inputs.Default.bg
+                        ).padding(
+                            horizontal = ZashiDimensions.Spacing.spacingLg,
+                            vertical = ZashiDimensions.Spacing.spacingMd
+                        ),
+                overflow = TextOverflow.MiddleEllipsis
+            )
+        }
+    }
+
+    Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingXl))
+    if (state.middleButton != null) {
+        ZashiButton(
+            state = state.middleButton,
+            modifier =
+                Modifier
+                    .padding(top = ZashiDimensions.Spacing.spacingXs)
+                    .wrapContentWidth(),
+            defaultPrimaryColors = ZashiButtonDefaults.tertiaryColors()
+        )
     }
 }
 

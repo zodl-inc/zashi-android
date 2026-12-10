@@ -196,7 +196,8 @@ class TransactionProgressVM(
                     imageRes(R.drawable.pq_moving_medallion)
                 } else {
                     loadingImageRes()
-                }
+                },
+            isContentCentered = proposal is PqMigrationTransactionProposal
         )
 
     private val pqMigrationSuccessTime: ZonedDateTime by lazy { ZonedDateTime.now() }

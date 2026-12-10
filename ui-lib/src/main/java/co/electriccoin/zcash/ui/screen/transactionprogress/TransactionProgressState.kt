@@ -22,6 +22,9 @@ data class TransactionProgressState(
     // Only the PQ migration success sets this: the small label, big amount and card of detail rows that replace the
     // title and subtitle. Every other progress screen keeps its title and subtitle.
     val receipt: TransactionReceiptState? = null,
+    // Only the PQ migration's Moving screen sets this: its content is centered in the screen like the design, instead
+    // of starting at the 45% line the other progress screens use.
+    val isContentCentered: Boolean = false,
 ) {
     enum class Background { SUCCESS, PENDING, ERROR }
 }

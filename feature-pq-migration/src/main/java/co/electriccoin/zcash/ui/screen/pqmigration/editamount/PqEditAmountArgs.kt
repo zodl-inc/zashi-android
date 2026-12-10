@@ -230,22 +230,20 @@ private fun PoolCard(state: PqEditAmountState.PoolCardState) {
                     state = state.zecField,
                     prefix = { Image(painter = painterResource(R.drawable.ic_send_zashi), contentDescription = null) },
                 )
-                state.fiatField?.let { fiat ->
-                    Spacer(4.dp)
-                    Image(painter = painterResource(R.drawable.ic_send_convert), contentDescription = null)
-                    Spacer(4.dp)
-                    ZashiNumberTextField(
-                        modifier = Modifier.weight(1f),
-                        state = fiat,
-                        prefix = {
-                            Text(
-                                text = state.fiatSymbol.getValue(),
-                                style = ZashiTypography.textMd,
-                                color = ZashiColors.Text.textPrimary,
-                            )
-                        },
-                    )
-                }
+                Spacer(4.dp)
+                Image(painter = painterResource(R.drawable.ic_send_convert), contentDescription = null)
+                Spacer(4.dp)
+                ZashiNumberTextField(
+                    modifier = Modifier.weight(1f),
+                    state = state.fiatField,
+                    prefix = {
+                        Text(
+                            text = state.fiatSymbol.getValue(),
+                            style = ZashiTypography.textMd,
+                            color = ZashiColors.Text.textPrimary,
+                        )
+                    },
+                )
             }
         }
     }

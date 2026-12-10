@@ -44,8 +44,8 @@ data class PqEditAmountState(
         val amountLabel: StringResource,
         val maxChip: SendMaxChipState,
         val zecField: NumberTextFieldState,
-        /** Null while there is no exchange rate; the fiat field and the arrows are then hidden. */
-        val fiatField: NumberTextFieldState?,
+        /** Always shown; empty and disabled while no USD price is known. */
+        val fiatField: NumberTextFieldState,
         val fiatSymbol: StringResource,
     )
 
