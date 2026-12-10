@@ -7,6 +7,10 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Removed:
+
+- The "Ironwood is ready" announcement screen that was shown once after the Ironwood upgrade.
+
 ### Added:
 
 - [PRO-536] Quantum Safe migration (debug builds only for now, behind a fake SDK until core supports PQ transparent
