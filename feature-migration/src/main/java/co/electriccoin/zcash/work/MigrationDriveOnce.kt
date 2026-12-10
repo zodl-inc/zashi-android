@@ -1,6 +1,7 @@
 package co.electriccoin.zcash.work
 
 import cash.z.ecc.android.sdk.CloseableSynchronizer
+import cash.z.ecc.android.sdk.PqMockSynchronizer
 import cash.z.ecc.android.sdk.MigrationAdvanceStep
 import cash.z.ecc.android.sdk.MigrationBlocker
 import cash.z.ecc.android.sdk.MigrationPeek
@@ -356,7 +357,9 @@ class MigrationDriveOnce(
                 // and only while a FRESH read confirms the app is actually foreground right now (do not
                 // trust `syncing` alone as a foreground proxy: the engine's own status is a stale
                 // last-tick value that onBackground() does not reset).
-                val closeable = synchronizerProvider.getSynchronizerOrNull() as? CloseableSynchronizer
+                val provided = synchronizerProvider.getSynchronizerOrNull()
+                // RUST-PQ(mock): debug builds wrap the real synchronizer in PqMockSynchronizer.
+                val closeable = ((provided as? PqMockSynchronizer)?.inner ?: provided) as? CloseableSynchronizer
                 if (closeable == null) {
                     val deferDelay = sdk.privacySyncBufferDuration()
                     scheduleUnlessLiveLoop(accountKeyId, deferDelay)
