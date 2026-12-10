@@ -794,6 +794,17 @@
     <string name="send_orchardWarning_message">We recommend migrating your funds first to avoid leaking the transaction amount on-chain.</string>
     <string name="send_orchardWarning_continue">Continue anyway</string>
     <string name="send_orchardWarning_cancel">Cancel</string>
+    <string name="pqSpend_warning_title_send">This Send Uses PQ Transparent Funds</string>
+    <string name="pqSpend_warning_title_payment">This Payment Uses PQ Transparent Funds</string>
+    <string name="pqSpend_warning_title_swap">This Swap Uses PQ Transparent Funds</string>
+    <string name="pqSpend_warning_message_send">Your shielded balance isn\'t enough, so this send uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_send_part">Your shielded balance isn\'t enough, so part of this send uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_payment">Your shielded balance isn\'t enough, so this payment uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_payment_part">Your shielded balance isn\'t enough, so part of this payment uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_swap">Your shielded balance isn\'t enough, so this swap uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_swap_part">Your shielded balance isn\'t enough, so part of this swap uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_continue">Continue Anyway</string>
+    <string name="pqSpend_warning_cancel">Cancel</string>
     <string name="send_amountSummary">Total Amount</string>
     <string name="accounts_sendingFrom">Send from</string>
     <string name="send_confirmation_sending_title">Sending…</string>

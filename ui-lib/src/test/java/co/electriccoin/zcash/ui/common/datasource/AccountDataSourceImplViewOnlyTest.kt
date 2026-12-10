@@ -67,6 +67,7 @@ class AccountDataSourceImplViewOnlyTest {
             val requests = mutableListOf<UnifiedAddressRequest>()
             val synchronizer =
                 mockk<Synchronizer> {
+                    every { supportsPqSpending } returns false
                     every { accountsFlow } returns
                         MutableStateFlow(listOf(viewOnlySdkAccount(name = "Savings", uuid = accountUuid)))
                     every { walletBalances } returns MutableStateFlow(accountBalance(available = 100L, unshielded = 5L))
@@ -100,6 +101,7 @@ class AccountDataSourceImplViewOnlyTest {
         runBlocking {
             val synchronizer =
                 mockk<Synchronizer> {
+                    every { supportsPqSpending } returns false
                     every { accountsFlow } returns
                         MutableStateFlow(listOf(viewOnlySdkAccount(name = "Savings", uuid = accountUuid)))
                     every { walletBalances } returns
@@ -172,6 +174,7 @@ class AccountDataSourceImplViewOnlyTest {
         runBlocking {
             val synchronizer =
                 mockk<Synchronizer> {
+                    every { supportsPqSpending } returns false
                     every { accountsFlow } returns MutableStateFlow(listOf(viewOnlySdkAccount(name = " ")))
                     every { walletBalances } returns MutableStateFlow(null)
                     coEvery { getCustomUnifiedAddress(any(), any()) } returns "unified-address"
@@ -193,6 +196,7 @@ class AccountDataSourceImplViewOnlyTest {
             val sdkAccounts = MutableStateFlow(listOf(viewOnlySdkAccount(name = "Savings", uuid = accountUuid)))
             val synchronizer =
                 mockk<Synchronizer> {
+                    every { supportsPqSpending } returns false
                     every { accountsFlow } returns sdkAccounts
                     every { walletBalances } returns MutableStateFlow(null)
                     coEvery { getCustomUnifiedAddress(any(), any()) } returns "unified-address"
@@ -252,6 +256,7 @@ class AccountDataSourceImplViewOnlyTest {
         runBlocking {
             val synchronizer =
                 mockk<Synchronizer> {
+                    every { supportsPqSpending } returns false
                     every { accountsFlow } returns
                         MutableStateFlow(listOf(account, viewOnlySdkAccount(name = "Savings")))
                     every { walletBalances } returns MutableStateFlow(null)

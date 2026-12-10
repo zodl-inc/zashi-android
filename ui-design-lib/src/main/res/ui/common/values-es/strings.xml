@@ -753,6 +753,17 @@
     <string name="send_orchardWarning_message">Recomendamos migrar tus fondos primero para evitar filtrar el monto de la transacción en la cadena.</string>
     <string name="send_orchardWarning_continue">Continuar de todos modos</string>
     <string name="send_orchardWarning_cancel">Cancelar</string>
+    <string name="pqSpend_warning_title_send">Este envío usa fondos transparentes PQ</string>
+    <string name="pqSpend_warning_title_payment">Este pago usa fondos transparentes PQ</string>
+    <string name="pqSpend_warning_title_swap">Este intercambio usa fondos transparentes PQ</string>
+    <string name="pqSpend_warning_message_send">Tu saldo protegido no es suficiente, así que este envío usa tus fondos transparentes PQ. El monto y tu dirección transparente PQ serán públicos en la cadena de bloques.</string>
+    <string name="pqSpend_warning_message_send_part">Tu saldo protegido no es suficiente, así que una parte de este envío usa tus fondos transparentes PQ. El monto y tu dirección transparente PQ serán públicos en la cadena de bloques.</string>
+    <string name="pqSpend_warning_message_payment">Tu saldo protegido no es suficiente, así que este pago usa tus fondos transparentes PQ. El monto y tu dirección transparente PQ serán públicos en la cadena de bloques.</string>
+    <string name="pqSpend_warning_message_payment_part">Tu saldo protegido no es suficiente, así que una parte de este pago usa tus fondos transparentes PQ. El monto y tu dirección transparente PQ serán públicos en la cadena de bloques.</string>
+    <string name="pqSpend_warning_message_swap">Tu saldo protegido no es suficiente, así que este intercambio usa tus fondos transparentes PQ. El monto y tu dirección transparente PQ serán públicos en la cadena de bloques.</string>
+    <string name="pqSpend_warning_message_swap_part">Tu saldo protegido no es suficiente, así que una parte de este intercambio usa tus fondos transparentes PQ. El monto y tu dirección transparente PQ serán públicos en la cadena de bloques.</string>
+    <string name="pqSpend_warning_continue">Continuar de todos modos</string>
+    <string name="pqSpend_warning_cancel">Cancelar</string>
     <string name="send_amountSummary">Monto Total</string>
     <string name="accounts_sendingFrom">Enviar desde</string>
     <string name="send_message">Mensaje</string>

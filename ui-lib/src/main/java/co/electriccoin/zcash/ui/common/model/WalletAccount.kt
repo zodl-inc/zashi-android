@@ -218,7 +218,18 @@ data class ZodlAccount(
     override val transparentBalance: Zatoshi?,
     override val isSelected: Boolean,
     val pqTransparentBalance: PqTransparentBalance = PqTransparentBalance.ZERO,
+    /**
+     * Whether payments may spend the PQ transparent funds, so the spendable value of Send, Pay and Swap includes them.
+     * RUST-PQ(spend): `Synchronizer.supportsPqSpending`, false until core can select PQ inputs.
+     */
+    val isPqSpendingEnabled: Boolean = false,
 ) : SaplingBalanceAccount {
+    override val spendableShieldedBalance: Zatoshi?
+        get() =
+            super.spendableShieldedBalance?.let {
+                if (isPqSpendingEnabled) it + pqTransparentBalance.spendable else it
+            }
+
     override val pqTransparentTotal: Zatoshi
         get() = pqTransparentBalance.total
 

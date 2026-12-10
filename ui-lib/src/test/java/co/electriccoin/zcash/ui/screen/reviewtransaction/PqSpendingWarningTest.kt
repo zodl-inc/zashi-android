@@ -1,0 +1,105 @@
+package co.electriccoin.zcash.ui.screen.reviewtransaction
+
+import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TransactionPool
+import cash.z.ecc.android.sdk.model.Zatoshi
+import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.design.component.ButtonStyle
+import co.electriccoin.zcash.ui.design.util.stringRes
+import io.mockk.every
+import io.mockk.mockk
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+class PqSpendingWarningTest {
+    private fun proposal(
+        pq: Long,
+        orchard: Long = 0L,
+        sapling: Long = 0L,
+        ironwood: Long = 0L
+    ) = mockk<Proposal> {
+        every { usesPqTransparentInputs() } returns (pq > 0L)
+        every { amountDrawnFrom(TransactionPool.PQ_TRANSPARENT) } returns Zatoshi(pq)
+        every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(orchard)
+        every { amountDrawnFrom(TransactionPool.SAPLING) } returns Zatoshi(sapling)
+        every { amountDrawnFrom(TransactionPool.IRONWOOD) } returns Zatoshi(ironwood)
+    }
+
+    @Test
+    fun aProposalWithoutPqInputsShowsNoWarning() {
+        val use = proposal(pq = 0L, orchard = 1_000L).pqSpendUse()
+
+        assertNull(use)
+        assertNull(pqSpendingWarningSheetState(PqSpendFlow.SEND, use, onContinue = {}, onCancel = {}))
+    }
+
+    @Test
+    fun pqFundsAloneAreNotPartOfAShieldedSpend() {
+        assertEquals(PqSpendUse(usesShieldedFunds = false), proposal(pq = 5_000L).pqSpendUse())
+    }
+
+    @Test
+    fun shieldedAndPqFundsTogetherAreThePartOfVariant() {
+        assertEquals(PqSpendUse(usesShieldedFunds = true), proposal(pq = 5_000L, ironwood = 1_000L).pqSpendUse())
+        assertEquals(PqSpendUse(usesShieldedFunds = true), proposal(pq = 5_000L, orchard = 1_000L).pqSpendUse())
+        assertEquals(PqSpendUse(usesShieldedFunds = true), proposal(pq = 5_000L, sapling = 1_000L).pqSpendUse())
+    }
+
+    @Test
+    fun theCopyUsesTheNounOfTheFlow() {
+        val only = PqSpendUse(usesShieldedFunds = false)
+        val titles =
+            PqSpendFlow.entries.associateWith {
+                assertNotNull(pqSpendingWarningSheetState(it, only, onContinue = {}, onCancel = {})).title
+            }
+
+        assertEquals(stringRes(R.string.pqSpend_warning_title_send), titles[PqSpendFlow.SEND])
+        assertEquals(stringRes(R.string.pqSpend_warning_title_payment), titles[PqSpendFlow.PAYMENT])
+        assertEquals(stringRes(R.string.pqSpend_warning_title_swap), titles[PqSpendFlow.SWAP])
+    }
+
+    @Test
+    fun partOfAppearsInTheBodyOnlyWhenShieldedFundsAreUsedToo() {
+        fun message(
+            flow: PqSpendFlow,
+            shielded: Boolean
+        ) = assertNotNull(
+            pqSpendingWarningSheetState(flow, PqSpendUse(shielded), onContinue = {}, onCancel = {})
+        ).message
+
+        assertEquals(stringRes(R.string.pqSpend_warning_message_send), message(PqSpendFlow.SEND, false))
+        assertEquals(stringRes(R.string.pqSpend_warning_message_send_part), message(PqSpendFlow.SEND, true))
+        assertEquals(stringRes(R.string.pqSpend_warning_message_payment), message(PqSpendFlow.PAYMENT, false))
+        assertEquals(stringRes(R.string.pqSpend_warning_message_payment_part), message(PqSpendFlow.PAYMENT, true))
+        assertEquals(stringRes(R.string.pqSpend_warning_message_swap), message(PqSpendFlow.SWAP, false))
+        assertEquals(stringRes(R.string.pqSpend_warning_message_swap_part), message(PqSpendFlow.SWAP, true))
+    }
+
+    @Test
+    fun buttonsKeepTheOrchardWarningStylesAndCallTheirOwnCallback() {
+        var continued = 0
+        var cancelled = 0
+        val sheet =
+            assertNotNull(
+                pqSpendingWarningSheetState(
+                    PqSpendFlow.SEND,
+                    PqSpendUse(false),
+                    onContinue = { continued++ },
+                    onCancel = { cancelled++ }
+                )
+            )
+
+        assertEquals(stringRes(R.string.pqSpend_warning_continue), sheet.primaryAction.text)
+        assertEquals(ButtonStyle.DESTRUCTIVE1, sheet.primaryAction.style)
+        assertEquals(stringRes(R.string.pqSpend_warning_cancel), sheet.secondaryAction?.text)
+        assertEquals(ButtonStyle.PRIMARY, sheet.secondaryAction?.style)
+
+        sheet.primaryAction.onClick()
+        assertEquals(1 to 0, continued to cancelled)
+        sheet.secondaryAction?.onClick()
+        sheet.onBack()
+        assertEquals(1 to 2, continued to cancelled)
+    }
+}

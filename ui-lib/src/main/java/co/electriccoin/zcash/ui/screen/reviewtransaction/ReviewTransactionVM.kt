@@ -8,6 +8,7 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.common.datasource.ExactInputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
@@ -151,9 +152,19 @@ class ReviewTransactionVM(
         // resubscribe (see the LCE/side-effects convention). Suspends until the first send proposal
         // that spends Orchard notes, then shows the warning sheet once for this screen entry.
         viewModelScope.launch {
-            observeProposal.filterSend().first { it.proposal.usesOrchardInputs() }
+            val send =
+                observeProposal.filterSend().first {
+                    it.proposal.usesOrchardInputs() || it.proposal.pqSpendUse() != null
+                }
+            // PQ transparent funds win when both apply: spending them makes the amount and the PQ address public.
+            // Inactive today: pqSpendUse() is null until core can spend PQ funds (RUST-PQ(spend-input) in the SDK).
             orchardWarningSheet.value =
-                orchardWarningSheetState(
+                pqSpendingWarningSheetState(
+                    flow = send.pqSpendFlow(),
+                    use = send.proposal.pqSpendUse(),
+                    onContinue = ::onPqWarningDismiss,
+                    onCancel = ::onPqWarningDismiss,
+                ) ?: orchardWarningSheetState(
                     usesOrchardInputs = true,
                     onContinue = ::onOrchardWarningContinue,
                     onCancel = ::onOrchardWarningCancel,
@@ -389,6 +400,12 @@ class ReviewTransactionVM(
         onBack()
     }
 
+    // PQ spending warning: both buttons only close the sheet. Cancel leaves the user on this confirmation screen
+    // (MOB-2986), unlike the Orchard warning, whose Cancel goes back to Send.
+    private fun onPqWarningDismiss() {
+        orchardWarningSheet.value = null
+    }
+
     private fun onConfirmClick() {
         if (onConfirmClickJob?.isActive == true) return
         onConfirmClickJob = viewModelScope.launch { submitProposal() }
@@ -402,6 +419,15 @@ class ReviewTransactionVM(
 // Checked once the proposal already exists (rather than eagerly re-proposing on every keystroke in
 // the Send form itself) — this is still shown "before they proceed with the send" per the spec,
 // since the user still has to tap Confirm/Send on this screen to actually broadcast.
+
+/** Which flow a review proposal belongs to; only the noun of the PQ spending warning depends on it. */
+internal fun SendTransactionProposal.pqSpendFlow(): PqSpendFlow =
+    when (this) {
+        is ExactOutputSwapTransactionProposal -> PqSpendFlow.PAYMENT
+        is ExactInputSwapTransactionProposal -> PqSpendFlow.SWAP
+        else -> PqSpendFlow.SEND
+    }
+
 internal fun orchardPrivacyWarningState(usesOrchardInputs: Boolean): OrchardPrivacyWarningState? =
     OrchardPrivacyWarningState(
         title = "This send requires spending Orchard funds",

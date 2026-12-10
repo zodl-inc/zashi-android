@@ -21,6 +21,7 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCa
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.imageRes
+import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -165,8 +166,11 @@ class ReviewTransactionVMTest {
     private fun sender(vm: ReviewTransactionVM) =
         assertNotNull(assertNotNull(vm.state.value).items.filterIsInstance<SenderState>().singleOrNull())
 
-    private suspend fun vm(metadata: Map<AccountUuid, MetadataV3>): ReviewTransactionVM {
-        val proposal = proposal()
+    private suspend fun vm(
+        metadata: Map<AccountUuid, MetadataV3>,
+        sendProposal: SendTransactionProposal? = null
+    ): ReviewTransactionVM {
+        val proposal = sendProposal ?: proposal()
         return ReviewTransactionVM(
             getWalletAccounts = EditAccountFixtures.getWalletAccounts(accounts),
             observeContactByAddress =
@@ -196,8 +200,74 @@ class ReviewTransactionVMTest {
                 mockk<Proposal> {
                     every { totalFeeRequired() } returns Zatoshi(1000L)
                     every { usesOrchardInputs() } returns false
+                    every { usesPqTransparentInputs() } returns false
                 },
         )
+
+    private suspend fun pqSpendProposal(
+        shieldedDraw: Long,
+        usesOrchard: Boolean = false
+    ): SendTransactionProposal =
+        RegularTransactionProposal(
+            destination = WalletAddress.Unified.new(RECIPIENT),
+            amount = Zatoshi(1234L),
+            memo = Memo(""),
+            proposal =
+                mockk<Proposal> {
+                    every { totalFeeRequired() } returns Zatoshi(1000L)
+                    every { usesOrchardInputs() } returns usesOrchard
+                    every { usesPqTransparentInputs() } returns true
+                    every { amountDrawnFrom(TransactionPool.PQ_TRANSPARENT) } returns Zatoshi(5_000L)
+                    every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(shieldedDraw)
+                    every { amountDrawnFrom(TransactionPool.SAPLING) } returns Zatoshi(0L)
+                    every { amountDrawnFrom(TransactionPool.IRONWOOD) } returns Zatoshi(0L)
+                },
+        )
+
+    @Test
+    fun aSendThatUsesPqFundsShowsTheWarningOnceAndCancelStaysOnTheScreen() =
+        runTest {
+            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 0L))
+            collect(vm)
+
+            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
+            assertEquals(stringRes(R.string.pqSpend_warning_title_send), sheet.title)
+            assertEquals(stringRes(R.string.pqSpend_warning_message_send), sheet.message)
+
+            sheet.secondaryAction?.onClick()
+            runCurrent()
+
+            assertNull(assertNotNull(vm.state.value).orchardWarningSheet)
+        }
+
+    @Test
+    fun aSendThatUsesShieldedAndPqFundsSaysPartOfThisSend() =
+        runTest {
+            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 2_000L))
+            collect(vm)
+
+            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
+            assertEquals(stringRes(R.string.pqSpend_warning_message_send_part), sheet.message)
+        }
+
+    @Test
+    fun theWarningOfPqFundsWinsOverTheOrchardOne() =
+        runTest {
+            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 2_000L, usesOrchard = true))
+            collect(vm)
+
+            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
+            assertEquals(stringRes(R.string.pqSpend_warning_title_send), sheet.title)
+        }
+
+    @Test
+    fun aSendWithoutPqFundsShowsNoWarning() =
+        runTest {
+            val vm = vm(emptyMap())
+            collect(vm)
+
+            assertNull(assertNotNull(vm.state.value).orchardWarningSheet)
+        }
 
     private fun TestScope.collect(vm: ReviewTransactionVM) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }

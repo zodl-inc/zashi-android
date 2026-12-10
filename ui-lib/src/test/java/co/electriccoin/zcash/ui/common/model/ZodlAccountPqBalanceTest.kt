@@ -12,7 +12,10 @@ import kotlin.test.assertTrue
 class ZodlAccountPqBalanceTest {
     private fun wallet(value: Long) = WalletBalance(Zatoshi(value), Zatoshi(0), Zatoshi(0))
 
-    private fun account(pq: PqTransparentBalance) =
+    private fun account(
+        pq: PqTransparentBalance,
+        isPqSpendingEnabled: Boolean = false
+    ) =
         ZodlAccount(
             sdkAccount = Account.new(AccountUuid.new(ByteArray(16))),
             unifiedAddress = "u",
@@ -24,6 +27,7 @@ class ZodlAccountPqBalanceTest {
             transparentBalance = Zatoshi(0L),
             isSelected = true,
             pqTransparentBalance = pq,
+            isPqSpendingEnabled = isPqSpendingEnabled,
         )
 
     @Test
@@ -38,5 +42,23 @@ class ZodlAccountPqBalanceTest {
         val account = account(PqTransparentBalance(spendable = Zatoshi(200_000L), pending = Zatoshi(0L)))
 
         assertTrue(account.isAllShielded == true)
+    }
+
+    @Test
+    fun theSpendableValueLeavesPqFundsOutWhileCoreCannotSpendThem() {
+        val account = account(PqTransparentBalance(spendable = Zatoshi(200_000L), pending = Zatoshi(0L)))
+
+        assertEquals(Zatoshi(500_000L), account.spendableShieldedBalance)
+    }
+
+    @Test
+    fun theSpendableValueIncludesSpendablePqFundsOnceSpendingIsSupported() {
+        val account =
+            account(
+                PqTransparentBalance(spendable = Zatoshi(200_000L), pending = Zatoshi(30_000L)),
+                isPqSpendingEnabled = true
+            )
+
+        assertEquals(Zatoshi(700_000L), account.spendableShieldedBalance)
     }
 }
