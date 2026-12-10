@@ -2,6 +2,7 @@ package co.electriccoin.zcash.pqmigration
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
@@ -9,11 +10,18 @@ import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
+import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
+import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
-import co.electriccoin.zcash.ui.common.repository.shielded
+import co.electriccoin.zcash.ui.common.repository.PqSelection
+import co.electriccoin.zcash.ui.common.repository.get
+import co.electriccoin.zcash.ui.common.repository.isMovable
+import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.dialogComposable
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoScreen
@@ -25,10 +33,15 @@ import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpScreen
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class PqMigrationNavContributorImpl : PqMigrationNavContributor {
     override fun contribute(navGraphBuilder: NavGraphBuilder) {
@@ -43,9 +56,10 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
 }
 
 /**
- * Entry points of the PQ migration. They are hidden in release builds ([PQ_MIGRATION_ENABLED]) and for every account
- * but a [ZodlAccount]: Keystone, Ledger and view-only accounts do not get the migration (no PCZT or hardware-wallet
- * path), so for them the address is never requested, the balance and the Home prompt stay empty.
+ * Entry points of the PQ migration. They are hidden until PQ is available ([ObserveIsPqAvailableUseCase]: the build
+ * enables it and NU8 is active, or the PQ mock is on) and for every account but a [ZodlAccount]: Keystone, Ledger and
+ * view-only accounts do not get the migration (no PCZT or hardware-wallet path), so for them the address is never
+ * requested, the move state is null and the Home prompt stays hidden.
  */
 class PqMigrationEntryImpl(
     private val navigationRouter: NavigationRouter,
@@ -54,6 +68,9 @@ class PqMigrationEntryImpl(
     private val pqBalance: GetPqTransparentBalanceUseCase,
     private val selectionRepository: PqMigrationSelectionRepository,
     private val accountDataSource: AccountDataSource,
+    private val isPqAvailable: ObserveIsPqAvailableUseCase,
+    private val selectedAccountBalance: GetSelectedAccountBalanceUseCase,
+    private val isBannerDismissed: IsPqBannerDismissedStorageProvider,
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
@@ -67,23 +84,33 @@ class PqMigrationEntryImpl(
         }
     }
 
-    override fun observePqBalance(): Flow<Zatoshi?> =
-        if (isEnabled) {
-            combine(accountDataSource.selectedAccount, pqBalance.observe()) { account, balance ->
-                balance?.total.takeIf { account is ZodlAccount }
-            }.distinctUntilChanged()
-        } else {
-            flowOf(null)
-        }
+    override fun observeMoveState(): Flow<PqMoveState?> =
+        combine(
+            accountDataSource.selectedAccount,
+            isPqAvailable.observe(),
+            spendablePools.observe(),
+            pqBalance.observe(),
+        ) { account, isAvailable, pools, pq ->
+            if (isAvailable && account is ZodlAccount && pools != null) {
+                PqMoveState(
+                    pqBalance = pq?.total ?: Zatoshi(0L),
+                    hasMovableFunds = pools.hasMovableFunds()
+                )
+            } else {
+                null
+            }
+        }.distinctUntilChanged()
 
     override fun observeIsHomePromptVisible(): Flow<Boolean> =
-        if (isEnabled) {
-            combine(accountDataSource.selectedAccount, spendablePools.observe()) { account, pools ->
-                account is ZodlAccount && pools != null && (pools.transparent.value > 0 || pools.shielded.value > 0)
-            }.distinctUntilChanged()
-        } else {
-            flowOf(false)
-        }
+        combine(
+            accountDataSource.selectedAccount,
+            isPqAvailable.observe(),
+            selectedAccountBalance.observe(),
+            isBannerDismissed.observe(),
+        ) { account, isAvailable, balance, dismissed ->
+            isAvailable && account is ZodlAccount && dismissed != true && balance != null &&
+                balance.isConfirmed() && balance.hasMovableFunds()
+        }.distinctUntilChanged()
 
     override fun navigateToHelp() = navigationRouter.forward(PqHelpArgs)
 
@@ -91,9 +118,41 @@ class PqMigrationEntryImpl(
 
     override fun navigateToAnnouncement() = navigationRouter.forward(PqAnnouncementArgs)
 
-    override fun navigateToPqMigration() {
-        // Every visit starts from the default selection (transparent only, shielded at max).
-        selectionRepository.clear()
-        navigationRouter.forward(PqSelectFundsArgs)
+    override suspend fun navigateToPqMigration() {
+        val pqTotal =
+            pqBalance
+                .observe()
+                .filterNotNull()
+                .first()
+                .total
+        if (pqTotal.value == 0L) {
+            navigateToAnnouncement()
+        } else {
+            // Every visit starts from the default selection (transparent only, shielded at max).
+            selectionRepository.clear()
+            navigationRouter.forward(PqSelectFundsArgs)
+        }
     }
+
+    override fun onMoveCompleted() = dismissBanner()
+
+    override fun onAnnouncementDismissed() = dismissBanner()
+
+    private fun dismissBanner() {
+        scope.launch { isBannerDismissed.store(true) }
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
+
+/** Any source pool (Transparent, Sapling, Orchard, Ironwood) holds a movable balance. */
+private fun BalancePools.hasMovableFunds() =
+    transparent.isMovable() || PqSelection.shieldedPools.any { this[it].isMovable() }
+
+/** No pool of the account has a pending part: every fund the Home prompt counts is confirmed. */
+private fun AccountBalance.isConfirmed() =
+    listOf(sapling, orchard, ironwood).all { it.pending.value == 0L }
+
+/** A movable Transparent, Sapling or Orchard balance. Ironwood and PQ Transparent funds do not count for the prompt. */
+private fun AccountBalance.hasMovableFunds() =
+    unshielded.isMovable() || sapling.available.isMovable() || orchard.available.isMovable()

@@ -40,6 +40,8 @@ import co.electriccoin.zcash.ui.common.provider.IsOhttpOptInDismissedProvider
 import co.electriccoin.zcash.ui.common.provider.IsOhttpOptInDismissedProviderImpl
 import co.electriccoin.zcash.ui.common.provider.IsOledEnabledStorageProvider
 import co.electriccoin.zcash.ui.common.provider.IsOledEnabledStorageProviderImpl
+import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
+import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProviderImpl
 import co.electriccoin.zcash.ui.common.provider.IsPublicConnectionProvider
 import co.electriccoin.zcash.ui.common.provider.IsPublicConnectionProviderImpl
 import co.electriccoin.zcash.ui.common.provider.IsServerSelectionAutomaticProvider
@@ -159,6 +161,7 @@ val providerModule =
         singleOf(::IsTorEnabledStorageProviderImpl) bind IsTorEnabledStorageProvider::class
         singleOf(::AppearanceModeStorageProviderImpl) bind AppearanceModeStorageProvider::class
         singleOf(::IsOledEnabledStorageProviderImpl) bind IsOledEnabledStorageProvider::class
+        singleOf(::IsPqBannerDismissedStorageProviderImpl) bind IsPqBannerDismissedStorageProvider::class
         singleOf(::BlockchainProviderImpl) bind BlockchainProvider::class
         singleOf(::TokenIconProviderImpl) bind TokenIconProvider::class
         singleOf(::TokenNameProviderImpl) bind TokenNameProvider::class

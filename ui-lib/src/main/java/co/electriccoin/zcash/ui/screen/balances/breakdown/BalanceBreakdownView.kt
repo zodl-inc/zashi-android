@@ -1,8 +1,6 @@
 package co.electriccoin.zcash.ui.screen.balances.breakdown
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -149,20 +146,15 @@ private fun BalanceCard(
             modifier
                 .clip(RoundedCornerShape(16.dp))
                 .background(color = ZashiColors.Surfaces.bgPrimary)
-                .then(if (state.onClick != null) Modifier.clickable(onClick = state.onClick) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             BalanceCardContent(state)
         }
-        // A tappable card shows the chevron of the other tappable rows.
-        if (state.onClick != null) {
+        state.action?.let {
             Spacer(12.dp)
-            Image(
-                painter = painterResource(co.electriccoin.zcash.ui.design.R.drawable.ic_chevron_right),
-                contentDescription = null,
-            )
+            ZashiButton(state = it, minHeight = 36.dp)
         }
     }
 }
@@ -187,15 +179,6 @@ private fun ColumnScope.BalanceCardContent(state: BalanceBreakdownItemState) {
                 leastSignificantPart = ZashiTypography.textXs.copy(fontWeight = FontWeight.SemiBold),
             )
     )
-    state.hint?.let { hint ->
-        Spacer(2.dp)
-        Text(
-            text = hint.getValue(),
-            color = ZashiColors.Text.textTertiary,
-            style = ZashiTypography.textSm,
-            fontWeight = FontWeight.Medium,
-        )
-    }
     state.fiat?.let { fiat ->
         Spacer(2.dp)
         Text(

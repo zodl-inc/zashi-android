@@ -323,6 +323,17 @@ private fun QrCodePanel(
                         onLongClick = { state.onAddressCopy(state.walletAddress.address) }
                     )
         )
+
+        state.warning?.let {
+            Spacer(modifier = Modifier.height(ZcashTheme.dimens.spacingDefault))
+
+            Text(
+                text = it.getValue(),
+                color = ZashiColors.Text.textError,
+                style = ZashiTypography.textXs,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 

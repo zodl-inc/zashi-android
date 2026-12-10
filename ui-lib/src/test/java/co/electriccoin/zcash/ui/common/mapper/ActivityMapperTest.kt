@@ -15,6 +15,9 @@ import co.electriccoin.zcash.ui.common.repository.Transaction
 import co.electriccoin.zcash.ui.common.repository.TransactionMetadata
 import co.electriccoin.zcash.ui.common.repository.TransactionSwapMetadata
 import co.electriccoin.zcash.ui.common.usecase.ActivityData
+import co.electriccoin.zcash.ui.design.util.StringResource
+import co.electriccoin.zcash.ui.design.util.StyledStringResource
+import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.runner.RunWith
@@ -36,6 +39,12 @@ class ActivityMapperTest {
     private val overview =
         mockk<TransactionOverview> {
             every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
+            every { pqTransparentReceived } returns null
+        }
+    private val pqOverview =
+        mockk<TransactionOverview> {
+            every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
+            every { pqTransparentReceived } returns Zatoshi(452_280_000)
         }
 
     @Test
@@ -89,6 +98,48 @@ class ActivityMapperTest {
             assertNotNull(mapActivity(ActivityData.BySwap(swap(status, intoZec = true))).value)
             assertNotNull(mapActivity(activity(successfulSend, swap(status, SwapMode.EXACT_OUTPUT))).value)
         }
+    }
+
+    @Test
+    fun aMoveToPqTransparentGetsItsOwnRowWithTheAmountThatArrived() {
+        val pending = SendTransaction.Pending(id, amount, null, 0, null, emptyList(), pqOverview, null)
+
+        val row = mapActivity(activity(pending))
+
+        assertEquals(R.string.transaction_history_movingToPq, (row.title as StringResource.ByResource).resource)
+        assertEquals(R.drawable.ic_transaction_migration_pending, row.bigIcon)
+        assertEquals(false, row.isShielded)
+        assertEquals(
+            stringRes(Zatoshi(452_280_000)),
+            (row.value as StyledStringResource.ByStringResource).resource
+        )
+    }
+
+    @Test
+    fun aConfirmedMoveToPqTransparentReadsMoved() {
+        val success = SendTransaction.Success(id, amount, null, 0, null, emptyList(), pqOverview, null)
+
+        val row = mapActivity(activity(success))
+
+        assertEquals(R.string.transaction_movedToPq, (row.title as StringResource.ByResource).resource)
+        assertEquals(R.drawable.ic_transaction_migration, row.bigIcon)
+    }
+
+    @Test
+    fun aFailedMoveToPqTransparentOmitsItsAmount() {
+        val failed = SendTransaction.Failed(id, amount, null, 0, null, emptyList(), pqOverview, null)
+
+        val row = mapActivity(activity(failed))
+
+        assertEquals(R.string.transaction_movingToPqFailed, (row.title as StringResource.ByResource).resource)
+        assertNull(row.value)
+    }
+
+    @Test
+    fun anOrdinarySendIsNotAPqMove() {
+        val row = mapActivity(activity(successfulSend))
+
+        assertEquals(R.string.transaction_sent, (row.title as StringResource.ByResource).resource)
     }
 
     private val failedSend = SendTransaction.Failed(id, amount, null, 0, null, emptyList(), overview, null)

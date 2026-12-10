@@ -24,6 +24,8 @@ class ZashiProposalRepositoryPqTest {
             coEvery { submitTransaction(any(), any(), any()) } returns result
         }
 
+    private val pqEntry = mockk<co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry>(relaxed = true)
+
     private val repository =
         ZashiProposalRepositoryImpl(
             accountDataSource = mockk(relaxed = true),
@@ -33,6 +35,7 @@ class ZashiProposalRepositoryPqTest {
                     coEvery { getZashiSpendingKey() } returns usk
                 },
             signerCapabilitiesProvider = mockk(relaxed = true),
+            pqMigrationEntry = pqEntry,
         )
 
     @Test
@@ -65,5 +68,15 @@ class ZashiProposalRepositoryPqTest {
 
             assertNull(repository.transactionProposal.value)
             assertNull(repository.submitState.value)
+        }
+
+    @Test
+    fun aCompletedPqMoveDismissesTheHomePromptForGood() =
+        runBlocking<Unit> {
+            repository.setPqMigrationProposal(proposal)
+
+            repository.submit()
+
+            io.mockk.verify(exactly = 1) { pqEntry.onMoveCompleted() }
         }
 }

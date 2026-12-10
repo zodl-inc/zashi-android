@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.integrations
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
@@ -11,11 +12,13 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletRestoringStateUseCase
 import co.electriccoin.zcash.ui.common.usecase.Status
 import co.electriccoin.zcash.ui.design.util.StringResource
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -121,9 +124,9 @@ class IntegrationsVMTest {
         }
 
     @Test
-    fun quantumSafeIsTheFirstRowAndOpensTheMigrationWhenEnabled() =
+    fun postQuantumIsTheFirstRowAndOpensTheMigrationWhenThereIsSomethingToMove() =
         runTest {
-            val entry = pqEntry(isEnabled = true)
+            val entry = pqEntry(PqMoveState(Zatoshi(0L), hasMovableFunds = true))
             val vm = vm(zashi(), pqMigrationEntry = entry)
             collect(vm)
 
@@ -136,7 +139,7 @@ class IntegrationsVMTest {
             assertEquals(true, items[0].isEnabled)
 
             items[0].onClick?.invoke()
-            verify(exactly = 1) { entry.navigateToPqMigration() }
+            coVerify(exactly = 1) { entry.navigateToPqMigration() }
         }
 
     // Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is not shown at all.
@@ -144,7 +147,8 @@ class IntegrationsVMTest {
     fun quantumSafeRowIsHiddenForKeystoneAndLedgerAccounts() =
         runTest {
             listOf(keystone(), ledger()).forEach { account ->
-                val vm = vm(account, Status.UNAVAILABLE, pqEntry(isEnabled = true))
+                // The real entry reports no move state for these accounts.
+                val vm = vm(account, Status.UNAVAILABLE, pqEntry(null))
                 collect(vm)
 
                 val items = assertNotNull(vm.state.value).items
@@ -160,7 +164,7 @@ class IntegrationsVMTest {
         }
 
     @Test
-    fun noQuantumSafeRowWhileTheEntryIsDisabled() =
+    fun noPostQuantumRowBeforeNu8() =
         runTest {
             val vm = vm(zashi())
             collect(vm)
@@ -168,15 +172,24 @@ class IntegrationsVMTest {
             assertEquals(3, assertNotNull(vm.state.value).items.size)
         }
 
-    private fun pqEntry(isEnabled: Boolean) =
+    @Test
+    fun thePostQuantumRowIsHiddenOnceNothingIsLeftToMove() =
+        runTest {
+            val vm = vm(zashi(), pqMigrationEntry = pqEntry(PqMoveState(Zatoshi(10L), hasMovableFunds = false)))
+            collect(vm)
+
+            assertEquals(3, assertNotNull(vm.state.value).items.size)
+        }
+
+    private fun pqEntry(moveState: PqMoveState?) =
         mockk<PqMigrationEntry>(relaxed = true) {
-            every { this@mockk.isEnabled } returns isEnabled
+            every { observeMoveState() } returns MutableStateFlow(moveState)
         }
 
     private fun vm(
         selectedAccount: WalletAccount,
         flexaStatus: Status = Status.DISABLED,
-        pqMigrationEntry: PqMigrationEntry = pqEntry(isEnabled = false),
+        pqMigrationEntry: PqMigrationEntry = pqEntry(null),
     ) =
         IntegrationsVM(
             getWalletRestoringState =

@@ -1052,6 +1052,8 @@
     <string name="transaction_migrated">Migrated</string>
     <string name="transaction_migrating">Migrating</string>
     <string name="transaction_migrationFailed">Migration Failed</string>
+    <string name="transaction_movedToPq">Moved to PQ Transparent</string>
+    <string name="transaction_movingToPqFailed">Move to PQ Transparent Failed</string>
     <string name="transaction_received">Received</string>
     <string name="transaction_receiving">Receiving</string>
     <string name="transaction_failedReceive">Receive failed</string>
@@ -1156,6 +1158,7 @@
     <string name="transaction_history_noteSplitting">Splitting Balance…</string>
     <string name="transaction_history_noteSplitFailed">Split Failed</string>
     <string name="transaction_history_migrating">Migrating…</string>
+    <string name="transaction_history_movingToPq">Moving to PQ Transparent</string>
     <string name="transaction_history_receiving">Receiving…</string>
     <string name="transaction_history_receiving_failed">Receiving failed</string>
     <string name="transaction_history_shielding">Shielding…</string>
@@ -1426,9 +1429,9 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_announcement_point1_title">Built for the quantum era</string>
     <string name="pqMigration_announcement_point1_text">Ready for a future with quantum computers.</string>
     <string name="pqMigration_announcement_point2_title">You choose what moves</string>
-    <string name="pqMigration_announcement_point2_text">Only the balances you choose will move</string>
+    <string name="pqMigration_announcement_point2_text">Only the balances you choose will move.</string>
     <string name="pqMigration_announcement_point3_title">You can move back later</string>
-    <string name="pqMigration_announcement_point3_text">You can send funds back to your Shielded balance anytime, for the usual network fee.</string>
+    <string name="pqMigration_announcement_point3_text">You can send funds back to your Shielded balance anytime. Fees may be higher.</string>
     <string name="pqMigration_announcement_point4_title">Directly spendable</string>
     <string name="pqMigration_announcement_point4_text">No shielding needed. A temporary exception until the post-quantum shielded pool arrives.</string>
     <string name="pqMigration_help_title">Moving Funds to a Post Quantum Transparent Address</string>
@@ -1455,6 +1458,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_addressInfo_point4_title">Limited support</string>
     <string name="pqMigration_addressInfo_point4_text">Many exchanges and wallets can\'t send to this address yet.</string>
     <string name="pqMigration_receive_title">Zcash PQ Transparent Address</string>
+    <string name="pqMigration_qr_limitedSupport">Many exchanges and wallets can\'t send to post-quantum (PQ) transparent addresses yet.</string>
     <string name="pqMigration_balances_pool">PQ Transparent</string>
     <string name="pqMigration_balances_moveHere">Move Funds</string>
     <string name="pqMigration_selectFunds_title">Select Funds to Move</string>

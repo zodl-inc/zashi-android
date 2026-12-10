@@ -8,6 +8,7 @@ import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetBalancePoolsUseCase
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.MathContext
 
@@ -37,9 +39,9 @@ class BalanceBreakdownVM(
         combine(
             getBalancePools.observe().filterNotNull(),
             exchangeRateRepository.state,
-            pqMigrationEntry.observePqBalance(),
-        ) { pools, exchangeRate, pqBalance ->
-            createState(pools, exchangeRate, pqBalance)
+            pqMigrationEntry.observeMoveState(),
+        ) { pools, exchangeRate, pqMoveState ->
+            createState(pools, exchangeRate, pqMoveState)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(ANDROID_STATE_FLOW_TIMEOUT),
@@ -49,7 +51,7 @@ class BalanceBreakdownVM(
     private fun createState(
         pools: BalancePools?,
         exchangeRate: ExchangeRateState,
-        pqBalance: Zatoshi?
+        pqMoveState: PqMoveState?
     ): BalanceBreakdownState? {
         if (pools == null) return null
         return BalanceBreakdownState(
@@ -69,13 +71,17 @@ class BalanceBreakdownVM(
                     poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate),
                 ),
             pqPool =
-                pqBalance?.let {
+                pqMoveState?.let {
                     BalanceBreakdownItemState(
                         title = stringRes(R.string.pqMigration_balances_pool),
-                        amount = it,
-                        fiat = fiatOf(it, exchangeRate),
-                        onClick = ::onPqPoolClick,
-                        hint = stringRes(R.string.pqMigration_balances_moveHere)
+                        amount = it.pqBalance,
+                        fiat = fiatOf(it.pqBalance, exchangeRate),
+                        // Own Move Funds button while anything is left to move; none once all funds are in PQ.
+                        action =
+                            ButtonState(
+                                text = stringRes(R.string.pqMigration_balances_moveHere),
+                                onClick = ::onPqPoolClick
+                            ).takeIf { _ -> it.hasMovableFunds }
                     )
                 },
             positive =
@@ -115,5 +121,7 @@ class BalanceBreakdownVM(
 
     private fun onBack() = navigationRouter.back()
 
-    private fun onPqPoolClick() = pqMigrationEntry.navigateToPqMigration()
+    private fun onPqPoolClick() {
+        viewModelScope.launch { pqMigrationEntry.navigateToPqMigration() }
+    }
 }

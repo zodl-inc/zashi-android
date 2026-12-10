@@ -12,6 +12,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletRestoringStateUseCase
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class IntegrationsVM(
     getWalletRestoringState: GetWalletRestoringStateUseCase,
@@ -47,11 +49,13 @@ class IntegrationsVM(
             isRestoring,
             getSelectedWalletAccount.observe(),
             getFlexaStatus.observe(),
-        ) { isRestoring, selectedAccount, flexaStatus ->
+            pqMigrationEntry.observeMoveState(),
+        ) { isRestoring, selectedAccount, flexaStatus, pqMoveState ->
             createState(
                 isRestoring = isRestoring,
                 selectedAccount = selectedAccount,
                 flexaStatus = flexaStatus,
+                pqMoveState = pqMoveState,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -63,6 +67,7 @@ class IntegrationsVM(
         isRestoring: Boolean,
         selectedAccount: WalletAccount?,
         flexaStatus: Status,
+        pqMoveState: PqMoveState?,
     ) = IntegrationsState(
         disabledInfo =
             when {
@@ -93,14 +98,15 @@ class IntegrationsVM(
         onBack = ::onBack,
         items =
             listOfNotNull(
-                // Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is hidden.
+                // First row, no badge (the frame has none). Hidden before NU8, for Keystone, Ledger and view-only
+                // accounts, and once nothing is left to move.
                 ListItemState(
                     isEnabled = isRestoring.not(),
                     title = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe),
                     subtitle = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafeSubtitle),
                     bigIcon = imageRes(R.drawable.ic_integrations_quantum_safe),
                     onClick = ::onQuantumSafeClicked,
-                ).takeIf { pqMigrationEntry.isEnabled && selectedAccount is ZodlAccount },
+                ).takeIf { pqMoveState?.hasMovableFunds == true },
                 ListItemState(
                     // Set the wallet currency by app build is more future-proof, although we hide it from
                     // the UI in the Testnet build
@@ -142,7 +148,9 @@ class IntegrationsVM(
 
     private fun onFlexaClicked() = navigationRouter.replace(Flexa)
 
-    private fun onQuantumSafeClicked() = pqMigrationEntry.navigateToPqMigration()
+    private fun onQuantumSafeClicked() {
+        viewModelScope.launch { pqMigrationEntry.navigateToPqMigration() }
+    }
 
     private fun onMoreClick() = navigationRouter.forward(MoreArgs)
 

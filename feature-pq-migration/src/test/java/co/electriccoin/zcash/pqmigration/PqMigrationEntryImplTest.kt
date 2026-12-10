@@ -2,7 +2,9 @@ package co.electriccoin.zcash.pqmigration
 
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
@@ -11,18 +13,24 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
+import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,10 +48,24 @@ class PqMigrationEntryImplTest {
     private val fakeSynchronizer =
         mockk<Synchronizer> { coEvery { getPqTransparentAddress(any()) } returns PQ_ADDRESS }
 
+    private fun wallet(available: Long = 0L, pending: Long = 0L) =
+        WalletBalance(Zatoshi(available), Zatoshi(pending), Zatoshi(0L))
+
+    private fun balance(
+        transparent: Long = 10_000_000L,
+        sapling: WalletBalance = wallet(),
+        orchard: WalletBalance = wallet(310_000_000L),
+        ironwood: WalletBalance = wallet(),
+    ) = AccountBalance(sapling, orchard, ironwood, Zatoshi(transparent))
+
+    @Suppress("LongParameterList")
     private fun entry(
         account: WalletAccount = zodl(),
         pools: BalancePools = testPools(),
         pq: PqTransparentBalance? = PqTransparentBalance(Zatoshi(7L), Zatoshi(3L)),
+        isAvailable: Boolean = true,
+        accountBalance: AccountBalance? = balance(),
+        dismissed: Boolean? = null,
     ) = PqMigrationEntryImpl(
         navigationRouter = router,
         synchronizerProvider = mockk<SynchronizerProvider> { coEvery { getSynchronizer() } returns fakeSynchronizer },
@@ -55,23 +77,42 @@ class PqMigrationEntryImplTest {
                 every { selectedAccount } returns MutableStateFlow(account)
                 coEvery { getSelectedAccount() } returns account
             },
+        isPqAvailable = mockk<ObserveIsPqAvailableUseCase> { every { observe() } returns flowOf(isAvailable) },
+        selectedAccountBalance =
+            mockk<GetSelectedAccountBalanceUseCase> { every { observe() } returns flowOf(accountBalance) },
+        isBannerDismissed =
+            mockk<IsPqBannerDismissedStorageProvider> {
+                every { observe() } returns flowOf(dismissed)
+                coEvery { store(any()) } just Runs
+            },
     )
 
     private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@PqMigrationEntryImplTest.sdkAccount }
 
     @Test
-    fun navigatesToSelectFundsWithTheDefaultSelection() {
-        selection.onShieldedToggled()
+    fun theMoreRowAndTheTileOpenSelectFundsAfterAPartialMove() =
+        runBlocking<Unit> {
+            selection.onShieldedToggled()
 
-        entry().navigateToPqMigration()
+            entry(pq = PqTransparentBalance(Zatoshi(7L), Zatoshi(3L))).navigateToPqMigration()
 
-        verify(exactly = 1) { router.forward(PqSelectFundsArgs) }
-        assertEquals(false, selection.selection.value.includeShielded)
-    }
+            verify(exactly = 1) { router.forward(PqSelectFundsArgs) }
+            verify(exactly = 0) { router.forward(PqAnnouncementArgs) }
+            assertEquals(false, selection.selection.value.includeShielded)
+        }
+
+    @Test
+    fun theMoreRowAndTheTileOpenTheAnnouncementWhileThePqBalanceIsZero() =
+        runBlocking<Unit> {
+            entry(pq = PqTransparentBalance(Zatoshi(0L), Zatoshi(0L))).navigateToPqMigration()
+
+            verify(exactly = 1) { router.forward(PqAnnouncementArgs) }
+            verify(exactly = 0) { router.forward(PqSelectFundsArgs) }
+        }
 
     @Test
     fun opensTheAddressExplainer() {
-        entry().navigateToAddressInfo()
+        runBlocking { entry() }.navigateToAddressInfo()
 
         verify(exactly = 1) { router.forward(PqAddressInfoArgs) }
     }
@@ -91,24 +132,101 @@ class PqMigrationEntryImplTest {
         }
 
     @Test
-    fun theQuantumSafeBalanceIsTheTotalWithPendingOfTheSelectedAccount() =
+    fun theMoveStateHoldsThePqTotalWithPendingAndWhetherAnythingCanStillMove() =
         runBlocking<Unit> {
-            assertEquals(Zatoshi(10L), entry().observePqBalance().first())
+            assertEquals(PqMoveState(Zatoshi(10L), hasMovableFunds = true), entry().observeMoveState().first())
         }
 
     @Test
-    fun homePromptShowsForASpendableWalletWithFundsToMove() =
+    fun theMoveStateIsNullBeforeNu8() =
+        runBlocking<Unit> {
+            assertNull(entry(isAvailable = false).observeMoveState().first())
+        }
+
+    @Test
+    fun nothingLeftToMoveKeepsTheTileButHasNoMovableFunds() =
+        runBlocking<Unit> {
+            val empty = testPools(transparent = 0L, orchard = 0L, sapling = 0L, ironwood = 0L)
+
+            assertEquals(
+                PqMoveState(Zatoshi(10L), hasMovableFunds = false),
+                entry(pools = empty).observeMoveState().first()
+            )
+        }
+
+    @Test
+    fun anIronwoodOnlyWalletStillHasMovableFundsForTheMoreRowAndTheTile() =
+        runBlocking<Unit> {
+            val ironwoodOnly = testPools(transparent = 0L, orchard = 0L, sapling = 0L, ironwood = 100_000_000L)
+
+            assertEquals(true, entry(pools = ironwoodOnly).observeMoveState().first()?.hasMovableFunds)
+        }
+
+    @Test
+    fun homePromptShowsForAConfirmedWalletWithAMovableBalance() =
         runBlocking<Unit> {
             assertEquals(true, entry().observeIsHomePromptVisible().first())
         }
 
     @Test
-    fun homePromptHidesWithoutAnythingToMove() =
+    fun homePromptHidesForAnIronwoodOnlyWallet() =
         runBlocking<Unit> {
-            val empty = testPools(transparent = 0L, orchard = 0L, sapling = 0L, ironwood = 0L)
+            val ironwoodOnly = balance(transparent = 0L, orchard = wallet(), ironwood = wallet(100_000_000L))
 
-            assertEquals(false, entry(pools = empty).observeIsHomePromptVisible().first())
+            assertEquals(false, entry(accountBalance = ironwoodOnly).observeIsHomePromptVisible().first())
         }
+
+    @Test
+    fun homePromptHidesWhileFundsArePending() =
+        runBlocking<Unit> {
+            val pending = balance(orchard = wallet(310_000_000L, pending = 5L))
+
+            assertEquals(false, entry(accountBalance = pending).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesForABalanceTooSmallToMove() =
+        runBlocking<Unit> {
+            val dust = balance(transparent = 1_000L, orchard = wallet(1_000L), sapling = wallet(1_000L))
+
+            assertEquals(false, entry(accountBalance = dust).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesBeforeNu8AndOnceItWasDismissed() =
+        runBlocking<Unit> {
+            assertEquals(false, entry(isAvailable = false).observeIsHomePromptVisible().first())
+            assertEquals(false, entry(dismissed = true).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun aCompletedMoveAndNotNowDismissTheHomePromptForGood() =
+        runBlocking<Unit> {
+            val store =
+                mockk<IsPqBannerDismissedStorageProvider> {
+                    every { observe() } returns flowOf(null)
+                    coEvery { store(any()) } just Runs
+                }
+            val entry = entryWith(store)
+
+            entry.onMoveCompleted()
+            entry.onAnnouncementDismissed()
+
+            coVerify(timeout = 2_000, atLeast = 2) { store.store(true) }
+        }
+
+    private fun entryWith(store: IsPqBannerDismissedStorageProvider) =
+        PqMigrationEntryImpl(
+            navigationRouter = router,
+            synchronizerProvider = mockk(),
+            spendablePools = spendablePoolsOf(),
+            pqBalance = mockk(),
+            selectionRepository = selection,
+            accountDataSource = mockk(),
+            isPqAvailable = mockk(),
+            selectedAccountBalance = mockk(),
+            isBannerDismissed = store,
+        )
 
     // Keystone, Ledger and view-only accounts do not get the PQ migration: nothing is requested, shown or counted.
     @Test
@@ -119,7 +237,7 @@ class PqMigrationEntryImplTest {
                     val entry = entry(account = account)
 
                     assertNull(entry.getPqAddress(), "address for $account")
-                    assertNull(entry.observePqBalance().first(), "balance for $account")
+                    assertNull(entry.observeMoveState().first(), "move state for $account")
                     assertEquals(false, entry.observeIsHomePromptVisible().first(), "prompt for $account")
                 }
             coVerify(exactly = 0) { fakeSynchronizer.getPqTransparentAddress(any()) }

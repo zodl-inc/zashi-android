@@ -980,6 +980,8 @@
     <string name="transaction_migrated">Migrado</string>
     <string name="transaction_migrating">Migrando</string>
     <string name="transaction_migrationFailed">Error al migrar</string>
+    <string name="transaction_movedToPq">Movido a Transparente PQ</string>
+    <string name="transaction_movingToPqFailed">Error al mover a Transparente PQ</string>
     <string name="transaction_received">Recibido</string>
     <string name="transaction_receiving">Recibiendo</string>
     <string name="transaction_failedReceive">Error al recibir</string>
@@ -1084,6 +1086,7 @@
     <string name="transaction_history_noteSplitting">Dividiendo saldo…</string>
     <string name="transaction_history_noteSplitFailed">Error al dividir</string>
     <string name="transaction_history_migrating">Migrando…</string>
+    <string name="transaction_history_movingToPq">Moviendo a Transparente PQ</string>
     <string name="transaction_history_receiving">Recibiendo…</string>
     <string name="transaction_history_receiving_failed">Error al recibir</string>
     <string name="transaction_history_shielding">Protegiendo…</string>
@@ -1410,9 +1413,9 @@
     <string name="pqMigration_announcement_notNow">Ahora no</string>
     <string name="pqMigration_announcement_point1_text">Listo para un futuro con computadoras cuánticas.</string>
     <string name="pqMigration_announcement_point1_title">Creada para la era cuántica</string>
-    <string name="pqMigration_announcement_point2_text">Solo se moverán los saldos que elijas</string>
+    <string name="pqMigration_announcement_point2_text">Solo se moverán los saldos que elijas.</string>
     <string name="pqMigration_announcement_point2_title">Tú eliges qué se mueve</string>
-    <string name="pqMigration_announcement_point3_text">Puedes devolver los fondos a tu saldo protegido cuando quieras, con la comisión de red habitual.</string>
+    <string name="pqMigration_announcement_point3_text">Puedes devolver los fondos a tu saldo protegido cuando quieras. Las comisiones pueden ser más altas.</string>
     <string name="pqMigration_announcement_point3_title">Puedes volver a moverlos</string>
     <string name="pqMigration_announcement_point4_text">No necesitas protegerlos. Es una excepción temporal hasta que llegue el pool protegido poscuántico.</string>
     <string name="pqMigration_announcement_point4_title">Se pueden gastar directamente</string>
@@ -1448,6 +1451,7 @@
     <string name="pqMigration_progress_subtitleWithAmount">Moviendo %1$s a tu dirección transparente PQ.</string>
     <string name="pqMigration_progress_title">Moviendo tus fondos...</string>
     <string name="pqMigration_receive_title">Dirección Transparente PQ de Zcash</string>
+    <string name="pqMigration_qr_limitedSupport">Muchos exchanges y wallets aún no pueden enviar a direcciones transparentes poscuánticas (PQ).</string>
     <string name="pqMigration_review_acknowledge">Entiendo que al mover estos fondos a una dirección transparente poscuántica (PQ), el monto, el saldo de la dirección y sus pagos futuros pasan a ser públicos en la cadena de bloques.</string>
     <string name="pqMigration_review_fee">Comisión de red</string>
     <string name="pqMigration_review_fromShielded">Desde protegido</string>

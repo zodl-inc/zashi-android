@@ -3,13 +3,14 @@ package co.electriccoin.zcash.ui.screen.balances.breakdown
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,10 +51,9 @@ class BalanceBreakdownVMPqTest {
     }
 
     @Test
-    fun noQuantumSafeCardWhileTheEntryIsDisabled() =
+    fun noPqTileBeforeNu8OrForAccountsWithoutTheMigration() =
         runTest(UnconfinedTestDispatcher()) {
-            // A disabled (or non-spending-key) entry reports no balance at all.
-            every { entry.observePqBalance() } returns flowOf(null)
+            every { entry.observeMoveState() } returns flowOf(null)
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
 
@@ -61,18 +61,29 @@ class BalanceBreakdownVMPqTest {
         }
 
     @Test
-    fun quantumSafeCardShowsItsBalanceAndOpensTheMigration() =
+    fun theTileHasItsOwnMoveFundsButtonWhileAnythingIsLeftToMove() =
         runTest(UnconfinedTestDispatcher()) {
-            every { entry.isEnabled } returns true
-            every { entry.observePqBalance() } returns flowOf(Zatoshi(42L))
+            every { entry.observeMoveState() } returns flowOf(PqMoveState(Zatoshi(42L), hasMovableFunds = true))
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
 
-            val card = assertNotNull(assertNotNull(vm.state.value).pqPool)
-            assertEquals(Zatoshi(42L), card.amount)
-            assertNotNull(card.hint)
+            val tile = assertNotNull(assertNotNull(vm.state.value).pqPool)
+            assertEquals(Zatoshi(42L), tile.amount)
+            val action = assertNotNull(tile.action)
 
-            card.onClick?.invoke()
-            verify(exactly = 1) { entry.navigateToPqMigration() }
+            action.onClick()
+            coVerify(exactly = 1) { entry.navigateToPqMigration() }
+        }
+
+    @Test
+    fun theTileHasNoButtonOnceAllFundsAreInPq() =
+        runTest(UnconfinedTestDispatcher()) {
+            every { entry.observeMoveState() } returns flowOf(PqMoveState(Zatoshi(42L), hasMovableFunds = false))
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+
+            val tile = assertNotNull(assertNotNull(vm.state.value).pqPool)
+            assertEquals(Zatoshi(42L), tile.amount)
+            assertNull(tile.action)
         }
 }

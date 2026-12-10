@@ -78,7 +78,10 @@ class QrCodeVM(
                             }
                         },
                         onBack = ::onBack,
-                        title = addressTitle(account, walletAddress)
+                        title = addressTitle(account, walletAddress),
+                        warning =
+                            stringRes(R.string.pqMigration_qr_limitedSupport)
+                                .takeIf { walletAddress is WalletAddress.PqTransparent }
                     )
                 }
             }.stateIn(

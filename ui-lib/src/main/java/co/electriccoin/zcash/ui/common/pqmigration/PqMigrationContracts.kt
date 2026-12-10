@@ -18,23 +18,50 @@ import kotlinx.coroutines.flow.Flow
  */
 val PQ_MIGRATION_ENABLED: Boolean = BuildConfig.DEBUG
 
+/**
+ * Whether the synchronizer is wrapped in the PQ mock. While it is, PQ counts as active without waiting for NU8, so
+ * testers see the flow.
+ *
+ * RUST-PQ(mock): false once `SdkSynchronizer` is Rust-backed; then `ObserveIsPqAvailableUseCase` waits for the NU8
+ * height.
+ */
+val PQ_MOCK_ENABLED: Boolean = PQ_MIGRATION_ENABLED
+
 /** Installs the PQ migration destinations into the wallet nav graph. */
 interface PqMigrationNavContributor {
     fun contribute(navGraphBuilder: NavGraphBuilder)
 }
+
+/**
+ * What the More row and the Pool Balances tile need: the PQ transparent balance and whether anything is left to move.
+ * Both are available whenever another pool holds spendable balance, including after a partial move.
+ */
+data class PqMoveState(
+    /** Spendable plus pending funds at the PQ transparent address. */
+    val pqBalance: Zatoshi,
+    /** Whether any source pool (Transparent, Sapling, Orchard, Ironwood) holds a movable balance. */
+    val hasMovableFunds: Boolean,
+)
 
 /** Entry points into the PQ migration flow (More sheet, Pool Balances sheet, Home prompt). */
 interface PqMigrationEntry {
     /** Kill switch: while false no entry point (More sheet, Pool Balances sheet) is shown. */
     val isEnabled: Boolean
 
+    /**
+     * The state of the More row and the Pool Balances tile, or null while they must not show: the build disables PQ,
+     * NU8 is not active yet, or the selected account is not a Zodl account (Keystone, Ledger and view-only get none).
+     */
+    fun observeMoveState(): Flow<PqMoveState?>
+
     /** The wallet's PQ transparent address, or null while there is none (feature disabled or not derivable yet). */
     suspend fun getPqAddress(): String?
 
-    /** Live balance already held at the PQ transparent address. */
-    fun observePqBalance(): Flow<Zatoshi?>
-
-    /** Whether the Home "New: Post Quantum Address" prompt is shown: enabled, a spendable wallet with funds to move. */
+    /**
+     * Whether the Home "New: Post Quantum Address" prompt is shown (MOB-2974): PQ is available (NU8 active), the
+     * account is a Zodl account, the wallet's funds are confirmed, it holds a movable Transparent, Sapling or Orchard
+     * balance (Ironwood and PQ Transparent do not count), and the prompt was not dismissed for good.
+     */
     fun observeIsHomePromptVisible(): Flow<Boolean>
 
     /** Opens the "Moving Funds to a Post Quantum Transparent Address" help sheet (the "?" of Select Funds, Review). */
@@ -46,6 +73,15 @@ interface PqMigrationEntry {
     /** Opens the "Say Hello to Post Quantum" announcement sheet (the Home prompt's View button). */
     fun navigateToAnnouncement()
 
-    /** Opens the first screen of the flow, depending on whether the intro was already seen. */
-    fun navigateToPqMigration()
+    /**
+     * The More row and the Pool Balances tile: opens the announcement sheet while the PQ transparent balance is 0, and
+     * Select Funds after a partial move.
+     */
+    suspend fun navigateToPqMigration()
+
+    /** A move was submitted: the Home prompt is dismissed for good. */
+    fun onMoveCompleted()
+
+    /** Not Now on the announcement sheet: the Home prompt is dismissed for good. */
+    fun onAnnouncementDismissed()
 }

@@ -114,6 +114,27 @@ class QrCodeVMTest {
         }
 
     @Test
+    fun theQrOfThePqTransparentAddressCarriesTheLimitedSupportWarning() =
+        runTest(dispatcher) {
+            val vm = startedVm(addressType = ReceiveAddressType.PqTransparent, pqAddress = "tu1pqaddress")
+
+            val state = assertIs<QrCodeState.Prepared>(vm.state.value)
+            assertIs<WalletAddress.PqTransparent>(state.walletAddress)
+            assertEquals(
+                StringResource.ByResource(R.string.pqMigration_qr_limitedSupport, emptyList()),
+                state.warning
+            )
+        }
+
+    @Test
+    fun otherAddressesCarryNoWarning() =
+        runTest(dispatcher) {
+            val vm = startedVm(addressType = ReceiveAddressType.Transparent)
+
+            assertEquals(null, assertIs<QrCodeState.Prepared>(vm.state.value).warning)
+        }
+
+    @Test
     fun copyPutsTheAddressOnTheClipboard() =
         runTest(dispatcher) {
             val copyToClipboard = mockk<CopyToClipboardUseCase>(relaxed = true)
@@ -230,6 +251,7 @@ class QrCodeVMTest {
         shareQR: ShareQRUseCase = mockk(relaxed = true),
         router: FakeNavigationRouter = FakeNavigationRouter(),
         viewOnlyContent: ViewOnlyContent = mockk(relaxed = true),
+        pqAddress: String? = null,
     ): QrCodeVM {
         val observeSelectedWalletAccount =
             mockk<ObserveSelectedWalletAccountUseCase> {
@@ -245,8 +267,8 @@ class QrCodeVMTest {
                 viewOnlyContent = viewOnlyContent,
                 pqMigrationEntry =
                     mockk<PqMigrationEntry> {
-                        every { isEnabled } returns false
-                        coEvery { getPqAddress() } returns null
+                        every { isEnabled } returns (pqAddress != null)
+                        coEvery { getPqAddress() } returns pqAddress
                     },
             )
         backgroundScope.launch { vm.state.collect { } }
