@@ -20,6 +20,7 @@ import co.electriccoin.zcash.ui.design.theme.ZcashTheme
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
 import co.electriccoin.zcash.ui.design.util.getValue
+import co.electriccoin.zcash.ui.design.util.pulse
 import co.electriccoin.zcash.ui.screen.common.ZodlInfoBottomSheetView
 import co.electriccoin.zcash.ui.screen.pqmigration.common.PqInfoPoint
 import kotlinx.serialization.Serializable
@@ -47,7 +48,7 @@ fun PqAnnouncementView(state: PqAnnouncementState) {
             Image(
                 painter = painterResource(PqR.drawable.pq_hero_art),
                 contentDescription = null,
-                modifier = Modifier.fillMaxWidth().height(HERO_HEIGHT),
+                modifier = Modifier.fillMaxWidth().height(HERO_HEIGHT).pulse(),
                 contentScale = ContentScale.Fit
             )
         },
