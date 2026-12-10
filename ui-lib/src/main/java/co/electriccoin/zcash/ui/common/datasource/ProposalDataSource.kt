@@ -1,6 +1,5 @@
 package co.electriccoin.zcash.ui.common.datasource
 
-import cash.z.ecc.android.sdk.PqMigrationProposal
 import cash.z.ecc.android.sdk.SdkSynchronizer
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.PcztException
@@ -644,13 +643,18 @@ sealed interface SdkTransactionProposal : TransactionProposal {
 }
 
 /**
- * The one-time migration of funds to the post-quantum transparent address. It comes from
- * [cash.z.ecc.android.sdk.PqMigrationSdk.proposeMigration] rather than from a regular SDK [Proposal] (core has no
- * PQ proposal yet), and is submitted through [cash.z.ecc.android.sdk.PqMigrationSdk.submitMigration].
+ * The one-time migration of funds to the post-quantum transparent address. It is an ordinary SDK [Proposal] from
+ * [cash.z.ecc.android.sdk.Synchronizer.proposePqMigration], submitted through the regular pipeline; this type only
+ * tells the review and progress screens to show the migration layout.
  */
 data class PqMigrationTransactionProposal(
-    val migration: PqMigrationProposal,
-) : TransactionProposal
+    override val proposal: Proposal,
+) : SdkTransactionProposal {
+    /** What lands on the PQ address: everything drawn minus the fee. */
+    val amountReceived: Zatoshi get() = proposal.totalPaymentAmount()
+
+    val fee: Zatoshi get() = proposal.totalFeeRequired()
+}
 
 sealed interface SendTransactionProposal : SdkTransactionProposal {
     val destination: WalletAddress

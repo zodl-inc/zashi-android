@@ -1,22 +1,27 @@
 package co.electriccoin.zcash.ui.common.usecase
 
-import cash.z.ecc.android.sdk.FakePqMigrationSdk
-import cash.z.ecc.android.sdk.PqMigrationBalances
-import cash.z.ecc.android.sdk.PqMigrationSdk
-import cash.z.ecc.android.sdk.model.Zatoshi
+import cash.z.ecc.android.sdk.Synchronizer
+import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TransactionPool
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
-import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
+import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
+import co.electriccoin.zcash.ui.common.spendablePoolsOf
+import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.screen.error.ErrorArgs
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -28,13 +33,18 @@ class PqMigrationUseCasesTest {
     private val navigateToError = mockk<NavigateToErrorUseCase>(relaxed = true)
     private val proposals = mockk<ZashiProposalRepository>(relaxed = true)
     private val selection = PqMigrationSelectionRepositoryImpl()
-    private val sdk = FakePqMigrationSdk()
+    private val sdkAccount = mockk<Account>()
+    private val proposal = mockk<Proposal>()
+    private val fakeSynchronizer = mockk<Synchronizer>()
+
+    private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@PqMigrationUseCasesTest.sdkAccount }
 
     private fun create(
-        account: WalletAccount = mockk<ZodlAccount>(),
-        fake: FakePqMigrationSdk = sdk
+        account: WalletAccount = zodl(),
+        pools: BalancePools = testPools()
     ) = CreatePqMigrationProposalUseCase(
-        pqMigrationSdk = fake,
+        synchronizerProvider = mockk<SynchronizerProvider> { coEvery { getSynchronizer() } returns fakeSynchronizer },
+        spendablePools = spendablePoolsOf(pools),
         selectionRepository = selection,
         zashiProposalRepository = proposals,
         accountDataSource = mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns account },
@@ -43,75 +53,44 @@ class PqMigrationUseCasesTest {
     )
 
     @Test
-    fun adoptsTheProposalAndOpensTheSharedReview() =
+    fun adoptsTheProposalTheSynchronizerBuiltAndOpensTheSharedReview() =
         runBlocking<Unit> {
+            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } returns proposal
+
             create()()
 
-            verify(exactly = 1) { proposals.setPqMigrationProposal(any()) }
+            coVerify(exactly = 1) {
+                fakeSynchronizer.proposePqMigration(
+                    sdkAccount,
+                    mapOf(TransactionPool.TRANSPARENT to PqDraw.All)
+                )
+            }
+            verify(exactly = 1) { proposals.setPqMigrationProposal(proposal) }
             verify(exactly = 1) { router.forward(ReviewTransactionArgs) }
         }
 
     @Test
-    fun adoptedProposalIsTheOneTheSdkBuilt() {
-        // PqMigrationTransactionProposal wraps exactly what the SDK proposed.
-        val proposal = runBlocking { sdk.proposeMigration(sdk.defaultSelection()) }
-
-        kotlin.test.assertEquals(proposal, PqMigrationTransactionProposal(proposal).migration)
-    }
-
-    @Test
-    fun showsTheGenericErrorWhenNothingIsSelected() =
+    fun showsTheGenericErrorWhenTheSynchronizerRefuses() =
         runBlocking<Unit> {
-            selection.onTransparentToggled()
+            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } throws IllegalStateException("boom")
 
             create()()
 
             verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
+            verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
             verify(exactly = 1) { navigateToError(ofType<ErrorArgs.General>(), any()) }
         }
 
-    @Test
-    fun failsWithoutOpeningReviewOnAnEmptyWallet() =
-        runBlocking<Unit> {
-            val empty = Zatoshi(0L)
-
-            create(fake = FakePqMigrationSdk(PqMigrationBalances(empty, empty, empty, empty)))()
-
-            verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
-        }
-
+    // Defensive only: no entry point is shown for these accounts, so the user cannot reach the use case from the UI.
     @Test
     fun accountsWithoutASpendingKeyGetTheUnsupportedError() =
         runBlocking<Unit> {
             create(account = mockk<ViewOnlyAccount>())()
             create(account = mockk<KeystoneAccount>())()
+            create(account = mockk<LedgerAccount>())()
 
-            verify(exactly = 2) { navigateToError(ofType<ErrorArgs.General>(), any()) }
+            verify(exactly = 3) { navigateToError(ofType<ErrorArgs.General>(), any()) }
             verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
-        }
-
-    @Test
-    fun anUnexpectedSdkExceptionShowsTheGenericErrorInsteadOfCrashing() =
-        runBlocking<Unit> {
-            val throwing =
-                mockk<PqMigrationSdk> {
-                    every { observeBalances() } returns sdk.observeBalances()
-                    coEvery { proposeMigration(any()) } throws IllegalStateException("boom")
-                }
-            val useCase =
-                CreatePqMigrationProposalUseCase(
-                    pqMigrationSdk = throwing,
-                    selectionRepository = selection,
-                    zashiProposalRepository = proposals,
-                    accountDataSource =
-                        mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns mockk<ZodlAccount>() },
-                    navigationRouter = router,
-                    navigateToError = navigateToError
-                )
-
-            useCase()
-
-            verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
-            verify(exactly = 1) { navigateToError(ofType<ErrorArgs.General>(), any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
         }
 }

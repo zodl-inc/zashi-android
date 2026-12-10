@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.common.provider
 
+import cash.z.ecc.android.sdk.PqMockSynchronizer
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.WalletCoordinator
 import cash.z.ecc.android.sdk.model.AccountBalance
@@ -7,6 +8,7 @@ import cash.z.ecc.android.sdk.model.AccountUuid
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.migration.MigrationSyncedHook
 import co.electriccoin.zcash.ui.common.model.SynchronizerError
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -65,6 +67,8 @@ class SynchronizerProviderImpl(
 ) : SynchronizerProvider {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
+    private var pqMockOf: Pair<Synchronizer, Synchronizer>? = null
+
     override val error = MutableStateFlow<SynchronizerError?>(null)
 
     override val isSeedMismatch: StateFlow<Boolean> = walletCoordinator.isSeedMismatch
@@ -85,7 +89,7 @@ class SynchronizerProviderImpl(
                         }
                     }
 
-                    send(synchronizer)
+                    send(synchronizer?.let(::withPqMock))
                     awaitClose {
                         synchronizer?.onProcessorErrorHandler = null
                         synchronizer?.onProcessorErrorResolved = null
@@ -96,8 +100,20 @@ class SynchronizerProviderImpl(
             }.stateIn(
                 scope = scope,
                 started = SharingStarted.Lazily,
-                initialValue = walletCoordinator.synchronizer.value
+                initialValue = walletCoordinator.synchronizer.value?.let(::withPqMock)
             )
+
+    /**
+     * RUST-PQ(mock): drop this wrapper when `SdkSynchronizer` is Rust-backed (see zodl-android-wallet-sdk-private
+     * docs/pq-core-dependencies.md). Until then debug builds fake the PQ migration on top of the real synchronizer;
+     * release builds get the plain one. One wrapper per synchronizer, so every caller sees the same fake state.
+     */
+    @Synchronized
+    private fun withPqMock(synchronizer: Synchronizer): Synchronizer {
+        if (!PQ_MIGRATION_ENABLED) return synchronizer
+        val cached = pqMockOf?.takeIf { it.first === synchronizer }?.second
+        return cached ?: PqMockSynchronizer(synchronizer, scope).also { pqMockOf = synchronizer to it }
+    }
 
     init {
         scope.launch {

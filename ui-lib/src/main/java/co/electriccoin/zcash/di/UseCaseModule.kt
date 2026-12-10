@@ -50,6 +50,7 @@ import co.electriccoin.zcash.ui.common.usecase.GetIronwoodBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetMaxSendAmountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetOrchardBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPersistableWalletUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPreselectedSwapAssetUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetReloadableSwapQuoteUseCase
@@ -302,6 +303,7 @@ val useCaseModule =
         factoryOf(::GetTotalSpendableBalanceUseCase)
         factoryOf(::GetBalancePoolsUseCase)
         factoryOf(::GetSpendableBalancePoolsUseCase)
+        factoryOf(::GetPqTransparentBalanceUseCase)
         factoryOf(::IsABContactHintVisibleUseCase)
         factoryOf(::CancelSwapQuoteUseCase)
         singleOf(::NavigateToScanGenericAddressUseCase)

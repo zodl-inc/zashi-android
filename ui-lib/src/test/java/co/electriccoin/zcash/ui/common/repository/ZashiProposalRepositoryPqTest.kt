@@ -1,10 +1,12 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.FakePqMigrationSdk
+import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.UnifiedSpendingKey
 import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.ProposalDataSource
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -13,46 +15,50 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class ZashiProposalRepositoryPqTest {
-    private val sdk = FakePqMigrationSdk(confirmationDelayMillis = 0L)
+    private val usk = mockk<UnifiedSpendingKey>()
+    private val proposal = mockk<Proposal>()
+    private val result = SubmitResult.Success(listOf("abc"))
+
+    private val proposalDataSource =
+        mockk<ProposalDataSource>(relaxed = true) {
+            coEvery { submitTransaction(any(), any(), any()) } returns result
+        }
 
     private val repository =
         ZashiProposalRepositoryImpl(
             accountDataSource = mockk(relaxed = true),
-            proposalDataSource = mockk(relaxed = true),
+            proposalDataSource = proposalDataSource,
             zashiSpendingKeyDataSource =
                 mockk {
-                    coEvery { getZashiSpendingKey() } returns mockk<UnifiedSpendingKey>()
+                    coEvery { getZashiSpendingKey() } returns usk
                 },
             signerCapabilitiesProvider = mockk(relaxed = true),
-            pqMigrationSdk = sdk,
         )
 
     @Test
-    fun adoptsAPqMigrationAsTheCurrentTransaction() =
-        runBlocking<Unit> {
-            val migration = sdk.proposeMigration(sdk.defaultSelection())
+    fun adoptsAPqMigrationAsTheCurrentTransaction() {
+        repository.setPqMigrationProposal(proposal)
 
-            repository.setPqMigrationProposal(migration)
-
-            assertEquals(PqMigrationTransactionProposal(migration), repository.transactionProposal.value)
-        }
+        assertEquals(PqMigrationTransactionProposal(proposal), repository.transactionProposal.value)
+    }
 
     @Test
-    fun submitsThroughThePqSdkAndReportsTheTransactionId() =
+    fun submitsThroughTheRegularPipelineAndReportsTheTransactionId() =
         runBlocking<Unit> {
-            repository.setPqMigrationProposal(sdk.proposeMigration(sdk.defaultSelection()))
+            repository.setPqMigrationProposal(proposal)
 
-            val result = repository.submit()
+            val submitted = repository.submit()
 
-            assertIs<SubmitResult.Success>(result)
-            assertEquals(1, result.txIds.size)
+            assertIs<SubmitResult.Success>(submitted)
+            assertEquals(listOf("abc"), submitted.txIds)
+            coVerify(exactly = 1) { proposalDataSource.submitTransaction(proposal, usk, any()) }
             assertIs<SubmitProposalState.Result>(repository.submitState.value)
         }
 
     @Test
     fun clearDropsTheProposalAndTheSubmitState() =
         runBlocking<Unit> {
-            repository.setPqMigrationProposal(sdk.proposeMigration(sdk.defaultSelection()))
+            repository.setPqMigrationProposal(proposal)
             repository.submit()
 
             repository.clear()

@@ -1,9 +1,6 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.PqMigrationProposal
-import cash.z.ecc.android.sdk.PqMigrationSdk
 import cash.z.ecc.android.sdk.model.Proposal
-import cash.z.ecc.android.sdk.model.UnifiedSpendingKey
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZecSend
 import co.electriccoin.zcash.spackle.Twig
@@ -24,7 +21,6 @@ import co.electriccoin.zcash.ui.common.datasource.sizeBoundFor
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -75,7 +71,7 @@ interface ZashiProposalRepository {
     fun setMigrationSweepProposal(proposal: Proposal, amount: Zatoshi)
 
     /** Adopt a built PQ migration [proposal] as the current transaction, to go through the shared review and submit. */
-    fun setPqMigrationProposal(proposal: PqMigrationProposal)
+    fun setPqMigrationProposal(proposal: Proposal)
 
     suspend fun submit(): SubmitResult
 
@@ -90,7 +86,6 @@ class ZashiProposalRepositoryImpl(
     private val proposalDataSource: ProposalDataSource,
     private val zashiSpendingKeyDataSource: ZashiSpendingKeyDataSource,
     private val signerCapabilitiesProvider: SignerCapabilitiesProvider,
-    private val pqMigrationSdk: PqMigrationSdk,
 ) : ZashiProposalRepository {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -162,7 +157,7 @@ class ZashiProposalRepositoryImpl(
         transactionProposal.update { MigrationSweepTransactionProposal(amount, proposal) }
     }
 
-    override fun setPqMigrationProposal(proposal: PqMigrationProposal) {
+    override fun setPqMigrationProposal(proposal: Proposal) {
         transactionProposal.update { PqMigrationTransactionProposal(proposal) }
     }
 
@@ -192,10 +187,6 @@ class ZashiProposalRepositoryImpl(
                                             )
                                     )
                                 }
-
-                                is PqMigrationTransactionProposal -> {
-                                    submitPqMigration(transactionProposal, usk)
-                                }
                             }
                         submitState.update { SubmitProposalState.Result(result) }
                         if (result is SubmitResult.Success) signerCapabilitiesProvider.endFlow()
@@ -206,20 +197,6 @@ class ZashiProposalRepositoryImpl(
                     }
                 }
             }.await()
-
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun submitPqMigration(
-        proposal: PqMigrationTransactionProposal,
-        usk: UnifiedSpendingKey
-    ): SubmitResult =
-        try {
-            val txId = pqMigrationSdk.submitMigration(proposal.migration, usk)
-            SubmitResult.Success(listOf(txId.value.byteArray.joinToString("") { "%02x".format(it) }))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            SubmitResult.Error(e)
-        }
 
     override suspend fun getTransactionProposal(): TransactionProposal = transactionProposal.filterNotNull().first()
 

@@ -93,13 +93,14 @@ class IntegrationsVM(
         onBack = ::onBack,
         items =
             listOfNotNull(
+                // Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is hidden.
                 ListItemState(
-                    isEnabled = isRestoring.not() && selectedAccount is ZodlAccount,
+                    isEnabled = isRestoring.not(),
                     title = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe),
                     subtitle = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafeSubtitle),
                     bigIcon = imageRes(R.drawable.ic_integrations_quantum_safe),
                     onClick = ::onQuantumSafeClicked,
-                ).takeIf { pqMigrationEntry.isEnabled },
+                ).takeIf { pqMigrationEntry.isEnabled && selectedAccount is ZodlAccount },
                 ListItemState(
                     // Set the wallet currency by app build is more future-proof, although we hide it from
                     // the UI in the Testnet build

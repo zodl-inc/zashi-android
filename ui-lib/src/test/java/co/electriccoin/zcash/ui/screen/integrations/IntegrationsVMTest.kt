@@ -139,13 +139,24 @@ class IntegrationsVMTest {
             verify(exactly = 1) { entry.navigateToPqMigration() }
         }
 
+    // Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is not shown at all.
     @Test
-    fun quantumSafeIsDisabledForAccountsWithoutASpendingKey() =
+    fun quantumSafeRowIsHiddenForKeystoneAndLedgerAccounts() =
         runTest {
-            val vm = vm(keystone(), Status.UNAVAILABLE, pqEntry(isEnabled = true))
-            collect(vm)
+            listOf(keystone(), ledger()).forEach { account ->
+                val vm = vm(account, Status.UNAVAILABLE, pqEntry(isEnabled = true))
+                collect(vm)
 
-            assertEquals(false, assertNotNull(vm.state.value).items[0].isEnabled)
+                val items = assertNotNull(vm.state.value).items
+                assertEquals(2, items.size)
+                assertEquals(
+                    false,
+                    items.any {
+                        (it.title as? StringResource.ByResource)?.resource ==
+                            co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe
+                    }
+                )
+            }
         }
 
     @Test

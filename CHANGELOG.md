@@ -13,8 +13,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added:
 
-- [PRO-536] Quantum Safe migration (debug builds only for now, behind a fake SDK until core supports PQ transparent
-  funds): a flow to move transparent and shielded funds to a Quantum Safe address, reachable from the Home "More" sheet,
+- [PRO-536] Quantum Safe migration (debug builds only for now, on a mocked `Synchronizer` until core supports PQ transparent
+  funds, and only for the Zodl account, not Keystone, Ledger or view-only ones): a flow to move transparent and shielded funds to a Quantum Safe address, reachable from the Home "More" sheet,
   the Pool Balances sheet and a Home prompt. Includes the Select Funds, Edit Amount, Review and success screens, a
   Quantum Safe card with an explainer on Receive, and the `PQ_TRANSPARENT` address type.
 

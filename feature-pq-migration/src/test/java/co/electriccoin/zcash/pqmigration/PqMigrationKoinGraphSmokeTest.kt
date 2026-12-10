@@ -1,13 +1,14 @@
 package co.electriccoin.zcash.pqmigration
 
-import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.pqmigration.di.featurePqMigrationModule
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
+import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
+import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoVM
@@ -38,15 +39,16 @@ class PqMigrationKoinGraphSmokeTest {
                     single { mockk<AccountDataSource>(relaxed = true) }
                     single { mockk<ExchangeRateRepository>(relaxed = true) }
                     single { mockk<GetSpendableBalancePoolsUseCase>(relaxed = true) }
+                    single { mockk<GetPqTransparentBalanceUseCase>(relaxed = true) }
+                    single { mockk<SynchronizerProvider>(relaxed = true) }
                 }
             )
         }.koin
 
     @Test
-    fun contractsAndSdkResolve() {
+    fun contractsResolve() {
         assertNotNull(koin.get<PqMigrationNavContributor>())
         assertNotNull(koin.get<PqMigrationEntry>())
-        assertNotNull(koin.get<PqMigrationSdk>())
     }
 
     @Test

@@ -2,18 +2,20 @@ package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cash.z.ecc.android.sdk.PqMigrationBalances
-import cash.z.ecc.android.sdk.PqMigrationSdk
-import cash.z.ecc.android.sdk.PqSourcePool
 import cash.z.ecc.android.sdk.ext.convertZatoshiToZec
 import cash.z.ecc.android.sdk.ext.convertZecToZatoshi
 import cash.z.ecc.android.sdk.model.FiatCurrency
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqSelection
+import co.electriccoin.zcash.ui.common.repository.get
+import co.electriccoin.zcash.ui.common.repository.shielded
+import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
@@ -28,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -42,7 +45,7 @@ import java.math.RoundingMode
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
     private val selectionRepository: PqMigrationSelectionRepository,
-    private val pqMigrationSdk: PqMigrationSdk,
+    private val spendablePools: GetSpendableBalancePoolsUseCase,
     exchangeRateRepository: ExchangeRateRepository,
 ) : ViewModel() {
     private val draft = MutableStateFlow(Draft())
@@ -51,7 +54,7 @@ class PqEditAmountVM(
         combine(
             draft,
             selectionRepository.selection,
-            pqMigrationSdk.observeBalances(),
+            spendablePools.observe().filterNotNull(),
             exchangeRateRepository.state,
             ::createState
         ).stateIn(this)
@@ -59,7 +62,7 @@ class PqEditAmountVM(
     private fun createState(
         draft: Draft,
         selection: PqSelection,
-        balances: PqMigrationBalances,
+        balances: BalancePools,
         exchangeRate: ExchangeRateState
     ): PqEditAmountState {
         val rate = rateOf(exchangeRate)
@@ -91,7 +94,7 @@ class PqEditAmountVM(
                     onClick = ::onUseFullBalanceClick
                 ).takeIf { !isFull },
             note =
-                stringRes(R.string.pqMigration_editAmount_ironwoodNote).takeIf { edited == PqSourcePool.IRONWOOD },
+                stringRes(R.string.pqMigration_editAmount_ironwoodNote).takeIf { edited == TransactionPool.IRONWOOD },
             isDoneEnabled = amounts.values.all { it != null } && moving.value > 0,
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
@@ -100,10 +103,10 @@ class PqEditAmountVM(
 
     @Suppress("LongParameterList")
     private fun createPool(
-        pool: PqSourcePool,
+        pool: TransactionPool,
         draft: Draft,
         selection: PqSelection,
-        balances: PqMigrationBalances,
+        balances: BalancePools,
         rate: Rate?,
         amount: Zatoshi?,
     ): PqEditAmountState.PoolCardState {
@@ -144,12 +147,12 @@ class PqEditAmountVM(
         )
     }
 
-    private fun onPoolClick(pool: PqSourcePool) = draft.update { it.copy(editedPool = pool) }
+    private fun onPoolClick(pool: TransactionPool) = draft.update { it.copy(editedPool = pool) }
 
     private fun onIncludedClick(
-        pool: PqSourcePool,
+        pool: TransactionPool,
         isIncluded: Boolean,
-        balances: PqMigrationBalances
+        balances: BalancePools
     ) = draft.update { current ->
         val zec = current.zec[pool]
         val selectedAmount = selectionRepository.selection.value.customAmounts[pool]
@@ -169,7 +172,7 @@ class PqEditAmountVM(
     }
 
     private fun onZecChange(
-        pool: PqSourcePool,
+        pool: TransactionPool,
         text: NumberTextFieldInnerState,
         rate: Rate?
     ) = draft.update {
@@ -187,7 +190,7 @@ class PqEditAmountVM(
     }
 
     private fun onFiatChange(
-        pool: PqSourcePool,
+        pool: TransactionPool,
         fiat: NumberTextFieldInnerState,
         rate: Rate
     ) = draft.update {
@@ -201,7 +204,7 @@ class PqEditAmountVM(
     // Writes the whole balance of every pool into the draft; a saved custom amount must not survive this.
     private fun onUseFullBalanceClick() {
         viewModelScope.launch {
-            val balances = pqMigrationSdk.observeBalances().first()
+            val balances = spendablePools.observe().filterNotNull().first()
             draft.update {
                 Draft(
                     editedPool = it.editedPool,
@@ -219,7 +222,7 @@ class PqEditAmountVM(
 
     /** Writes the draft to the selection; false (nothing written) when an amount is invalid for current balances. */
     private suspend fun commit(): Boolean {
-        val balances = pqMigrationSdk.observeBalances().first()
+        val balances = spendablePools.observe().filterNotNull().first()
         val current = draft.value
         val selection = selectionRepository.selection.value
         val amounts =
@@ -250,10 +253,10 @@ class PqEditAmountVM(
 
 /** What the user changed; anything not here is read from the selection and the balances. */
 private data class Draft(
-    val editedPool: PqSourcePool? = null,
-    val zec: Map<PqSourcePool, NumberTextFieldInnerState> = emptyMap(),
-    val fiat: Map<PqSourcePool, NumberTextFieldInnerState> = emptyMap(),
-    val included: Map<PqSourcePool, Boolean> = emptyMap(),
+    val editedPool: TransactionPool? = null,
+    val zec: Map<TransactionPool, NumberTextFieldInnerState> = emptyMap(),
+    val fiat: Map<TransactionPool, NumberTextFieldInnerState> = emptyMap(),
+    val included: Map<TransactionPool, Boolean> = emptyMap(),
 )
 
 private class Rate(
@@ -270,16 +273,16 @@ private fun rateOf(state: ExchangeRateState): Rate? {
 }
 
 private fun isIncluded(
-    pool: PqSourcePool,
+    pool: TransactionPool,
     draft: Draft,
     selection: PqSelection
 ) = draft.included[pool] ?: (selection.customAmounts[pool]?.value != 0L)
 
 private fun zecOf(
-    pool: PqSourcePool,
+    pool: TransactionPool,
     draft: Draft,
     selection: PqSelection,
-    balances: PqMigrationBalances
+    balances: BalancePools
 ) = draft.zec[pool]
     ?: NumberTextFieldInnerState.fromAmount(
         selection.shieldedAmount(pool, balances).convertZatoshiToZec()
@@ -287,10 +290,10 @@ private fun zecOf(
 
 /** What moves from [pool]: zero when it is excluded, null when the typed amount is invalid or above its balance. */
 private fun amountOf(
-    pool: PqSourcePool,
+    pool: TransactionPool,
     draft: Draft,
     selection: PqSelection,
-    balances: PqMigrationBalances
+    balances: BalancePools
 ): Zatoshi? {
     if (!isIncluded(pool, draft, selection)) return Zatoshi(0L)
     val text = zecOf(pool, draft, selection, balances)
@@ -320,10 +323,11 @@ private fun fiatInner(
 private const val FIAT_SCALE = 2
 private const val ZEC_SCALE = 8
 
-private fun PqSourcePool.label(): StringResource =
+private fun TransactionPool.label(): StringResource =
     when (this) {
-        PqSourcePool.ORCHARD -> stringRes(R.string.balance_breakdown_pool_orchard)
-        PqSourcePool.SAPLING -> stringRes(R.string.balance_breakdown_pool_sapling)
-        PqSourcePool.IRONWOOD -> stringRes(R.string.balance_breakdown_pool_ironwood)
-        PqSourcePool.TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_transparent)
+        TransactionPool.ORCHARD -> stringRes(R.string.balance_breakdown_pool_orchard)
+        TransactionPool.SAPLING -> stringRes(R.string.balance_breakdown_pool_sapling)
+        TransactionPool.IRONWOOD -> stringRes(R.string.balance_breakdown_pool_ironwood)
+        TransactionPool.TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_transparent)
+        TransactionPool.PQ_TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_quantumSafeAddress)
     }

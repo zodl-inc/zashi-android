@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.common.model
 
 import androidx.annotation.DrawableRes
 import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
@@ -165,12 +166,16 @@ data class LoadedAccountBalances(
  * Zodl account and a view-only account.
  */
 sealed interface SaplingBalanceAccount : WalletAccount {
+    /** What the account holds at its own PQ transparent address, pending included; it counts in the total. */
+    val pqTransparentTotal: Zatoshi
+        get() = Zatoshi(0L)
+
     override val totalBalance: Zatoshi?
         get() {
             val unifiedTotal = unifiedBalance?.total ?: return null
             val saplingTotal = saplingBalance?.total ?: return null
             val transparent = transparentBalance ?: return null
-            return unifiedTotal + saplingTotal + transparent
+            return unifiedTotal + saplingTotal + transparent + pqTransparentTotal
         }
 
     override val totalShieldedBalance: Zatoshi?
@@ -210,7 +215,11 @@ data class ZodlAccount(
     override val ironwoodBalance: WalletBalance?,
     override val transparentBalance: Zatoshi?,
     override val isSelected: Boolean,
+    val pqTransparentBalance: PqTransparentBalance = PqTransparentBalance.ZERO,
 ) : SaplingBalanceAccount {
+    override val pqTransparentTotal: Zatoshi
+        get() = pqTransparentBalance.total
+
     override val name: StringResource
         get() = stringRes(co.electriccoin.zcash.ui.R.string.accounts_zashi)
 

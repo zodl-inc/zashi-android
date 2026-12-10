@@ -2,30 +2,33 @@ package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqSelection
+import co.electriccoin.zcash.ui.common.repository.get
+import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 class PqSelectFundsVM(
     private val navigationRouter: NavigationRouter,
     private val selectionRepository: PqMigrationSelectionRepository,
-    pqMigrationSdk: PqMigrationSdk,
+    spendablePools: GetSpendableBalancePoolsUseCase,
     private val createPqMigrationProposal: CreatePqMigrationProposalUseCase,
 ) : ViewModel() {
     private var reviewJob: Job? = null
 
     val state: StateFlow<PqSelectFundsState?> =
-        combine(selectionRepository.selection, pqMigrationSdk.observeBalances()) { selection, balances ->
+        combine(selectionRepository.selection, spendablePools.observe().filterNotNull()) { selection, balances ->
             val total = selection.total(balances)
             PqSelectFundsState.create(
                 transparentAmount = stringRes(balances.transparent),

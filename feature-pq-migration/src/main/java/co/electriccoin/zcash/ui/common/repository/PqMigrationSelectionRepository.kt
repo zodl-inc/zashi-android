@@ -1,9 +1,9 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.PqMigrationBalances
-import cash.z.ecc.android.sdk.PqMigrationSelection
-import cash.z.ecc.android.sdk.PqSourcePool
+import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
+import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -18,44 +18,60 @@ import kotlinx.coroutines.flow.update
 data class PqSelection(
     val includeTransparent: Boolean = true,
     val includeShielded: Boolean = false,
-    val customAmounts: Map<PqSourcePool, Zatoshi> = emptyMap(),
+    val customAmounts: Map<TransactionPool, Zatoshi> = emptyMap(),
 ) {
     /** Amount that moves from [pool] given the current [balances]; never above the spendable balance. */
     fun shieldedAmount(
-        pool: PqSourcePool,
-        balances: PqMigrationBalances
+        pool: TransactionPool,
+        balances: BalancePools
     ): Zatoshi {
         val balance = balances[pool]
         val custom = customAmounts[pool] ?: return balance
         return Zatoshi(custom.value.coerceIn(0L, balance.value))
     }
 
-    fun shieldedTotal(balances: PqMigrationBalances) =
+    fun shieldedTotal(balances: BalancePools) =
         Zatoshi(shieldedPools.sumOf { if (includeShielded) shieldedAmount(it, balances).value else 0L })
 
-    fun total(balances: PqMigrationBalances) =
+    fun total(balances: BalancePools) =
         Zatoshi(
             shieldedTotal(balances).value + if (includeTransparent) balances.transparent.value else 0L
         )
 
-    /** The request handed to the SDK; pools with nothing to move are left out. */
-    fun toSdkSelection(balances: PqMigrationBalances) =
-        PqMigrationSelection(
-            includeTransparent = includeTransparent,
-            shieldedAmounts =
-                if (includeShielded) {
-                    shieldedPools
-                        .associateWith { shieldedAmount(it, balances) }
-                        .filterValues { it.value > 0 }
-                } else {
-                    emptyMap()
+    /**
+     * The request handed to the SDK: pool -> how much of it moves. Transparent always moves in full, a shielded pool
+     * moves in full ([PqDraw.All]) unless the user typed a smaller amount; pools with nothing to move are left out.
+     */
+    fun toSources(balances: BalancePools): Map<TransactionPool, PqDraw> =
+        buildMap {
+            if (includeTransparent && balances.transparent.value > 0) put(TransactionPool.TRANSPARENT, PqDraw.All)
+            if (includeShielded) {
+                shieldedPools.forEach { pool ->
+                    val amount = shieldedAmount(pool, balances)
+                    if (amount.value > 0) {
+                        put(pool, if (amount == balances[pool]) PqDraw.All else PqDraw.Amount(amount))
+                    }
                 }
-        )
+            }
+        }
 
     companion object {
-        val shieldedPools = PqSourcePool.entries.filter { it.isShielded }
+        val shieldedPools = listOf(TransactionPool.ORCHARD, TransactionPool.SAPLING, TransactionPool.IRONWOOD)
     }
 }
+
+/** The spendable balance of a source [pool]; zero for a pool that cannot be a source. */
+operator fun BalancePools.get(pool: TransactionPool): Zatoshi =
+    when (pool) {
+        TransactionPool.TRANSPARENT -> transparent
+        TransactionPool.SAPLING -> sapling
+        TransactionPool.ORCHARD -> orchard
+        TransactionPool.IRONWOOD -> ironwood
+        TransactionPool.PQ_TRANSPARENT -> Zatoshi(0L)
+    }
+
+/** The sum of the shielded pools. */
+val BalancePools.shielded: Zatoshi get() = Zatoshi(orchard.value + sapling.value + ironwood.value)
 
 interface PqMigrationSelectionRepository {
     val selection: StateFlow<PqSelection>
@@ -66,7 +82,7 @@ interface PqMigrationSelectionRepository {
 
     /** Sets (or, with null, clears back to max) the amount moved from one shielded pool. */
     fun setShieldedAmount(
-        pool: PqSourcePool,
+        pool: TransactionPool,
         amount: Zatoshi?
     )
 
@@ -81,7 +97,7 @@ class PqMigrationSelectionRepositoryImpl : PqMigrationSelectionRepository {
     override fun onShieldedToggled() = selection.update { it.copy(includeShielded = !it.includeShielded) }
 
     override fun setShieldedAmount(
-        pool: PqSourcePool,
+        pool: TransactionPool,
         amount: Zatoshi?
     ) = selection.update {
         it.copy(customAmounts = if (amount == null) it.customAmounts - pool else it.customAmounts + (pool to amount))

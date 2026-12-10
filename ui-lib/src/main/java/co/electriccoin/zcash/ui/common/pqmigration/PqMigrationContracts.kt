@@ -2,12 +2,21 @@ package co.electriccoin.zcash.ui.common.pqmigration
 
 import androidx.navigation.NavGraphBuilder
 import cash.z.ecc.android.sdk.model.Zatoshi
+import co.electriccoin.zcash.ui.BuildConfig
 import kotlinx.coroutines.flow.Flow
 
 /*
  * ui-lib side of the seam to the feature-pq-migration module (feature modules depend on ui-lib, never the other
  * way around). ui-lib code talks to these interfaces; the module provides the implementations through Koin.
  */
+
+/**
+ * Whether the PQ migration is reachable and the synchronizer is wrapped in the PQ mock. Debug builds only: until core
+ * supports PQ transparent funds the flow runs on a mock, so users must not reach it.
+ *
+ * RUST-PQ(mock): replace with a real flag (the NU8 height, a remote switch) once the Rust-backed implementation lands.
+ */
+val PQ_MIGRATION_ENABLED: Boolean = BuildConfig.DEBUG
 
 /** Installs the PQ migration destinations into the wallet nav graph. */
 interface PqMigrationNavContributor {

@@ -1,13 +1,14 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
-import cash.z.ecc.android.sdk.FakePqMigrationSdk
-import cash.z.ecc.android.sdk.PqMigrationBalances
-import cash.z.ecc.android.sdk.PqSourcePool
 import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.spendablePoolsOf
+import co.electriccoin.zcash.ui.common.testPools
+import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import io.mockk.every
@@ -63,7 +64,7 @@ class PqEditAmountVMTest {
 
     // Default fake balances: Orchard 3.1 ZEC, Sapling 2.813 ZEC, Ironwood 0.
     private fun TestScope.vm(
-        sdk: FakePqMigrationSdk = FakePqMigrationSdk(),
+        sdk: GetSpendableBalancePoolsUseCase = spendablePoolsOf(),
         price: Double? = 250.0
     ): PqEditAmountVM {
         val vm = PqEditAmountVM(router, repository, sdk, rate(price))
@@ -81,7 +82,7 @@ class PqEditAmountVMTest {
         orchard: Long = 0,
         sapling: Long = 0,
         ironwood: Long = 0
-    ) = FakePqMigrationSdk(PqMigrationBalances(Zatoshi(0), Zatoshi(orchard), Zatoshi(sapling), Zatoshi(ironwood)))
+    ) = spendablePoolsOf(testPools(transparent = 0L, orchard = orchard, sapling = sapling, ironwood = ironwood))
 
     @Test
     fun chipsAppearOnlyForPoolsWithFundsAndZeroPoolsAreNotShown() =
@@ -174,7 +175,7 @@ class PqEditAmountVMTest {
             assertTrue(vm.current().useFullBalanceButton != null)
 
             vm.current().doneButton.onClick()
-            assertEquals(Zatoshi(0L), repository.selection.value.customAmounts[PqSourcePool.ORCHARD])
+            assertEquals(Zatoshi(0L), repository.selection.value.customAmounts[TransactionPool.ORCHARD])
         }
 
     @Test
@@ -232,7 +233,7 @@ class PqEditAmountVMTest {
             vm.current().doneButton.onClick()
 
             assertEquals(
-                mapOf(PqSourcePool.ORCHARD to Zatoshi(100_000_000L)),
+                mapOf(TransactionPool.ORCHARD to Zatoshi(100_000_000L)),
                 repository.selection.value.customAmounts
             )
             verify(exactly = 1) { router.back() }
@@ -256,7 +257,7 @@ class PqEditAmountVMTest {
             val first = vm()
             first.pool().zecField.onValueChange(zec("1"))
             first.current().doneButton.onClick()
-            assertEquals(Zatoshi(100_000_000L), repository.selection.value.customAmounts[PqSourcePool.ORCHARD])
+            assertEquals(Zatoshi(100_000_000L), repository.selection.value.customAmounts[TransactionPool.ORCHARD])
 
             val reopened = vm()
             val button = assertNotNull(reopened.current().useFullBalanceButton)

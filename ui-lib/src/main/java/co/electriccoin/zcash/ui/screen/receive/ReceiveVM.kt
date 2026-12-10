@@ -83,7 +83,7 @@ class ReceiveVM(
                             isExpanded = expandedIndex == 1,
                             onClick = { onAddressClick(1) }
                         ),
-                        pqAddress?.let {
+                        pqAddress?.takeIf { account is ZodlAccount }?.let {
                             createAddressState(
                                 account = account,
                                 icon = icon,

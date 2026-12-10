@@ -1,9 +1,7 @@
 package co.electriccoin.zcash.pqmigration.di
 
-import cash.z.ecc.android.sdk.PqMigrationSdk
 import co.electriccoin.zcash.pqmigration.PqMigrationEntryImpl
 import co.electriccoin.zcash.pqmigration.PqMigrationNavContributorImpl
-import co.electriccoin.zcash.pqmigration.WalletPqMigrationSdk
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
@@ -25,9 +23,6 @@ val featurePqMigrationModule =
         // Contract implementations (the ui-lib seam)
         singleOf(::PqMigrationNavContributorImpl) bind PqMigrationNavContributor::class
         singleOf(::PqMigrationEntryImpl) bind PqMigrationEntry::class
-
-        // Real wallet balances, simulated address and submit until core supports PQ transparent funds.
-        single<PqMigrationSdk> { WalletPqMigrationSdk(spendablePools = get()) }
 
         singleOf(::PqMigrationSelectionRepositoryImpl) bind PqMigrationSelectionRepository::class
 

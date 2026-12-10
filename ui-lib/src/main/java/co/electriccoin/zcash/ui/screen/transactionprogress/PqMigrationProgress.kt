@@ -42,12 +42,12 @@ internal fun createPqMigrationSuccessState(
     receipt =
         TransactionReceiptState(
             label = stringRes(DesignR.string.pqMigration_success_title),
-            amount = proposal.migration.amountReceived,
+            amount = proposal.amountReceived,
             rows =
                 listOf(
                     stringRes(DesignR.string.pqMigration_success_to) to
                         stringRes(DesignR.string.pqMigration_selectFunds_quantumSafeAddress),
-                    stringRes(DesignR.string.pqMigration_review_fee) to stringRes(proposal.migration.fee),
+                    stringRes(DesignR.string.pqMigration_review_fee) to stringRes(proposal.fee),
                     stringRes(DesignR.string.pqMigration_success_time) to
                         stringResByDateTime(time, useFullFormat = true)
                 )

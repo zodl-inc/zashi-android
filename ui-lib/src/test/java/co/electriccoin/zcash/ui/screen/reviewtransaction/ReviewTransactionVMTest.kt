@@ -1,12 +1,10 @@
 package co.electriccoin.zcash.ui.screen.reviewtransaction
 
 import androidx.compose.ui.graphics.Color
-import cash.z.ecc.android.sdk.PqMigrationProposal
-import cash.z.ecc.android.sdk.PqMigrationSelection
-import cash.z.ecc.android.sdk.PqSourcePool
 import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
@@ -99,17 +97,13 @@ class ReviewTransactionVMTest {
         runTest {
             val proposal =
                 PqMigrationTransactionProposal(
-                    PqMigrationProposal(
-                        selection = PqMigrationSelection(includeTransparent = true, shieldedAmounts = emptyMap()),
-                        fromPools =
-                            mapOf(
-                                PqSourcePool.ORCHARD to Zatoshi(300_000L),
-                                PqSourcePool.TRANSPARENT to Zatoshi(10_000_000L)
-                            ),
-                        destinationAddress = "t1abc",
-                        fee = Zatoshi(20_000L),
-                        amountReceived = Zatoshi(10_280_000L)
-                    )
+                    mockk<Proposal> {
+                        every { amountDrawnFrom(any()) } returns Zatoshi(0L)
+                        every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(300_000L)
+                        every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(10_000_000L)
+                        every { totalFeeRequired() } returns Zatoshi(20_000L)
+                        every { totalPaymentAmount() } returns Zatoshi(10_280_000L)
+                    }
                 )
             val entry = mockk<PqMigrationEntry>(relaxed = true)
             val vm = pqVm(proposal, entry)

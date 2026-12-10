@@ -1,8 +1,8 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
-import cash.z.ecc.android.sdk.FakePqMigrationSdk
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
@@ -39,7 +39,7 @@ class PqSelectFundsVMTest {
 
     private val createProposal = mockk<CreatePqMigrationProposalUseCase>(relaxed = true)
 
-    private fun vm() = PqSelectFundsVM(router, repository, FakePqMigrationSdk(), createProposal)
+    private fun vm() = PqSelectFundsVM(router, repository, spendablePoolsOf(), createProposal)
 
     @Test
     fun startsWithTransparentCheckedShieldedUncheckedAndNoEditButton() =

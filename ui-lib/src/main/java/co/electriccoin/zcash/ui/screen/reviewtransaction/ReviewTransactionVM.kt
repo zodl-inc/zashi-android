@@ -2,8 +2,7 @@ package co.electriccoin.zcash.ui.screen.reviewtransaction
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cash.z.ecc.android.sdk.PqMigrationProposal
-import cash.z.ecc.android.sdk.PqSourcePool
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
@@ -99,7 +98,7 @@ class ReviewTransactionVM(
             Quintuple(wallet, zecSend, isReceiverExpanded, exchangeRate, accounts)
         }.flatMapLatest { (selected, proposal, isReceiverExpanded, exchangeRate, accounts) ->
             if (proposal is PqMigrationTransactionProposal) {
-                return@flatMapLatest isPqAcknowledged.map { createPqMigrationState(proposal.migration, it) }
+                return@flatMapLatest isPqAcknowledged.map { createPqMigrationState(proposal, it) }
             }
             proposal as SendTransactionProposal
             val (selectedWallet, selectedWalletIcon) = selected
@@ -307,7 +306,7 @@ class ReviewTransactionVM(
     )
 
     private fun createPqMigrationState(
-        migration: PqMigrationProposal,
+        migration: PqMigrationTransactionProposal,
         isAcknowledged: Boolean
     ) = ReviewTransactionState(
         title = stringRes(DesignR.string.pqMigration_review_title),
@@ -320,10 +319,10 @@ class ReviewTransactionVM(
             ),
         items =
             listOfNotNull(
-                migration.fromPools
-                    .filterKeys { it.isShielded }
-                    .values
-                    .sumOf { it.value }
+                // RUST-PQ(proposal): per-pool draws come from the proposal's inputs; real note-level inputs may
+                // draw slightly more than the user typed (the rest returns as change), so these are what leaves.
+                listOf(TransactionPool.SAPLING, TransactionPool.ORCHARD, TransactionPool.IRONWOOD)
+                    .sumOf { migration.proposal.amountDrawnFrom(it).value }
                     .takeIf { it > 0 }
                     ?.let {
                         SummaryRowState(
@@ -332,7 +331,7 @@ class ReviewTransactionVM(
                             icon = R.drawable.ic_shield_tick
                         )
                     },
-                migration.fromPools[PqSourcePool.TRANSPARENT]?.let {
+                migration.proposal.amountDrawnFrom(TransactionPool.TRANSPARENT).takeIf { it.value > 0 }?.let {
                     SummaryRowState(
                         label = stringRes(DesignR.string.pqMigration_review_fromTransparent),
                         value = stringRes(it),

@@ -170,7 +170,7 @@ class TransactionProgressVM(
                     is PqMigrationTransactionProposal -> {
                         stringRes(
                             DesignR.string.pqMigration_progress_subtitleWithAmount,
-                            stringRes(proposal.migration.amountReceived)
+                            stringRes(proposal.amountReceived)
                         ).withStyle()
                     }
 
