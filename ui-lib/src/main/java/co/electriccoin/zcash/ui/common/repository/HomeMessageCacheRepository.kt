@@ -118,7 +118,7 @@ sealed interface HomeMessageData {
     }
 
     /**
-     * "New: Quantum Safe Address" prompt for the one-time PQ transparent migration. Optional and not dismissible (the
+     * "New: Post Quantum Address" prompt for the one-time PQ transparent migration. Optional and not dismissible (the
      * announcement sheet's Not Now leaves it), so like [CoinholderPolling] it has no persisted flag: its producer
      * (`PqMigrationEntry.observeIsHomePromptVisible`) is data-driven. It ranks right after the status messages (sync,
      * errors, ...) in `createHomeMessage`, above every other message, and bypasses the priority hysteresis like

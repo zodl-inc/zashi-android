@@ -36,7 +36,7 @@ class TransactionProgressPqMigrationTest {
                 amount = Zatoshi(452_280_000L),
                 rows =
                     listOf(
-                        stringRes("To") to stringRes("Quantum Safe Address"),
+                        stringRes("To") to stringRes("PQ Transparent Address"),
                         stringRes("Network fee") to stringRes("0.0002 ZEC")
                     )
             )

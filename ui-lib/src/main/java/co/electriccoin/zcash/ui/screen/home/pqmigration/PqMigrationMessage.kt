@@ -22,7 +22,7 @@ import co.electriccoin.zcash.ui.screen.home.HomeMessageWrapper
 import co.electriccoin.zcash.ui.design.R as DesignR
 
 /**
- * "New: Quantum Safe Address" prompt in the wallet-status widget. Optional and not dismissible; the View button
+ * "New: Post Quantum Address" prompt in the wallet-status widget. Optional and not dismissible; the View button
  * opens the announcement sheet. Same shape as the Coinholder Polling prompt.
  */
 @Suppress("ModifierNaming")

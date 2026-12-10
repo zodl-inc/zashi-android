@@ -9,7 +9,7 @@ import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.common.PqInfoPointState
 import co.electriccoin.zcash.pqmigration.R as PqR
 
-/** "Moving Funds to Quantum Safe Address": what the Select Funds help button opens. */
+/** "Moving Funds to a Post Quantum Transparent Address": what the Select Funds help button opens. */
 data class PqHelpState(
     val title: StringResource,
     val body: StringResource,

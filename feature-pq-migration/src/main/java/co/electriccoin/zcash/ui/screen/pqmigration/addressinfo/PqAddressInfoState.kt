@@ -22,7 +22,7 @@ data class PqAddressInfoState(
 
         fun create(onBack: () -> Unit) =
             PqAddressInfoState(
-                title = stringRes(R.string.pqMigration_receive_title),
+                title = stringRes(R.string.pqMigration_addressInfo_title),
                 body = stringRes(R.string.pqMigration_addressInfo_body),
                 points =
                     listOf(

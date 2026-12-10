@@ -34,16 +34,16 @@ interface PqMigrationEntry {
     /** Live balance already held at the PQ transparent address. */
     fun observePqBalance(): Flow<Zatoshi?>
 
-    /** Whether the Home "New: Quantum Safe Address" prompt is shown: enabled, a spendable wallet with funds to move. */
+    /** Whether the Home "New: Post Quantum Address" prompt is shown: enabled, a spendable wallet with funds to move. */
     fun observeIsHomePromptVisible(): Flow<Boolean>
 
-    /** Opens the "Moving Funds to Quantum Safe Address" help sheet (the "?" of Select Funds and Review). */
+    /** Opens the "Moving Funds to a Post Quantum Transparent Address" help sheet (the "?" of Select Funds, Review). */
     fun navigateToHelp()
 
     /** Opens the Quantum Safe address explainer (the info button of the Receive card). */
     fun navigateToAddressInfo()
 
-    /** Opens the "Say Hello to Quantum Safe" announcement sheet (the Home prompt's View button). */
+    /** Opens the "Say Hello to Post Quantum" announcement sheet (the Home prompt's View button). */
     fun navigateToAnnouncement()
 
     /** Opens the first screen of the flow, depending on whether the intro was already seen. */

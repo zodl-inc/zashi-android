@@ -9,7 +9,7 @@ import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.common.PqInfoPointState
 import co.electriccoin.zcash.pqmigration.R as PqR
 
-/** "Say Hello to Quantum Safe": the sheet the Home prompt's View button opens. */
+/** "Say Hello to Post Quantum": the sheet the Home prompt's View button opens. */
 data class PqAnnouncementState(
     val title: StringResource,
     val body: StringResource,
