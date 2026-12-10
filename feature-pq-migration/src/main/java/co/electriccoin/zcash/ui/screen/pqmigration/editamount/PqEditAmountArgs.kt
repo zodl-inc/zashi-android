@@ -91,7 +91,7 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                         .padding(CONTENT_PADDING)
             ) {
                 Header(innerState)
-                Spacer(24.dp)
+                Spacer(16.dp)
                 Text(
                     modifier = Modifier.fillMaxWidth(),
                     text = innerState.subtitle.getValue(),
@@ -137,7 +137,7 @@ fun PqEditAmountView(state: PqEditAmountState?) {
 /** The X on the left and the title centered, like the toolbar of the iOS sheet. */
 @Composable
 private fun Header(state: PqEditAmountState) {
-    Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(
             modifier = Modifier.align(Alignment.CenterStart).size(44.dp),
             shape = CircleShape,

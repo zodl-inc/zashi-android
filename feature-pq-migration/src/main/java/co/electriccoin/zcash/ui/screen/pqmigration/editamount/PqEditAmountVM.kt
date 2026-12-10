@@ -16,6 +16,7 @@ import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.repository.get
+import co.electriccoin.zcash.ui.common.repository.heldWhileEmpty
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
@@ -66,7 +67,7 @@ class PqEditAmountVM(
         combine(
             draft,
             selectionRepository.selection,
-            spendablePools.observe().filterNotNull(),
+            spendablePools.observe().heldWhileEmpty(),
             exchangeRateRepository.state,
             swapRepository.assets,
             ::createState

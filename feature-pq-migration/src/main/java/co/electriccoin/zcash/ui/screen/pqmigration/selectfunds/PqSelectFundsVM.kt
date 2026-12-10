@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.repository.get
+import co.electriccoin.zcash.ui.common.repository.heldWhileEmpty
 import co.electriccoin.zcash.ui.common.repository.isMovable
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
@@ -39,7 +40,7 @@ class PqSelectFundsVM(
     }
 
     val state: StateFlow<PqSelectFundsState?> =
-        combine(selectionRepository.selection, spendablePools.observe().filterNotNull(), ::createState).stateIn(this)
+        combine(selectionRepository.selection, spendablePools.observe().heldWhileEmpty(), ::createState).stateIn(this)
 
     private fun createState(
         selection: PqSelection,
