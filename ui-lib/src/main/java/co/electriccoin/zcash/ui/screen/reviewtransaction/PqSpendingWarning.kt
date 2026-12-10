@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.screen.reviewtransaction
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
 import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
@@ -28,7 +29,18 @@ internal data class PqSpendUse(
  * RUST-PQ(spend-input) in the SDK is the one switch, [Proposal.usesPqTransparentInputs] and
  * [Proposal.amountDrawnFrom] with [TransactionPool.PQ_TRANSPARENT] report them once core marks the inputs.
  */
-internal fun Proposal.pqSpendUse(): PqSpendUse? =
+internal fun Proposal.pqSpendUse(simulation: PqSpendSimulation = PqSpendSimulation.OFF): PqSpendUse? =
+    when (simulation) {
+        // RUST-PQ(spend-input) test only: remove with the real detection. The debug menu fakes the PQ draw so testers
+        // see the warning although no proposal can spend PQ transparent funds yet.
+        PqSpendSimulation.PQ_ONLY -> PqSpendUse(usesShieldedFunds = false)
+
+        PqSpendSimulation.SHIELDED_PLUS_PQ -> PqSpendUse(usesShieldedFunds = true)
+
+        PqSpendSimulation.OFF -> realPqSpendUse()
+    }
+
+private fun Proposal.realPqSpendUse(): PqSpendUse? =
     if (usesPqTransparentInputs()) {
         PqSpendUse(
             usesShieldedFunds =

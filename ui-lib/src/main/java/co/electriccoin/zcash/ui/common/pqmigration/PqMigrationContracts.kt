@@ -64,6 +64,9 @@ interface PqMigrationEntry {
      */
     fun observeIsHomePromptVisible(): Flow<Boolean>
 
+    /** Forgets what the user picked on Select Funds and Edit Amount. Used by the debug test tools. */
+    fun clearSelection()
+
     /** Opens the "Moving Funds to a Post Quantum Transparent Address" help sheet (the "?" of Select Funds, Review). */
     fun navigateToHelp()
 

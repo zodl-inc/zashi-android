@@ -4,6 +4,7 @@ import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
@@ -101,5 +102,25 @@ class PqSpendingWarningTest {
         sheet.secondaryAction?.onClick()
         sheet.onBack()
         assertEquals(1 to 2, continued to cancelled)
+    }
+
+    @Test
+    fun the_pq_only_simulation_shows_the_warning_without_part_of() {
+        val use = proposal(pq = 0L, orchard = 1_000L).pqSpendUse(PqSpendSimulation.PQ_ONLY)
+
+        assertEquals(PqSpendUse(usesShieldedFunds = false), use)
+    }
+
+    @Test
+    fun the_shielded_plus_pq_simulation_shows_the_part_of_variant() {
+        val use = proposal(pq = 0L).pqSpendUse(PqSpendSimulation.SHIELDED_PLUS_PQ)
+
+        assertEquals(PqSpendUse(usesShieldedFunds = true), use)
+    }
+
+    @Test
+    fun with_the_simulation_off_the_real_detection_still_decides() {
+        assertNull(proposal(pq = 0L).pqSpendUse(PqSpendSimulation.OFF))
+        assertEquals(PqSpendUse(usesShieldedFunds = false), proposal(pq = 5_000L).pqSpendUse(PqSpendSimulation.OFF))
     }
 }

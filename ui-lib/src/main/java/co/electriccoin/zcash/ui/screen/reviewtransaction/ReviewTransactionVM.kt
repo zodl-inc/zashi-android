@@ -20,6 +20,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
+import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelProposalFlowUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetExchangeRateUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletAccountsUseCase
@@ -68,6 +69,7 @@ class ReviewTransactionVM(
     private val navigationRouter: NavigationRouter,
     private val submitProposal: SubmitProposalUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
+    private val pqTestTools: PqTestToolsRepository,
 ) : ViewModel() {
     private val isReceiverExpanded = MutableStateFlow(false)
 
@@ -154,14 +156,14 @@ class ReviewTransactionVM(
         viewModelScope.launch {
             val send =
                 observeProposal.filterSend().first {
-                    it.proposal.usesOrchardInputs() || it.proposal.pqSpendUse() != null
+                    it.proposal.usesOrchardInputs() || it.proposal.pqSpendUse(pqTestTools.spendSimulation.value) != null
                 }
             // PQ transparent funds win when both apply: spending them makes the amount and the PQ address public.
             // Inactive today: pqSpendUse() is null until core can spend PQ funds (RUST-PQ(spend-input) in the SDK).
             orchardWarningSheet.value =
                 pqSpendingWarningSheetState(
                     flow = send.pqSpendFlow(),
-                    use = send.proposal.pqSpendUse(),
+                    use = send.proposal.pqSpendUse(pqTestTools.spendSimulation.value),
                     onContinue = ::onPqWarningDismiss,
                     onCancel = ::onPqWarningDismiss,
                 ) ?: orchardWarningSheetState(

@@ -61,6 +61,7 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
  * view-only accounts do not get the migration (no PCZT or hardware-wallet path), so for them the address is never
  * requested, the move state is null and the Home prompt stays hidden.
  */
+@Suppress("TooManyFunctions")
 class PqMigrationEntryImpl(
     private val navigationRouter: NavigationRouter,
     private val synchronizerProvider: SynchronizerProvider,
@@ -111,6 +112,8 @@ class PqMigrationEntryImpl(
             isAvailable && account is ZodlAccount && dismissed != true && balance != null &&
                 balance.isConfirmed() && balance.hasMovableFunds()
         }.distinctUntilChanged()
+
+    override fun clearSelection() = selectionRepository.clear()
 
     override fun navigateToHelp() = navigationRouter.forward(PqHelpArgs)
 

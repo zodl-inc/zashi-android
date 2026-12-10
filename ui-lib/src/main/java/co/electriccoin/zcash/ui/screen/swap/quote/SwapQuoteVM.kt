@@ -22,6 +22,7 @@ import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
 import co.electriccoin.zcash.ui.common.provider.NEAR_GENERIC_QUOTE_ERROR
 import co.electriccoin.zcash.ui.common.provider.OhttpNearErrorException
 import co.electriccoin.zcash.ui.common.provider.ResponseWithNearErrorException
+import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapQuoteUseCase
@@ -77,6 +78,7 @@ internal class SwapQuoteVM(
     private val selectSwapProvider: SelectSwapProviderUseCase,
     private val createSwapProposal: CreateSwapProposalUseCase,
     private val navigationRouter: NavigationRouter,
+    private val pqTestTools: PqTestToolsRepository,
 ) : ViewModel() {
     private var selectProviderJob: Job? = null
 
@@ -320,7 +322,10 @@ internal class SwapQuoteVM(
     private fun onSubmitQuoteClick() =
         confirm {
             val quote = (swapRepository.quote.first() as? SwapQuoteData.Success)?.quote
-            val use = (observeProposal.observeNullable().first() as? SwapTransactionProposal)?.proposal?.pqSpendUse()
+            val use =
+                (observeProposal.observeNullable().first() as? SwapTransactionProposal)
+                    ?.proposal
+                    ?.pqSpendUse(pqTestTools.spendSimulation.value)
             val warning =
                 pqSpendingWarningSheetState(
                     flow = if (quote?.mode == EXACT_OUTPUT) PqSpendFlow.PAYMENT else PqSpendFlow.SWAP,

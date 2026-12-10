@@ -273,6 +273,7 @@ val viewModelModule =
                 selectSwapProvider = get(),
                 createSwapProposal = get(),
                 navigationRouter = get(),
+                pqTestTools = get(),
             )
         }
         viewModelOf(::ScanGenericAddressVM)

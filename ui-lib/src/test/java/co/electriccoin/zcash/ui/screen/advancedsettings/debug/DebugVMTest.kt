@@ -4,6 +4,7 @@ import android.content.Context
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
 import co.electriccoin.zcash.ui.common.migration.MigrationGate
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
+import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.design.util.StringResource
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -38,7 +40,7 @@ class DebugVMTest {
     private val context = mockk<Context>(relaxed = true)
     private val lightWalletEndpointProvider = mockk<LightWalletEndpointProvider>(relaxed = true)
 
-    private fun vm() =
+    private fun vm(pqTestTools: FakePqTestToolsRepository = FakePqTestToolsRepository()) =
         DebugVM(
             copyToClipboardUseCase = mockk(relaxed = true),
             ephemeralAddressRepository = mockk(relaxed = true),
@@ -50,6 +52,7 @@ class DebugVMTest {
             navigationRouter = mockk(relaxed = true),
             simulateSeedNotRelevant = simulateSeedNotRelevant,
             lightWalletEndpointProvider = lightWalletEndpointProvider,
+            pqTestTools = pqTestTools,
         )
 
     private fun DebugVM.blackholeItem() =
@@ -202,5 +205,49 @@ class DebugVMTest {
 
             verify(exactly = 0) { context.startActivity(any()) }
             collectJob.cancel()
+        }
+
+    private fun DebugVM.pqItem(prefix: String) =
+        state.value.items.single { (it.title as? StringResource.ByString)?.value?.startsWith(prefix) == true }
+
+    @Test
+    fun the_pq_test_tools_show_their_state_and_the_simulation_row_cycles() =
+        runTest {
+            val tools = FakePqTestToolsRepository()
+            val vm = vm(tools)
+            val job = launch { vm.state.collect {} }
+            advanceUntilIdle()
+
+            assertEquals(
+                "PQ: simulate the spending warning: off",
+                (vm.pqItem("PQ: simulate").title as StringResource.ByString).value
+            )
+            assertEquals("PQ: fail the next move: off", (vm.pqItem("PQ: fail").title as StringResource.ByString).value)
+
+            vm.pqItem("PQ: simulate").onClick?.invoke()
+            tools.failNextMoveArmed.value = true
+            advanceUntilIdle()
+
+            assertEquals(
+                "PQ: simulate the spending warning: PQ only",
+                (vm.pqItem("PQ: simulate").title as StringResource.ByString).value
+            )
+            assertEquals(
+                "PQ: fail the next move: ARMED",
+                (vm.pqItem("PQ: fail").title as StringResource.ByString).value
+            )
+            job.cancel()
+        }
+
+    @Test
+    fun the_pq_reset_row_resets_the_mock() =
+        runTest {
+            val tools = FakePqTestToolsRepository()
+            val vm = vm(tools)
+
+            vm.pqItem("PQ: reset").onClick?.invoke()
+            advanceUntilIdle()
+
+            assertEquals(1, tools.resets)
         }
 }
