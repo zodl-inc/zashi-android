@@ -5,6 +5,7 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.WalletCoordinator
 import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.migration.MigrationSyncedHook
 import co.electriccoin.zcash.ui.common.model.SynchronizerError
@@ -54,6 +55,9 @@ interface SynchronizerProvider {
 
     fun resetSynchronizer()
 }
+
+/** 0.1 ZEC. Only used by the PQ mock, see [PqMockSynchronizer]. */
+private const val PQ_MOCK_DEMO_TRANSPARENT_ZATOSHI = 10_000_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SynchronizerProviderImpl(
@@ -112,7 +116,13 @@ class SynchronizerProviderImpl(
     private fun withPqMock(synchronizer: Synchronizer): Synchronizer {
         if (!PQ_MIGRATION_ENABLED) return synchronizer
         val cached = pqMockOf?.takeIf { it.first === synchronizer }?.second
-        return cached ?: PqMockSynchronizer(synchronizer, scope).also { pqMockOf = synchronizer to it }
+        return cached
+            ?: PqMockSynchronizer(
+                inner = synchronizer,
+                scope = scope,
+                // Demo transparent funds, so a tester with only shielded funds still sees both Select Funds rows.
+                demoTransparent = Zatoshi(PQ_MOCK_DEMO_TRANSPARENT_ZATOSHI)
+            ).also { pqMockOf = synchronizer to it }
     }
 
     init {
