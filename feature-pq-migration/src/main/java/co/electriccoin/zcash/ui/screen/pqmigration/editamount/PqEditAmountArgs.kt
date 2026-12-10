@@ -6,9 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +45,7 @@ import co.electriccoin.zcash.ui.design.theme.ZcashTheme
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
 import co.electriccoin.zcash.ui.design.util.getValue
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
 import co.electriccoin.zcash.pqmigration.R as PqR
@@ -57,7 +62,9 @@ fun PqEditAmountScreen() {
 
 private val CONTENT_PADDING = PaddingValues(horizontal = 24.dp)
 
-@OptIn(ExperimentalMaterial3Api::class)
+private const val KEYBOARD_SETTLE_MILLIS = 250L
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PqEditAmountView(state: PqEditAmountState?) {
     ZashiScreenModalBottomSheet(
@@ -65,12 +72,22 @@ fun PqEditAmountView(state: PqEditAmountState?) {
         content = { innerState, contentPadding ->
             // The pool card scrolls, while the "Moving X of Y" line and Done stay pinned right above the device
             // keyboard, so what is being moved stays visible while the user types.
+            val scrollState = rememberScrollState()
+            val isKeyboardVisible = WindowInsets.isImeVisible
+            // With the keyboard up the scroll area is short. Once it has settled, scroll to the end so the whole
+            // warning and its link are readable without the user having to find out that the area scrolls.
+            LaunchedEffect(isKeyboardVisible) {
+                if (isKeyboardVisible) {
+                    delay(KEYBOARD_SETTLE_MILLIS)
+                    scrollState.animateScrollTo(scrollState.maxValue)
+                }
+            }
             Column(
                 modifier =
                     Modifier
                         .weight(1f, fill = false)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollState)
                         .padding(CONTENT_PADDING)
             ) {
                 Header(innerState)
