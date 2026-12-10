@@ -12,6 +12,7 @@ import co.electriccoin.zcash.ui.common.datasource.ExactInputSwapTransactionPropo
 import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.InsufficientFundsException
 import co.electriccoin.zcash.ui.common.datasource.MigrationSweepTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ProposalDataSource
 import co.electriccoin.zcash.ui.common.datasource.SdkTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
@@ -228,7 +229,9 @@ class KeystoneProposalRepositoryImpl(
 
     override suspend fun createPCZTFromProposal() {
         val transactionProposal = getTransactionProposal()
-        check(transactionProposal is SdkTransactionProposal) { "The PQ migration cannot be signed with Keystone" }
+        check(transactionProposal is SdkTransactionProposal && transactionProposal !is PqMigrationTransactionProposal) {
+            "The PQ migration cannot be signed with Keystone"
+        }
         val account = accountDataSource.getSelectedAccount()
         val result =
             try {

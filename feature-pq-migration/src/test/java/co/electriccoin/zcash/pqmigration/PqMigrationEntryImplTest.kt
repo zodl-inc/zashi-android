@@ -91,9 +91,9 @@ class PqMigrationEntryImplTest {
         }
 
     @Test
-    fun theQuantumSafeBalanceIsTheSpendableOneOfTheSelectedAccount() =
+    fun theQuantumSafeBalanceIsTheTotalWithPendingOfTheSelectedAccount() =
         runBlocking<Unit> {
-            assertEquals(Zatoshi(7L), entry().observePqBalance().first())
+            assertEquals(Zatoshi(10L), entry().observePqBalance().first())
         }
 
     @Test

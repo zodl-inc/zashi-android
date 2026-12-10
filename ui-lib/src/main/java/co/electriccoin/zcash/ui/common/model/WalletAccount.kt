@@ -93,6 +93,10 @@ sealed interface WalletAccount : Comparable<WalletAccount> {
      */
     val pendingShieldedBalance: Zatoshi?
 
+    /** What the account holds at its own PQ transparent address, pending included; it counts in the total. */
+    val pqTransparentTotal: Zatoshi
+        get() = Zatoshi(0L)
+
     val isShieldedPending: Boolean?
         get() = pendingShieldedBalance?.let { it > Zatoshi(0) }
 
@@ -102,7 +106,9 @@ sealed interface WalletAccount : Comparable<WalletAccount> {
 
     val isAllShielded: Boolean?
         get() {
-            val totalBalance = totalBalance ?: return null
+            // PQ funds are neither shielded nor spendable-shielded and need no shielding, so they stay out of the
+            // comparison below; otherwise a wallet with PQ funds would never count as fully shielded.
+            val totalBalance = totalBalance?.let { it - pqTransparentTotal } ?: return null
             val spendableShieldedBalance = spendableShieldedBalance ?: return null
             val totalShieldedBalance = totalShieldedBalance ?: return null
             val totalTransparentBalance = totalTransparentBalance ?: return null
@@ -166,10 +172,6 @@ data class LoadedAccountBalances(
  * Zodl account and a view-only account.
  */
 sealed interface SaplingBalanceAccount : WalletAccount {
-    /** What the account holds at its own PQ transparent address, pending included; it counts in the total. */
-    val pqTransparentTotal: Zatoshi
-        get() = Zatoshi(0L)
-
     override val totalBalance: Zatoshi?
         get() {
             val unifiedTotal = unifiedBalance?.total ?: return null

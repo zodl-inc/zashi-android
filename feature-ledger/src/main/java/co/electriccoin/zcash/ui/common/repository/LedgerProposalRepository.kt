@@ -18,6 +18,7 @@ import co.electriccoin.zcash.ui.common.datasource.LedgerBindingUnusableException
 import co.electriccoin.zcash.ui.common.datasource.LedgerDeviceDataSource
 import co.electriccoin.zcash.ui.common.datasource.LedgerLinkMissingException
 import co.electriccoin.zcash.ui.common.datasource.LedgerSigningDataSource
+import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ProposalDataSource
 import co.electriccoin.zcash.ui.common.datasource.SdkTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
@@ -229,7 +230,9 @@ class LedgerProposalRepositoryImpl(
 
     override suspend fun createPCZTFromProposal() {
         val transactionProposal = getTransactionProposal()
-        check(transactionProposal is SdkTransactionProposal) { "The PQ migration cannot be signed with Ledger" }
+        check(transactionProposal is SdkTransactionProposal && transactionProposal !is PqMigrationTransactionProposal) {
+            "The PQ migration cannot be signed with Ledger"
+        }
         val result =
             try {
                 proposalDataSource.createPcztFromProposal(

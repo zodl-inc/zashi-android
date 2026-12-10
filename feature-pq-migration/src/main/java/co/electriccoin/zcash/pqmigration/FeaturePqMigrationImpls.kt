@@ -70,7 +70,7 @@ class PqMigrationEntryImpl(
     override fun observePqBalance(): Flow<Zatoshi?> =
         if (isEnabled) {
             combine(accountDataSource.selectedAccount, pqBalance.observe()) { account, balance ->
-                balance?.spendable.takeIf { account is ZodlAccount }
+                balance?.total.takeIf { account is ZodlAccount }
             }.distinctUntilChanged()
         } else {
             flowOf(null)

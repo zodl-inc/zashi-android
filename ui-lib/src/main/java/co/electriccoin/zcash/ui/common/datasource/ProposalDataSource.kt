@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.common.datasource
 
+import cash.z.ecc.android.sdk.PqMockSynchronizer
 import cash.z.ecc.android.sdk.SdkSynchronizer
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.PcztException
@@ -399,9 +400,11 @@ class ProposalDataSourceImpl(
             // refusal one endpoint returned: read it once every submission has settled.
             val result = submitResults.toSubmitResult(rejections = synchronizer.rejectedTransactions.first())
 
-            if (synchronizer is SdkSynchronizer) {
-                synchronizer.refreshTransactions()
-                synchronizer.refreshAllBalances()
+            // RUST-PQ(mock): debug builds wrap the synchronizer in the PQ mock; the refresh is the real one's.
+            val sdkSynchronizer = (synchronizer as? PqMockSynchronizer)?.inner ?: synchronizer
+            if (sdkSynchronizer is SdkSynchronizer) {
+                sdkSynchronizer.refreshTransactions()
+                sdkSynchronizer.refreshAllBalances()
             }
 
             Twig.debug { "Transaction submit result: $result" }
