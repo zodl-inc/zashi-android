@@ -11,7 +11,6 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.WalletSnapshot
 import co.electriccoin.zcash.ui.common.provider.CrashReportingStorageProvider
-import co.electriccoin.zcash.ui.common.provider.IsTorEnabledStorageProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.HomeMessageCacheRepository
 import co.electriccoin.zcash.ui.common.repository.HomeMessageData
@@ -49,7 +48,6 @@ class GetHomeMessageUseCase(
     private val accountDataSource: AccountDataSource,
     private val messageAvailabilityDataSource: MessageAvailabilityDataSource,
     private val cache: HomeMessageCacheRepository,
-    private val isTorEnabledStorageProvider: IsTorEnabledStorageProvider,
     private val migrationHomeMessageSource: MigrationHomeMessageSource,
     private val votingHomeMessageSource: VotingHomeMessageSource,
     private val observeOhttpOptInVisible: ObserveOhttpOptInVisibleUseCase,
@@ -219,8 +217,11 @@ class GetHomeMessageUseCase(
             .map { it == ExchangeRateState.OptIn }
             .distinctUntilChanged()
 
-    private fun observeIsTorMessageVisible() =
-        isTorEnabledStorageProvider.observe().map { it == null }.distinctUntilChanged()
+    /**
+     * The Tor opt-in no longer shows on Home (MOB-2989): users run into connection problems with Tor, and OHTTP covers
+     * most of what it was for. Tor stays in Settings, and users who turned it on keep it on.
+     */
+    private fun observeIsTorMessageVisible() = flowOf(false)
 
     private fun prioritizeMessage(message: HomeMessageData?): HomeMessageData? {
         val result =
