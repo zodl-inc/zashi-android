@@ -6,29 +6,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -45,7 +46,6 @@ import co.electriccoin.zcash.ui.design.theme.ZcashTheme
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
 import co.electriccoin.zcash.ui.design.util.getValue
-import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
 import co.electriccoin.zcash.pqmigration.R as PqR
@@ -62,30 +62,23 @@ fun PqEditAmountScreen() {
 
 private val CONTENT_PADDING = PaddingValues(horizontal = 24.dp)
 
-private const val KEYBOARD_SETTLE_MILLIS = 250L
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PqEditAmountView(state: PqEditAmountState?) {
     ZashiScreenModalBottomSheet(
         state = state,
         content = { innerState, contentPadding ->
-            // The pool card scrolls, while the "Moving X of Y" line and Done stay pinned right above the device
-            // keyboard, so what is being moved stays visible while the user types.
+            // The pool card scrolls, while the "Moving X of Y" line and Done stay pinned at the bottom, above the
+            // keyboard. The sheet always has its full height, so opening the keyboard does not move it. The keyboard's
+            // action key closes the keyboard.
             val scrollState = rememberScrollState()
-            val isKeyboardVisible = WindowInsets.isImeVisible
-            // With the keyboard up the scroll area is short. Once it has settled, scroll to the end so the whole
-            // warning and its link are readable without the user having to find out that the area scrolls.
-            LaunchedEffect(isKeyboardVisible) {
-                if (isKeyboardVisible) {
-                    delay(KEYBOARD_SETTLE_MILLIS)
-                    scrollState.animateScrollTo(scrollState.maxValue)
-                }
-            }
+            val keyboardController = LocalSoftwareKeyboardController.current
+            val keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
+            val keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() })
             Column(
                 modifier =
                     Modifier
-                        .weight(1f, fill = false)
+                        .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(scrollState)
                         .padding(CONTENT_PADDING)
@@ -110,7 +103,7 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                 }
                 innerState.pool?.let {
                     Spacer(24.dp)
-                    PoolCard(it)
+                    PoolCard(it, keyboardOptions, keyboardActions)
                 }
                 innerState.warning?.let {
                     Spacer(12.dp)
@@ -180,7 +173,11 @@ private fun PoolChip(state: PqEditAmountState.ChipPoolState) {
 }
 
 @Composable
-private fun PoolCard(state: PqEditAmountState.PoolCardState) {
+private fun PoolCard(
+    state: PqEditAmountState.PoolCardState,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -240,6 +237,8 @@ private fun PoolCard(state: PqEditAmountState.PoolCardState) {
                 ZashiNumberTextField(
                     modifier = Modifier.weight(1f),
                     state = state.zecField,
+                    keyboardOptions = keyboardOptions,
+                    keyboardActions = keyboardActions,
                     prefix = { Image(painter = painterResource(R.drawable.ic_send_zashi), contentDescription = null) },
                 )
                 Spacer(4.dp)
@@ -248,6 +247,8 @@ private fun PoolCard(state: PqEditAmountState.PoolCardState) {
                 ZashiNumberTextField(
                     modifier = Modifier.weight(1f),
                     state = state.fiatField,
+                    keyboardOptions = keyboardOptions,
+                    keyboardActions = keyboardActions,
                     prefix = {
                         Text(
                             text = state.fiatSymbol.getValue(),
