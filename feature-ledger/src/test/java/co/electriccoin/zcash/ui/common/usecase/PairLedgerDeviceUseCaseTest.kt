@@ -28,13 +28,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
- * Pairing, once both exports agree, stashes the result for the birthday screens, unless the
- * wallet already holds an account for that viewing key — in which case nothing is stashed, and the
- * caller is told to offer the existing account instead, or, when that account has lost its Ledger
- * binding, the pairing's binding is stored with it. Pairing an account again, and pairing a
- * second Ledger, report any other viewing key as the wrong Ledger and import nothing.
+ * Pairing stashes the result for the birthday screens, unless the wallet already holds an account
+ * for that viewing key — in which case nothing is stashed, and the caller is told to offer the
+ * existing account instead, or, when that account has lost its Ledger binding, the pairing's binding
+ * is stored with it. Pairing an account again, and pairing a second Ledger, report any other viewing
+ * key as the wrong Ledger and import nothing.
  */
 class PairLedgerDeviceUseCaseTest {
     private val bindingProvider = mockk<LedgerAccountBindingProvider>(relaxed = true)
@@ -55,9 +56,9 @@ class PairLedgerDeviceUseCaseTest {
             val pairing = pairing(ufvk = "ufvk-new")
             val repository = LedgerPairingRepositoryImpl()
 
-            val result = useCase(pairing, repository, existing = emptyList()).pairTwice(device, firstAccount)
+            val result = useCase(pairing, repository, existing = emptyList()).invoke(device, firstAccount)
 
-            assertEquals(PairLedgerDeviceResult.Paired, result)
+            assertTrue(result is PairLedgerDeviceResult.Paired)
             assertSame(pairing, repository.get())
         }
 
@@ -68,7 +69,7 @@ class PairLedgerDeviceUseCaseTest {
             val alreadyAdded = ledgerAccount(ufvk = "ufvk-known", bound = true)
             val repository = LedgerPairingRepositoryImpl()
 
-            val result = useCase(pairing, repository, existing = listOf(alreadyAdded)).pairTwice(device, firstAccount)
+            val result = useCase(pairing, repository, existing = listOf(alreadyAdded)).invoke(device, firstAccount)
 
             assertEquals(PairLedgerDeviceResult.AlreadyAdded(alreadyAdded), result)
             assertNull(repository.get())
@@ -82,7 +83,7 @@ class PairLedgerDeviceUseCaseTest {
             val unbound = ledgerAccount(ufvk = "ufvk-known", bound = false)
             val repository = LedgerPairingRepositoryImpl()
 
-            val result = useCase(pairing, repository, existing = listOf(unbound)).pairTwice(device, firstAccount)
+            val result = useCase(pairing, repository, existing = listOf(unbound)).invoke(device, firstAccount)
 
             assertEquals(PairLedgerDeviceResult.Rebound(unbound), result)
             assertNull(repository.get())
@@ -112,9 +113,9 @@ class PairLedgerDeviceUseCaseTest {
                 )
             val repository = LedgerPairingRepositoryImpl()
 
-            val result = useCase(pairing, repository, existing = listOf(keystone)).pairTwice(device, firstAccount)
+            val result = useCase(pairing, repository, existing = listOf(keystone)).invoke(device, firstAccount)
 
-            assertEquals(PairLedgerDeviceResult.Paired, result)
+            assertTrue(result is PairLedgerDeviceResult.Paired)
         }
 
     @Test
@@ -124,7 +125,7 @@ class PairLedgerDeviceUseCaseTest {
             val first = ledgerAccount(ufvk = "ufvk-first", bound = true)
             val repository = LedgerPairingRepositoryImpl()
 
-            val result = useCase(pairing, repository, existing = listOf(first)).pairTwice(device, firstAccount)
+            val result = useCase(pairing, repository, existing = listOf(first)).invoke(device, firstAccount)
 
             assertEquals(PairLedgerDeviceResult.WrongLedger, result)
             assertNull(repository.get())
@@ -141,7 +142,7 @@ class PairLedgerDeviceUseCaseTest {
 
             val result =
                 useCase(pairing, repository, existing = listOf(target), repairTarget = repairTarget)
-                    .pairTwice(device, firstAccount)
+                    .invoke(device, firstAccount)
 
             assertEquals(PairLedgerDeviceResult.Rebound(target), result)
             assertNull(repository.get())
@@ -165,7 +166,7 @@ class PairLedgerDeviceUseCaseTest {
 
             val result =
                 useCase(pairing, repository, existing = listOf(target), repairTarget = repairTarget(target))
-                    .pairTwice(device, firstAccount)
+                    .invoke(device, firstAccount)
 
             assertEquals(PairLedgerDeviceResult.Rebound(target), result)
             assertNull(repository.get())
@@ -189,7 +190,7 @@ class PairLedgerDeviceUseCaseTest {
 
                 val result =
                     useCase(pairing(ufvk = "ufvk-other"), repository, existing, repairTarget)
-                        .pairTwice(device, firstAccount)
+                        .invoke(device, firstAccount)
 
                 assertEquals(PairLedgerDeviceResult.WrongLedger, result, "existing=${existing.size}")
                 assertNull(repository.get())
@@ -204,9 +205,9 @@ class PairLedgerDeviceUseCaseTest {
             val dataSource = dataSource(pairing(ufvk = "ufvk-new"))
 
             useCase(dataSource, LedgerPairingRepositoryImpl(), existing = emptyList())
-                .pairTwice(device, Zip32AccountIndex.new(7))
+                .invoke(device, Zip32AccountIndex.new(7))
 
-            coVerify(exactly = 2) { dataSource.pair(device, Zip32AccountIndex.new(7)) }
+            coVerify(exactly = 1) { dataSource.pair(device, Zip32AccountIndex.new(7)) }
         }
 
     /**
@@ -222,9 +223,9 @@ class PairLedgerDeviceUseCaseTest {
 
             val result =
                 useCase(dataSource, repository, listOf(target), repairTarget(target))
-                    .pairTwice(device, Zip32AccountIndex.new(4))
+                    .invoke(device, Zip32AccountIndex.new(4))
 
-            coVerify(exactly = 2) { dataSource.pair(device, Zip32AccountIndex.new(4)) }
+            coVerify(exactly = 1) { dataSource.pair(device, Zip32AccountIndex.new(4)) }
             assertEquals(PairLedgerDeviceResult.WrongLedger, result)
             assertNull(repository.get())
             coVerify(exactly = 0) { bindingProvider.save(any(), any(), any()) }
@@ -242,7 +243,7 @@ class PairLedgerDeviceUseCaseTest {
 
             val result =
                 useCase(dataSource, LedgerPairingRepositoryImpl(), listOf(target), repairTarget(target))
-                    .pairTwice(device, Zip32AccountIndex.new(4))
+                    .invoke(device, Zip32AccountIndex.new(4))
 
             assertEquals(PairLedgerDeviceResult.Rebound(target), result)
             val accountUuid = target.sdkAccount.accountUuid
@@ -269,7 +270,7 @@ class PairLedgerDeviceUseCaseTest {
 
             val result =
                 useCase(pairing(ufvk = "ufvk-other"), LedgerPairingRepositoryImpl(), existing, repairTarget)
-                    .pairTwice(device, Zip32AccountIndex.new(1))
+                    .invoke(device, Zip32AccountIndex.new(1))
 
             assertEquals(PairLedgerDeviceResult.WrongLedger, result)
             assertEquals(target.sdkAccount.accountUuid, repairTarget.get())
@@ -282,7 +283,7 @@ class PairLedgerDeviceUseCaseTest {
             val pairing = pairing(ufvk = "ufvk-new", zip32AccountIndex = 7L)
             val repository = LedgerPairingRepositoryImpl()
 
-            useCase(pairing, repository, existing = emptyList()).pairTwice(device, Zip32AccountIndex.new(7))
+            useCase(pairing, repository, existing = emptyList()).invoke(device, Zip32AccountIndex.new(7))
 
             assertEquals(Zip32AccountIndex.new(7), repository.get()?.binding?.zip32AccountIndex)
         }
@@ -294,18 +295,10 @@ class PairLedgerDeviceUseCaseTest {
             repository.set(pairing(ufvk = "ufvk-stale"))
             val fresh = pairing(ufvk = "ufvk-fresh")
 
-            useCase(fresh, repository, existing = emptyList()).pairTwice(device, firstAccount)
+            useCase(fresh, repository, existing = emptyList()).invoke(device, firstAccount)
 
             assertSame(fresh, repository.get())
         }
-
-    /**
-     * Both exports, the device answering the same both times, as the handshake runs them.
-     */
-    private suspend fun PairLedgerDeviceUseCase.pairTwice(
-        device: LedgerBluetoothDevice,
-        zip32AccountIndex: Zip32AccountIndex,
-    ) = invoke(device, zip32AccountIndex, export(device, zip32AccountIndex))
 
     private fun useCase(
         pairing: LedgerAccountPairing,

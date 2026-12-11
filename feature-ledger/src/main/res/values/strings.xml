@@ -47,14 +47,11 @@
     <string name="ledger_scan_advanced_message">Leave this at 0 unless you used another account number on this Ledger in a different wallet.</string>
     <string name="ledger_scan_accountIndex_label">Account index</string>
     <string name="ledger_scan_accountIndex_hint">Enter a number from %1$d to %2$d</string>
-    <string name="ledger_scan_accountIndex_deviceNote">Your Ledger will show this account as \"Account #%1$d\".</string>
 
     <!-- Approve on device -->
     <string name="ledger_handshake_waiting_title">Waiting for approval</string>
     <string name="ledger_handshake_waiting_subtitle">Check your Ledger screen.</string>
     <string name="ledger_handshake_retry">Retry</string>
-    <string name="ledger_handshake_ufvk_title">Check Your Viewing Key</string>
-    <string name="ledger_handshake_ufvk_message">Your Ledger will now show this key again. Check that the beginning and end match before you approve on your Ledger.</string>
 
     <!-- Error sheets -->
     <string name="ledger_error_tryAgain">Try again</string>
@@ -81,8 +78,6 @@
     <string name="ledger_error_permissions_cta">Open System Settings</string>
     <string name="ledger_error_alreadyAdded_title">Account Already Added</string>
     <string name="ledger_error_alreadyAdded_message">This account is already connected to Zodl.</string>
-    <string name="ledger_error_ufvkMismatch_title">Viewing Keys Don\'t Match</string>
-    <string name="ledger_error_ufvkMismatch_message">Your Ledger shared a different viewing key the second time, so Zodl didn\'t add the account. Try again.</string>
     <string name="ledger_error_alreadyAdded_primary">Go to Account</string>
     <string name="ledger_error_alreadyAdded_secondary">Cancel</string>
     <string name="ledger_error_bluetoothOff_title">Bluetooth Off</string>

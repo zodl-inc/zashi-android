@@ -47,14 +47,11 @@
     <string name="ledger_scan_advanced_message">Déjalo en 0 a menos que hayas usado otro número de cuenta de este Ledger en otra billetera.</string>
     <string name="ledger_scan_accountIndex_label">Índice de cuenta</string>
     <string name="ledger_scan_accountIndex_hint">Introduce un número del %1$d al %2$d</string>
-    <string name="ledger_scan_accountIndex_deviceNote">Tu Ledger mostrará esta cuenta como \"Account #%1$d\".</string>
 
     <!-- Approve on device -->
     <string name="ledger_handshake_waiting_title">Esperando la aprobación</string>
     <string name="ledger_handshake_waiting_subtitle">Revisa la pantalla de tu Ledger.</string>
     <string name="ledger_handshake_retry">Reintentar</string>
-    <string name="ledger_handshake_ufvk_title">Revisa tu clave de visualización</string>
-    <string name="ledger_handshake_ufvk_message">Tu Ledger mostrará esta clave otra vez. Comprueba que el principio y el final coincidan antes de aprobar en tu Ledger.</string>
 
     <!-- Error sheets -->
     <string name="ledger_error_tryAgain">Intentar de nuevo</string>
@@ -81,8 +78,6 @@
     <string name="ledger_error_permissions_cta">Abrir ajustes del sistema</string>
     <string name="ledger_error_alreadyAdded_title">La cuenta ya fue añadida</string>
     <string name="ledger_error_alreadyAdded_message">Esta cuenta ya está conectada a Zodl.</string>
-    <string name="ledger_error_ufvkMismatch_title">Las claves de visualización no coinciden</string>
-    <string name="ledger_error_ufvkMismatch_message">Tu Ledger compartió una clave de visualización distinta la segunda vez, así que Zodl no añadió la cuenta. Inténtalo de nuevo.</string>
     <string name="ledger_error_alreadyAdded_primary">Ir a la cuenta</string>
     <string name="ledger_error_alreadyAdded_secondary">Cancelar</string>
     <string name="ledger_error_bluetoothOff_title">Bluetooth desactivado</string>

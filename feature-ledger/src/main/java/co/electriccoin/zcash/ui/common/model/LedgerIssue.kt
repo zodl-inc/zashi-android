@@ -56,7 +56,6 @@ enum class LedgerIssueKind(
     OPEN_APP_REJECTED,
     RESTART_APP,
     WRONG_DEVICE,
-    UFVK_MISMATCH,
     REJECTED,
     DISCONNECTED,
     NOT_SIGNABLE,
@@ -181,19 +180,6 @@ data class LedgerIssue(
                 LedgerIssueRetry.RECONNECT,
                 R.string.ledger_sign_error_wrongDevice_title,
                 R.string.ledger_sign_error_wrongDevice_message
-            )
-
-        /**
-         * The second export of a pairing answered with another viewing key than the first, the one
-         * the app showed for comparison. Nothing was added; trying again starts over from the
-         * first export.
-         */
-        val ufvkMismatch: LedgerIssue =
-            issue(
-                LedgerIssueKind.UFVK_MISMATCH,
-                LedgerIssueRetry.RECONNECT,
-                R.string.ledger_error_ufvkMismatch_title,
-                R.string.ledger_error_ufvkMismatch_message
             )
 
         /**

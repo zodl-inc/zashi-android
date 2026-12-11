@@ -14,12 +14,6 @@ data class LedgerHandshakeState(
      */
     val isConnecting: Boolean,
     /**
-     * The viewing key from the first export, while the second export waits on the device: the page
-     * shows it whole, for the user to compare with the device's second prompt, in place of the
-     * placeholder rows and the callout.
-     */
-    val ufvk: LedgerUfvkComparison?,
-    /**
      * A disabled Connect while the handshake runs; afterwards it retries, or repeats the sheet's
      * primary action.
      */
@@ -47,7 +41,6 @@ data class LedgerHandshakeState(
                             "Check the request and approve it."
                     ),
                 isConnecting = true,
-                ufvk = null,
                 primaryButton = ButtonState(stringRes("Connect"), isEnabled = false),
                 errorSheet = null,
                 permissionRequestNonce = 0,
@@ -63,24 +56,6 @@ data class LedgerHandshakeState(
             )
 
         val previewErrorDismissed = previewError.copy(errorSheet = null)
-
-        val previewUfvk =
-            previewConnecting.copy(
-                title = stringRes("Check Your Viewing Key"),
-                message =
-                    stringRes(
-                        "Your Ledger will now show this key again. Check that the beginning and end match " +
-                            "before you approve on your Ledger."
-                    ),
-                isConnecting = false,
-                ufvk =
-                    LedgerUfvkComparison(
-                        "uview1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
-                            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" +
-                            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
-                    ),
-                primaryButton = ButtonState(stringRes("Connect"), isEnabled = false, isLoading = true),
-            )
 
         val previewAlreadyAdded =
             previewError.copy(

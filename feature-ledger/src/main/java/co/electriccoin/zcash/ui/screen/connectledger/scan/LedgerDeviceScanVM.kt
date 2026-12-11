@@ -242,8 +242,7 @@ class LedgerDeviceScanVM(
         hasDevices: Boolean,
     ): LedgerAdvancedOptionsState? {
         if (!hasDevices) return null
-        val accountIndex = parseAccountIndex(internal.accountIndexText)
-        val isValid = accountIndex != null
+        val isValid = parseAccountIndex(internal.accountIndexText) != null
         return LedgerAdvancedOptionsState(
             title = stringRes(R.string.ledger_scan_advanced_title),
             isExpanded = internal.isAdvancedExpanded,
@@ -257,8 +256,6 @@ class LedgerDeviceScanVM(
                     onValueChange = ::onAccountIndexChange,
                 ),
             hint = stringRes(R.string.ledger_scan_accountIndex_hint, MIN_ACCOUNT_INDEX, MAX_ACCOUNT_INDEX),
-            deviceAccountNote =
-                accountIndex?.let { stringRes(R.string.ledger_scan_accountIndex_deviceNote, it + 1) },
             onToggle = ::onAdvancedOptionsToggle,
         )
     }

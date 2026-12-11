@@ -16,13 +16,6 @@ data class LedgerAdvancedOptionsState(
     val accountIndexLabel: StringResource,
     val accountIndex: TextFieldState,
     val hint: StringResource,
-    /**
-     * The account as the Ledger itself names it, "Account #N+1" for index N: the device counts
-     * accounts from 1, so a user who enters 3 would otherwise look for "Account #3" and find
-     * "Account #4". Display only, the ZIP 32 index paired and stored is unchanged. Null while the
-     * index is invalid.
-     */
-    val deviceAccountNote: StringResource?,
     val onToggle: () -> Unit,
 ) {
     companion object {
@@ -37,7 +30,6 @@ data class LedgerAdvancedOptionsState(
                 accountIndexLabel = stringRes("Account index"),
                 accountIndex = TextFieldState(value = stringRes("0"), onValueChange = {}),
                 hint = stringRes("Enter a number from 0 to 100"),
-                deviceAccountNote = stringRes("Your Ledger will show this account as \"Account #1\"."),
                 onToggle = {},
             )
 
@@ -45,14 +37,12 @@ data class LedgerAdvancedOptionsState(
             preview.copy(
                 isExpanded = true,
                 accountIndex = TextFieldState(value = stringRes("3"), onValueChange = {}),
-                deviceAccountNote = stringRes("Your Ledger will show this account as \"Account #4\"."),
             )
 
         val previewError =
             preview.copy(
                 isExpanded = true,
                 accountIndex = TextFieldState(value = stringRes("150"), error = stringRes(""), onValueChange = {}),
-                deviceAccountNote = null,
             )
     }
 }
