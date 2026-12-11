@@ -1439,9 +1439,9 @@
     <string name="pqMigration_editAmount_moving">Moviendo %1$s de %2$s</string>
     <string name="pqMigration_editAmount_spendable">%1$s disponibles</string>
     <string name="pqMigration_editAmount_spendableIn">%1$s disponibles · %2$s</string>
-    <string name="pqMigration_editAmount_orchardWarning">Los fondos de Orchard están protegidos, pero no son recuperables ante computadoras cuánticas. Migrarlos de forma privada a Ironwood es la mejor opción. Al moverlos a una dirección PQ pasan a ser transparentes y públicos.</string>
-    <string name="pqMigration_editAmount_saplingWarning">Los fondos de Sapling están protegidos, pero no son recuperables ante computadoras cuánticas. Una migración privada a Ironwood llegará en una futura actualización. Al moverlos a una dirección PQ pasan a ser transparentes y públicos.</string>
-    <string name="pqMigration_editAmount_migrateOrchardLink">Migrar fondos de Orchard a Ironwood</string>
+    <string name="pqMigration_editAmount_orchardWarning">Los fondos de Orchard no son recuperables ante computadoras cuánticas. Al moverlos a una dirección PQ pasan a ser públicos. Migra de forma privada a Ironwood en su lugar.</string>
+    <string name="pqMigration_editAmount_saplingWarning">Los fondos de Sapling no son recuperables ante computadoras cuánticas. Al moverlos a una dirección PQ pasan a ser públicos. Una migración privada a Ironwood llegará más adelante.</string>
+    <string name="pqMigration_editAmount_moveToIronwood">Mover a Ironwood</string>
     <string name="pqMigration_editAmount_subtitle">Elige cuánto mover de cada pool.</string>
     <string name="pqMigration_editAmount_subtitleSingle">Elige cuánto de tu saldo protegido mover.</string>
     <string name="pqMigration_editAmount_title">Monto protegido</string>

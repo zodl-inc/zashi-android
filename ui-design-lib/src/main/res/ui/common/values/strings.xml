@@ -1493,9 +1493,9 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
     <string name="pqMigration_editAmount_spendable">%1$s spendable</string>
     <string name="pqMigration_editAmount_spendableIn">%1$s spendable · %2$s</string>
-    <string name="pqMigration_editAmount_orchardWarning">Orchard funds are shielded but not quantum-recoverable. Migrate them privately to Ironwood instead. Moving them to a PQ address makes them transparent and public.</string>
-    <string name="pqMigration_editAmount_saplingWarning">Sapling funds are shielded but not quantum-recoverable. A private migration to Ironwood is coming in a future update. Moving them to a PQ address makes them transparent and public.</string>
-    <string name="pqMigration_editAmount_migrateOrchardLink">Migrate Orchard Funds to Ironwood</string>
+    <string name="pqMigration_editAmount_orchardWarning">Orchard funds aren\'t quantum recoverable. Moving them to a PQ address makes them public. Migrate privately to Ironwood instead.</string>
+    <string name="pqMigration_editAmount_saplingWarning">Sapling funds aren\'t quantum recoverable. Moving them to a PQ address makes them public. A private migration to Ironwood is coming later.</string>
+    <string name="pqMigration_editAmount_moveToIronwood">Move to Ironwood</string>
     <string name="pqMigration_editAmount_amount">Amount</string>
     <string name="pqMigration_editAmount_moving">Moving %1$s of %2$s</string>
     <string name="pqMigration_editAmount_subtitleSingle">Set how much of your shielded balance to move.</string>

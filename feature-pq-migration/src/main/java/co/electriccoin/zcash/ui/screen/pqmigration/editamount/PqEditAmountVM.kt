@@ -23,6 +23,7 @@ import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
 import co.electriccoin.zcash.ui.design.component.SendMaxChipState
@@ -421,9 +422,10 @@ private fun warningOf(
         TransactionPool.ORCHARD -> {
             PqEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_orchardWarning),
-                link =
+                button =
                     ButtonState(
-                        text = stringRes(R.string.pqMigration_editAmount_migrateOrchardLink),
+                        text = stringRes(R.string.pqMigration_editAmount_moveToIronwood),
+                        style = ButtonStyle.TERTIARY,
                         onClick = onMigrateOrchard
                     )
             )
@@ -432,14 +434,14 @@ private fun warningOf(
         TransactionPool.SAPLING -> {
             PqEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_saplingWarning),
-                link = null
+                button = null
             )
         }
 
         TransactionPool.IRONWOOD -> {
             PqEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_ironwoodNote),
-                link = null
+                button = null
             )
         }
 

@@ -296,10 +296,10 @@ class PqEditAmountVMTest {
             assertEquals(stringRes(R.string.pqMigration_editAmount_orchardWarning), vm.warning().text)
             vm.current().pools[1].onClick()
             assertEquals(stringRes(R.string.pqMigration_editAmount_saplingWarning), vm.warning().text)
-            assertNull(vm.warning().link)
+            assertNull(vm.warning().button)
             vm.current().pools[2].onClick()
             assertEquals(stringRes(R.string.pqMigration_editAmount_ironwoodNote), vm.warning().text)
-            assertNull(vm.warning().link)
+            assertNull(vm.warning().button)
         }
 
     @Test
@@ -308,10 +308,10 @@ class PqEditAmountVMTest {
             val vm = vm()
 
             assertEquals(
-                stringRes(R.string.pqMigration_editAmount_migrateOrchardLink),
-                assertNotNull(vm.warning().link).text
+                stringRes(R.string.pqMigration_editAmount_moveToIronwood),
+                assertNotNull(vm.warning().button).text
             )
-            assertNotNull(vm.warning().link).onClick()
+            assertNotNull(vm.warning().button).onClick()
 
             verify(exactly = 1) { migrationNavigator.forwardToOrchardMigration() }
         }

@@ -23,7 +23,7 @@ data class PqEditAmountState(
     val moving: StringResource,
     /** "Use Full Balance": shown while less than the whole shielded balance moves. */
     val useFullBalanceButton: ButtonState?,
-    /** What moving this pool does to its privacy, in red under the card; Orchard also offers the Ironwood migration. */
+    /** What moving this pool does to its privacy, in red above the buttons; Orchard adds a Move to Ironwood button. */
     val warning: WarningState?,
     val doneButton: ButtonState,
     override val onBack: () -> Unit,
@@ -36,8 +36,8 @@ data class PqEditAmountState(
 
     data class WarningState(
         val text: StringResource,
-        /** "Migrate Orchard Funds to Ironwood": only on the Orchard warning. */
-        val link: ButtonState?,
+        /** "Move to Ironwood", above Done: only on the Orchard warning. */
+        val button: ButtonState?,
     )
 
     /** The card of the pool being edited: header with its checkbox, then the amount in ZEC and in fiat. */
@@ -137,8 +137,8 @@ data class PqEditAmountState(
                 useFullBalanceButton = ButtonState(stringRes("Use Full Balance")).takeIf { isTwoPools },
                 warning =
                     WarningState(
-                        text = stringRes("Orchard funds are shielded but not quantum-recoverable."),
-                        link = ButtonState(stringRes("Migrate Orchard Funds to Ironwood"), onClick = {})
+                        text = stringRes("Orchard funds aren't quantum recoverable. Migrate to Ironwood instead."),
+                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.TERTIARY, onClick = {})
                     ),
                 isDoneEnabled = !isError,
                 onDoneClick = {},

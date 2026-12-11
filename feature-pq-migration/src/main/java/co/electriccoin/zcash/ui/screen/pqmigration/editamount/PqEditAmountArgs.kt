@@ -68,9 +68,9 @@ fun PqEditAmountView(state: PqEditAmountState?) {
     ZashiScreenModalBottomSheet(
         state = state,
         content = { innerState, contentPadding ->
-            // The pool card scrolls, while the "Moving X of Y" line and Done stay pinned at the bottom, above the
-            // keyboard. The sheet always has its full height, so opening the keyboard does not move it. The keyboard's
-            // action key closes the keyboard.
+            // The pool card and the "Moving X of Y" line scroll, while the warning and the buttons stay pinned at the
+            // bottom, above the keyboard. The sheet always has its full height, so opening the keyboard does not move
+            // it. The keyboard's action key closes the keyboard.
             val scrollState = rememberScrollState()
             val keyboardController = LocalSoftwareKeyboardController.current
             val keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
@@ -105,10 +105,8 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                     Spacer(24.dp)
                     PoolCard(it, keyboardOptions, keyboardActions)
                 }
-                innerState.warning?.let {
-                    Spacer(12.dp)
-                    Warning(it)
-                }
+                Spacer(24.dp)
+                Moving(innerState)
                 Spacer(16.dp)
             }
             Column(
@@ -119,8 +117,14 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                         .padding(bottom = contentPadding.calculateBottomPadding())
             ) {
                 Spacer(8.dp)
-                Moving(innerState)
-                Spacer(24.dp)
+                innerState.warning?.let {
+                    Warning(it)
+                    Spacer(24.dp)
+                    it.button?.let { button ->
+                        ZashiButton(state = button, modifier = Modifier.fillMaxWidth())
+                        Spacer(12.dp)
+                    }
+                }
                 ZashiButton(state = innerState.doneButton, modifier = Modifier.fillMaxWidth())
             }
         }
@@ -182,9 +186,23 @@ private fun PoolCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = ZashiColors.Surfaces.bgPrimary,
-        border = BorderStroke(2.dp, ZashiColors.Text.textPrimary),
+        // A cleared pool is collapsed to its header: nothing moves, so there is no amount to edit.
+        border =
+            if (state.isIncluded) {
+                BorderStroke(2.dp, ZashiColors.Text.textPrimary)
+            } else {
+                BorderStroke(1.dp, ZashiColors.Surfaces.strokeSecondary)
+            },
     ) {
-        Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp)) {
+        Column(
+            modifier =
+                Modifier.padding(
+                    start = 16.dp,
+                    top = 12.dp,
+                    end = 16.dp,
+                    bottom = if (state.isIncluded) 16.dp else 12.dp
+                )
+        ) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -217,86 +235,76 @@ private fun PoolCard(
                     ZashiCheckboxIndicator(state.isIncluded)
                 }
             }
-            Spacer(12.dp)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = state.amountLabel.getValue(),
-                    style = ZashiTypography.textSm,
-                    fontWeight = FontWeight.Medium,
-                    color = ZashiColors.Text.textPrimary,
-                )
-                ZashiMaxChip(state = state.maxChip)
-            }
-            Spacer(6.dp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // The same two-way field row as the Pay screen: typing in either field fills the other.
-                ZashiNumberTextField(
-                    modifier = Modifier.weight(1f),
-                    state = state.zecField,
-                    keyboardOptions = keyboardOptions,
-                    keyboardActions = keyboardActions,
-                    prefix = { Image(painter = painterResource(R.drawable.ic_send_zashi), contentDescription = null) },
-                )
-                Spacer(4.dp)
-                Image(painter = painterResource(R.drawable.ic_send_convert), contentDescription = null)
-                Spacer(4.dp)
-                ZashiNumberTextField(
-                    modifier = Modifier.weight(1f),
-                    state = state.fiatField,
-                    keyboardOptions = keyboardOptions,
-                    keyboardActions = keyboardActions,
-                    prefix = {
-                        Text(
-                            text = state.fiatSymbol.getValue(),
-                            style = ZashiTypography.textMd,
-                            color = ZashiColors.Text.textPrimary,
-                        )
-                    },
-                )
+            if (state.isIncluded) {
+                Spacer(12.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = state.amountLabel.getValue(),
+                        style = ZashiTypography.textSm,
+                        fontWeight = FontWeight.Medium,
+                        color = ZashiColors.Text.textPrimary,
+                    )
+                    ZashiMaxChip(state = state.maxChip)
+                }
+                Spacer(6.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The same two-way field row as the Pay screen: typing in either field fills the other.
+                    ZashiNumberTextField(
+                        modifier = Modifier.weight(1f),
+                        state = state.zecField,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
+                        prefix = {
+                            Image(painter = painterResource(R.drawable.ic_send_zashi), contentDescription = null)
+                        },
+                    )
+                    Spacer(4.dp)
+                    Image(painter = painterResource(R.drawable.ic_send_convert), contentDescription = null)
+                    Spacer(4.dp)
+                    ZashiNumberTextField(
+                        modifier = Modifier.weight(1f),
+                        state = state.fiatField,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
+                        prefix = {
+                            Text(
+                                text = state.fiatSymbol.getValue(),
+                                style = ZashiTypography.textMd,
+                                color = ZashiColors.Text.textPrimary,
+                            )
+                        },
+                    )
+                }
             }
         }
     }
 }
 
-/** The red note under the card: a warning icon and the text, then the optional link, centered. */
+/** The red note above the buttons: a warning icon and the text. */
 @Composable
 private fun Warning(state: PqEditAmountState.WarningState) {
     val color = ZashiColors.Utility.WarningYellow.utilityOrange700
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_warning_triangle),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(color),
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                modifier = Modifier.weight(1f),
-                text = state.text.getValue(),
-                style = ZashiTypography.textXs,
-                color = color,
-            )
-        }
-        state.link?.let {
-            Spacer(8.dp)
-            Text(
-                modifier = Modifier.fillMaxWidth().clickable(onClick = it.onClick),
-                text = it.text.getValue(),
-                style = ZashiTypography.textXs,
-                fontWeight = FontWeight.SemiBold,
-                textDecoration = TextDecoration.Underline,
-                textAlign = TextAlign.Center,
-                color = ZashiColors.Text.textPrimary,
-            )
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_warning_triangle),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(color),
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            modifier = Modifier.weight(1f),
+            text = state.text.getValue(),
+            style = ZashiTypography.textXs,
+            color = color,
+        )
     }
 }
 
