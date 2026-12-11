@@ -10,6 +10,7 @@ import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ledger.R
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.model.LEDGER_MAX_ACCOUNT_INDEX
 import co.electriccoin.zcash.ui.common.model.LedgerIssue
 import co.electriccoin.zcash.ui.common.model.LedgerIssueContext
 import co.electriccoin.zcash.ui.common.model.LedgerIssueKind
@@ -594,10 +595,7 @@ private fun parseAccountIndex(text: String): Long? =
 
 private const val MIN_ACCOUNT_INDEX = 0L
 
-/**
- * The highest account the Ledger Zcash app derives, pczt_ledger's `MAX_BIP44_ACCOUNT`.
- */
-private const val MAX_ACCOUNT_INDEX = 100L
+private const val MAX_ACCOUNT_INDEX = LEDGER_MAX_ACCOUNT_INDEX
 
 private data class LedgerScanPageCopy(
     @get:StringRes val title: Int,

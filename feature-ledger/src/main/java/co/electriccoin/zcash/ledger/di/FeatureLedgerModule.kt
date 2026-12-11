@@ -25,6 +25,7 @@ import co.electriccoin.zcash.ui.common.usecase.CancelLedgerSigningUseCase
 import co.electriccoin.zcash.ui.common.usecase.ConnectLedgerDeviceUseCase
 import co.electriccoin.zcash.ui.common.usecase.CreateLedgerAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToLedgerRepairUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveLedgerAppUpdateSuggestedUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveLedgerDevicesUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveLedgerSigningStateUseCase
 import co.electriccoin.zcash.ui.common.usecase.OpenLedgerZcashAppUseCase
@@ -78,6 +79,7 @@ val featureLedgerModule =
         factoryOf(::OpenLedgerZcashAppUseCase)
         singleOf(::SubmitLedgerProposalUseCase)
         factoryOf(::ObserveLedgerSigningStateUseCase)
+        factoryOf(::ObserveLedgerAppUpdateSuggestedUseCase)
         factoryOf(::StartLedgerSigningUseCase)
         factoryOf(::SelectLedgerSigningDeviceUseCase)
         factoryOf(::RetryLedgerSigningUseCase)

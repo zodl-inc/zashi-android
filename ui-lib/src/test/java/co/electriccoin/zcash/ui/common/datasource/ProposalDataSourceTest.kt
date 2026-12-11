@@ -12,6 +12,8 @@ import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZecSend
 import cash.z.ecc.android.sdk.type.AddressType
+import co.electriccoin.zcash.ui.common.model.LedgerAccount
+import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
@@ -44,6 +46,12 @@ import kotlin.test.assertTrue
 class ProposalDataSourceTest {
     private val account =
         mockk<ZodlAccount> {
+            every { sdkAccount } returns mockk(relaxed = true)
+            every { isSpendable } returns true
+        }
+
+    private val ledgerAccount =
+        mockk<LedgerAccount> {
             every { sdkAccount } returns mockk(relaxed = true)
             every { isSpendable } returns true
         }
@@ -401,6 +409,109 @@ class ProposalDataSourceTest {
             assertTrue(thrown.cause is IllegalStateException)
         }
 
+    /**
+     * Ledger Zcash app 3.11.1 and later never shows a zero-value shielded output, so a Ledger
+     * account is refused a 0 ZEC send before the SDK is asked for any proposal.
+     */
+    @Test
+    fun aZeroValueSendFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+
+            val thrown =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createProposal(ledgerAccount, send(amount = Zatoshi(0L)))
+                }
+
+            assertIs<LedgerZeroValueSendException>(thrown.cause)
+            coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aNonZeroSendFromALedgerAccountIsProposed() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
+
+            dataSource(synchronizer).createProposal(ledgerAccount, send(amount = Zatoshi(1L)))
+
+            coVerify(exactly = 1) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aZeroValueSendFromASoftwareAccountIsStillProposed() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
+
+            dataSource(synchronizer).createProposal(account, send(amount = Zatoshi(0L)))
+
+            coVerify(exactly = 1) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aZeroValueZip321PaymentFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            val uri = "zcash:${WalletAddressFixture.UNIFIED_ADDRESS_STRING}?amount=0&memo=SGk"
+
+            val thrown =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createZip321Proposal(ledgerAccount, uri)
+                }
+
+            assertIs<LedgerZeroValueSendException>(thrown.cause)
+            coVerify(exactly = 0) { synchronizer.proposeFulfillingPaymentUri(any(), any(), any()) }
+        }
+
+    /**
+     * Swap and pay proposals pay the quote's ZEC amount, so a Ledger account is refused a zero one
+     * before the SDK is asked, for both the exact-input and the exact-output direction.
+     */
+    @Test
+    fun aZeroValueSwapOrPayFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            val zero = send(amount = Zatoshi(0L))
+
+            val input =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createExactInputProposal(ledgerAccount, zero, mockk())
+                }
+            val output =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createExactOutputProposal(ledgerAccount, zero, mockk())
+                }
+
+            assertIs<LedgerZeroValueSendException>(input.cause)
+            assertIs<LedgerZeroValueSendException>(output.cause)
+            coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aNonZeroSwapOrPayFromALedgerAccountIsProposed() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
+
+            dataSource(synchronizer).createExactInputProposal(ledgerAccount, send(amount = Zatoshi(1L)), mockk())
+            dataSource(synchronizer).createExactOutputProposal(ledgerAccount, send(amount = Zatoshi(1L)), mockk())
+
+            coVerify(exactly = 2) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aZeroValueSwapOrPayFromASoftwareAccountIsStillProposed() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
+
+            dataSource(synchronizer).createExactInputProposal(account, send(amount = Zatoshi(0L)), mockk())
+            dataSource(synchronizer).createExactOutputProposal(account, send(amount = Zatoshi(0L)), mockk())
+
+            coVerify(exactly = 2) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
     private fun proposalPaying(amount: Zatoshi): Proposal = mockk { every { totalPaymentAmount() } returns amount }
 
     /**
@@ -520,10 +631,10 @@ class ProposalDataSourceTest {
             signerCapabilitiesProvider = signerCapabilities
         )
 
-    private suspend fun send(): ZecSend =
+    private suspend fun send(amount: Zatoshi = Zatoshi(AMOUNT)): ZecSend =
         ZecSend(
             destination = WalletAddress.Unified.new(RECIPIENT),
-            amount = Zatoshi(AMOUNT),
+            amount = amount,
             memo = Memo(""),
             proposal = null
         )

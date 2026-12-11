@@ -17,6 +17,26 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
   funds, and only for the Zodl account, not Keystone, Ledger or view-only ones): a flow to move transparent and shielded funds to a Quantum Safe address, reachable from the Home "More" sheet,
   the Pool Balances sheet and a Home prompt. Includes the Select Funds, Edit Amount, Review and success screens, a
   Quantum Safe card with an explainer on Receive, and the `PQ_TRANSPARENT` address type.
+- Ledger and Keystone: the send form now says under the address field that the account can't send to a TEX
+  address, so the "not supported" message on Review is no longer the only hint. Other accounts are unchanged.
+- Ledger: when shielding, the sign sheet says that the internal Zodl address the Ledger shows is the user's own and expected.
+- Ledger: while the device reviews a payment, the sign sheet shows the complete recipient address, so it can be
+  compared with the one on the device.
+- Ledger: when the connected Zcash app is older than 3.11.0, the sign sheet suggests updating it in Ledger Live to
+  see the full address on the device. Signing keeps working.
+- Ledger: signing passes the other accounts paired with the same Ledger to the device, so a payment to one of your
+  own accounts is shown on the device as that account (Zcash app 3.10.0 or later).
+- Ledger: signing shows a distinct message when the transaction's recipient address couldn't be checked against the
+  payment, and one that points to updating the Zcash app when the connected app version can't show every output.
+
+### Changed:
+
+- Ledger: Swap and Pay no longer create a proposal for a 0 ZEC amount from a Ledger account; the error dialog says why.
+- Ledger: Send no longer accepts 0 ZEC from a Ledger account, which Zcash app 3.11.1 and later would sign without
+  showing the memo. The amount field says why, Review stays off, and no proposal is created. Other accounts are
+  unchanged.
+- Ledger: the "Transaction Rejected" message now covers both ways the device answers a refusal, that the transaction
+  was rejected on the Ledger or that the Ledger couldn't verify it.
 
 ## [3.23.0 (4116)] - 2026-12-08
 

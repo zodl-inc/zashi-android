@@ -2,8 +2,11 @@ package co.electriccoin.zcash.ui.common.repository
 
 import cash.z.ecc.android.sdk.exception.LedgerException
 import cash.z.ecc.android.sdk.exception.PcztException
+import cash.z.ecc.android.sdk.ledger.LedgerAppVersion
+import cash.z.ecc.android.sdk.ledger.LedgerSiblingAccount
 import cash.z.ecc.android.sdk.ledger.LedgerSigningProgress
 import cash.z.ecc.android.sdk.model.Pczt
+import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.common.datasource.LedgerBindingUnusableException
 import co.electriccoin.zcash.ui.common.model.LedgerIssueKind
 import co.electriccoin.zcash.ui.common.model.LedgerIssueRetry
@@ -51,7 +54,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
 
             val progress = slot<(LedgerSigningProgress) -> Unit>()
             val signed = Pczt(byteArrayOf(5))
-            coEvery { ledgerSigningDataSource.sign(any(), any(), capture(progress)) } coAnswers {
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), capture(progress)) } coAnswers {
                 progress.captured(LedgerSigningProgress.IdentifyingDevice)
                 assertEquals(LedgerSigningState.Streaming(0, 0), repository.signingState.value)
 
@@ -84,7 +87,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             runCurrent()
             every { ledgerSigningDataSource.isLinked } returns true
             val signed = Pczt(byteArrayOf(5))
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } returns signed
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns signed
             val submitResult = mockk<SubmitResult>(relaxed = true)
             coEvery { proposalDataSource.submitTransaction(proofsPczt, signed) } returns submitResult
 
@@ -96,6 +99,106 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
 
             assertEquals(submitResult, result)
             coVerify(exactly = 1) { proposalDataSource.submitTransaction(proofsPczt, signed) }
+        }
+
+    /**
+     * Signing declares the device's other accounts, and only those, so the device shows a payment to
+     * one of them as that account.
+     */
+    @Test
+    fun signingDeclaresTheOtherAccountsOfTheSameDeviceAsSiblings() =
+        runTest(dispatcher) {
+            val signing = ledgerAccount()
+            val sibling = ledgerAccount(uuidSeed = 1, zip32AccountIndex = 1L)
+            val otherDevice = ledgerAccount(uuidSeed = 2, deviceIdentity = "tpk0-cafe", zip32AccountIndex = 2L)
+            givenPczt(signing)
+            coEvery { accountDataSource.getAllAccounts() } returns listOf(signing, sibling, otherDevice)
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            val siblings = slot<List<LedgerSiblingAccount>>()
+            coEvery { ledgerSigningDataSource.sign(any(), any(), capture(siblings), any()) } returns
+                Pczt(byteArrayOf(5))
+
+            repository.startSigning()
+            runCurrent()
+
+            assertEquals(
+                listOf(LedgerSiblingAccount(sibling.sdkAccount.accountUuid, Zip32AccountIndex.new(1L))),
+                siblings.captured
+            )
+        }
+
+    /**
+     * An app that predates the whole-address display gets a suggestion to update, and signing goes
+     * on regardless.
+     */
+    @Test
+    fun anAppThatDoesNotShowTheWholeAddressSuggestsAnUpdateAndStillSigns() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns appVersion(supportsUserAddressExtension = false)
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+            assertFalse(repository.isAppUpdateSuggested.value)
+
+            repository.startSigning()
+            runCurrent()
+
+            assertTrue(repository.isAppUpdateSuggested.value)
+            assertEquals(LedgerSigningState.Signed, repository.signingState.value)
+        }
+
+    @Test
+    fun anAppThatShowsTheWholeAddressSuggestsNoUpdate() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns appVersion(supportsUserAddressExtension = true)
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+
+            repository.startSigning()
+            runCurrent()
+
+            assertFalse(repository.isAppUpdateSuggested.value)
+        }
+
+    @Test
+    fun anUnreadAppVersionSuggestsNoUpdate() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns null
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+
+            repository.startSigning()
+            runCurrent()
+
+            assertFalse(repository.isAppUpdateSuggested.value)
+        }
+
+    @Test
+    fun cancellingTheSessionWithdrawsTheSuggestion() =
+        runTest(dispatcher) {
+            givenPczt(ledgerAccount())
+            runCurrent()
+            every { ledgerSigningDataSource.isLinked } returns true
+            every { ledgerSigningDataSource.appVersion } returns appVersion(supportsUserAddressExtension = false)
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
+            repository.startSigning()
+            runCurrent()
+            assertTrue(repository.isAppUpdateSuggested.value)
+
+            repository.cancelSigning()
+
+            assertFalse(repository.isAppUpdateSuggested.value)
+        }
+
+    private fun appVersion(supportsUserAddressExtension: Boolean) =
+        mockk<LedgerAppVersion> {
+            every { this@mockk.supportsUserAddressExtension } returns supportsUserAddressExtension
         }
 
     @Test
@@ -124,7 +227,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
         runCurrent()
         every { ledgerSigningDataSource.isLinked } returns true
         val signed = Pczt(byteArrayOf(5))
-        coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } returns signed
+        coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns signed
         coEvery { proposalDataSource.submitTransaction(proofsPczt, signed) } returns result
         repository.startSigning()
         runCurrent()
@@ -139,7 +242,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             var signCalls = 0
             val signed = Pczt(byteArrayOf(5))
             val rejected = mockk<LedgerException.UserRejected>(relaxed = true) { every { isRestartable } returns true }
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } coAnswers {
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } coAnswers {
                 signCalls++
                 if (signCalls == 1) throw rejected else signed
             }
@@ -170,7 +273,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             var signCalls = 0
             val signed = Pczt(byteArrayOf(5))
             val disconnected = mockk<LedgerException.Disconnected>(relaxed = true)
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } coAnswers {
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } coAnswers {
                 signCalls++
                 if (signCalls == 1) {
                     linked = false
@@ -229,7 +332,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
 
             every { ledgerSigningDataSource.isLinked } returns true
             val signed = Pczt(byteArrayOf(5))
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } returns signed
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns signed
             val submitResult = mockk<SubmitResult>(relaxed = true)
             coEvery { proposalDataSource.submitTransaction(proofsPczt, signed) } returns submitResult
             repository.startSigning()
@@ -275,7 +378,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             givenPczt(ledgerAccount(), proofsError = proofsError, proofsGate = proofsGate)
             runCurrent()
             every { ledgerSigningDataSource.isLinked } returns true
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } returns Pczt(byteArrayOf(5))
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
 
             repository.startSigning()
             runCurrent()
@@ -298,7 +401,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             givenPczt(ledgerAccount())
             runCurrent()
             every { ledgerSigningDataSource.isLinked } returns true
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } returns Pczt(byteArrayOf(5))
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
             val submitResult = mockk<SubmitResult>(relaxed = true)
             coEvery { proposalDataSource.submitTransaction(any<Pczt>(), any<Pczt>()) } returns submitResult
             repository.startSigning()
@@ -328,7 +431,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             var signCalls = 0
             val signed = Pczt(byteArrayOf(5))
             val rejected = mockk<LedgerException.UserRejected>(relaxed = true)
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } coAnswers {
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } coAnswers {
                 signCalls++
                 if (signCalls == 1) throw rejected else signed
             }
@@ -356,7 +459,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             givenPczt(ledgerAccount())
             runCurrent()
             every { ledgerSigningDataSource.isLinked } returns true
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } throws
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } throws
                 LedgerBindingUnusableException(IllegalArgumentException("corrupt"))
 
             repository.startSigning()
@@ -401,7 +504,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             var signCalls = 0
             val signed = Pczt(byteArrayOf(5))
             val disconnected = mockk<LedgerException.Disconnected>(relaxed = true)
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } coAnswers {
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } coAnswers {
                 signCalls++
                 if (signCalls == 1) {
                     repository.cancelSigning()
@@ -426,7 +529,7 @@ class LedgerProposalRepositoryTest : LedgerProposalRepositoryTestBase() {
             givenPczt(ledgerAccount())
             runCurrent()
             every { ledgerSigningDataSource.isLinked } returns true
-            coEvery { ledgerSigningDataSource.sign(any(), any(), any()) } returns Pczt(byteArrayOf(5))
+            coEvery { ledgerSigningDataSource.sign(any(), any(), any(), any()) } returns Pczt(byteArrayOf(5))
             repository.startSigning()
             runCurrent()
             assertEquals(LedgerSigningState.Signed, repository.signingState.value)

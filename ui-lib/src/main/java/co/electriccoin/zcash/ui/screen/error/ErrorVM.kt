@@ -8,6 +8,7 @@ import co.electriccoin.zcash.ui.common.datasource.SwapProposalStaleException
 import co.electriccoin.zcash.ui.common.datasource.SwapQuoteExpiredException
 import co.electriccoin.zcash.ui.common.model.AccountOperationUnsupportedException
 import co.electriccoin.zcash.ui.common.model.KeystoneFirmwareVersion
+import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapMode
 import co.electriccoin.zcash.ui.common.model.errorCopy
@@ -172,6 +173,8 @@ class ErrorVM(
                 is SwapProposalStaleException -> exception.mode
                 else -> null
             }
+        val isLedgerZeroValue =
+            args.exception is LedgerZeroValueSendException || args.exception.cause is LedgerZeroValueSendException
         return ErrorState(
             title =
                 when {
@@ -183,6 +186,10 @@ class ErrorVM(
                 when {
                     unsupported != null -> {
                         unsupported.message
+                    }
+
+                    isLedgerZeroValue -> {
+                        stringRes(R.string.send_error_ledgerZeroAmount)
                     }
 
                     unavailableQuoteMode == SwapMode.EXACT_OUTPUT -> {
