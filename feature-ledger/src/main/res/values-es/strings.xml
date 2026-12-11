@@ -84,7 +84,8 @@
     <string name="ledger_error_bluetoothOff_inlineTitle">El Bluetooth está desactivado en tu dispositivo</string>
     <string name="ledger_error_bluetoothOff_message">Activa el Bluetooth en Ajustes para conectarte a tu Ledger.</string>
     <string name="ledger_error_appTooOld_title">Actualiza la aplicación Zcash</string>
-    <string name="ledger_error_appTooOld_message">La aplicación Zcash de tu Ledger está desactualizada. Actualízala a la versión %1$s o posterior con Ledger Live e inténtalo de nuevo.</string>
+    <!-- MOB-2984: needs translation review -->
+    <string name="ledger_error_appTooOld_message">Actualiza la aplicación Zcash de tu Ledger a la versión %1$s o posterior en Ledger Live e inténtalo de nuevo.</string>
     <string name="ledger_error_appNotInstalled_title">Instala la aplicación Zcash</string>
     <string name="ledger_error_appNotInstalled_message">La aplicación Zcash no está instalada en tu Ledger. Instálala con Ledger Live e inténtalo de nuevo.</string>
     <string name="ledger_error_openAppRejected_title">Abre la aplicación Zcash</string>
@@ -111,7 +112,8 @@
     <string name="ledger_sign_recipient_title">Dirección del destinatario</string>
     <string name="ledger_sign_recipient_hint">Comprueba que la dirección completa en tu Ledger coincide con esta.</string>
     <string name="ledger_sign_recipient_hintPartial">Tu Ledger podría mostrar solo una parte de esta dirección.</string>
-    <string name="ledger_sign_shielding_address_note">Tu Ledger mostrará una dirección interna de Zodl al proteger tus fondos. Es tu propia dirección y es lo esperado.</string>
+    <!-- MOB-2984: needs translation review -->
+    <string name="ledger_sign_shielding_address_note">Al blindar, tu Ledger muestra que los fondos van a tu propia cuenta, nombrada por su número, como “1st Account”. Es lo esperado.</string>
 
     <!-- Signing error sheets -->
     <string name="ledger_sign_error_rejected_title">Transacción no aprobada</string>
@@ -122,7 +124,8 @@
     <string name="ledger_sign_error_wrongDevice_title">Ledger incorrecto</string>
     <string name="ledger_sign_error_wrongDevice_message">Este no es el Ledger con el que se conectó esta cuenta. Conecta ese Ledger e inténtalo de nuevo.</string>
     <string name="ledger_sign_error_notSignable_title">No se puede firmar esta transacción</string>
-    <string name="ledger_sign_error_notSignable_message">Tu Ledger no puede firmar esta transacción. No se envió nada.</string>
+    <!-- MOB-2984: needs translation review -->
+    <string name="ledger_sign_error_notSignable_message">Tu Ledger no puede firmar una transacción armada de esta forma, así que no se envió nada y tus fondos no se movieron. Volver a intentarlo no lo cambiará.</string>
     <string name="ledger_sign_error_userAddressRefused_title">No se puede comprobar la dirección</string>
     <string name="ledger_sign_error_userAddressRefused_message">Tu Ledger no puede comprobar la dirección de este pago. No se envió nada. Cancela y revisa el pago de nuevo.</string>
     <string name="ledger_sign_error_outputNotReviewable_title">Actualiza la app de Zcash</string>

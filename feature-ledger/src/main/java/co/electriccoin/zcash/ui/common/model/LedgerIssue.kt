@@ -520,10 +520,11 @@ private fun disconnected(context: LedgerIssueContext) =
     }
 
 /**
- * The oldest Zcash app on the Ledger that can sign PCZTs; the SDK refuses an older one with
- * [LedgerException.AppTooOld].
+ * The oldest Zcash app on the Ledger the SDK pairs with and signs with, the first that accepts the
+ * NU8 consensus branch; the SDK refuses an older one with [LedgerException.AppTooOld], at pairing
+ * and at signing.
  */
-internal const val LEDGER_ZCASH_APP_MIN_VERSION = "3.6.0"
+internal const val LEDGER_ZCASH_APP_MIN_VERSION = "3.12.0"
 
 private fun issue(
     kind: LedgerIssueKind,

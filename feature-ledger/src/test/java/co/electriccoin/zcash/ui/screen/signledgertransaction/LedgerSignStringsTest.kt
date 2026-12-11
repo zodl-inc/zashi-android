@@ -47,8 +47,8 @@ class LedgerSignStringsTest {
             "ledger_sign_signing" to "Signing your transaction",
             "ledger_sign_cancel" to "Cancel Transaction",
             "ledger_sign_shielding_address_note" to
-                "Your Ledger will show an internal Zodl address while shielding. " +
-                "That’s your own address, and it’s expected.",
+                "While shielding, your Ledger shows the funds going to your own account, named by its number, " +
+                "such as “1st Account”. That’s expected.",
             "ledger_sign_error_openAppRejected_title" to "Zcash App Not Opened",
             "ledger_sign_error_openAppRejected_message" to
                 "You declined opening the Zcash app on your Ledger. Try again and confirm “Open Zcash” on your device.",
