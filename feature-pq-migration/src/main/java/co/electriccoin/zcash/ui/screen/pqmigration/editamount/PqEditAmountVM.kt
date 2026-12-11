@@ -33,10 +33,12 @@ import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.pqmigration.common.label
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -63,11 +65,15 @@ class PqEditAmountVM(
         swapRepository.requestRefreshAssets()
     }
 
+    // One held copy shared by the drawer and Done, so a sync's brief zero cannot make Done see other balances.
+    private val balances: StateFlow<BalancePools?> =
+        spendablePools.observe().heldWhileEmpty().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val state: StateFlow<PqEditAmountState?> =
         combine(
             draft,
             selectionRepository.selection,
-            spendablePools.observe().heldWhileEmpty(),
+            balances.filterNotNull(),
             exchangeRateRepository.state,
             swapRepository.assets,
             ::createState
@@ -238,7 +244,7 @@ class PqEditAmountVM(
     // Writes the whole balance of every pool into the draft; a saved custom amount must not survive this.
     private fun onUseFullBalanceClick() {
         viewModelScope.launch {
-            val balances = spendablePools.observe().filterNotNull().first()
+            val balances = balances.filterNotNull().first()
             draft.update {
                 Draft(
                     editedPool = it.editedPool,
@@ -256,7 +262,7 @@ class PqEditAmountVM(
 
     /** Writes the draft to the selection; false (nothing written) when an amount is invalid for current balances. */
     private suspend fun commit(): Boolean {
-        val balances = spendablePools.observe().filterNotNull().first()
+        val balances = balances.filterNotNull().first()
         val current = draft.value
         val selection = selectionRepository.selection.value
         val amounts =
