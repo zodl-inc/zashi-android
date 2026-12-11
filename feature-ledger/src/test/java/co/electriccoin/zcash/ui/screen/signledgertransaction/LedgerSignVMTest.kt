@@ -175,28 +175,6 @@ class LedgerSignVMTest {
             assertEquals(R.string.ledger_sign_recipient_hint, recipient.hint.resourceId())
         }
 
-    /**
-     * An app that predates the whole-address display shows only part of the address, so the hint
-     * says that rather than asking for a match; the address itself is still shown whole.
-     */
-    @Test
-    fun anOutdatedAppGetsThePartialAddressHintAndStillTheWholeAddress() =
-        runTest(dispatcher) {
-            val vm =
-                vm(
-                    signingState = MutableStateFlow(LedgerSigningState.AwaitingReview),
-                    isAppUpdateSuggested = MutableStateFlow(true),
-                    proposal = sendProposalTo(LONG_UNIFIED_ADDRESS),
-                )
-            collect(vm)
-            runCurrent()
-
-            val recipient = (vm.state.value?.content as LedgerSignContent.Progress).recipient
-            assertNotNull(recipient)
-            assertEquals(LONG_UNIFIED_ADDRESS, recipient.address)
-            assertEquals(R.string.ledger_sign_recipient_hintPartial, recipient.hint.resourceId())
-        }
-
     @Test
     fun theRecipientIsShownOnlyWhileTheDeviceReviewsTheTransaction() =
         runTest(dispatcher) {
@@ -232,26 +210,23 @@ class LedgerSignVMTest {
         }
 
     /**
-     * A shielding has no external output, so the device shows an own address; the sheet says so instead of
-     * showing an address or a hint, whatever the app version.
+     * A shielding has no external output, so the device shows the user's own account; the sheet says so
+     * instead of showing an address or a hint.
      */
     @Test
     fun aShieldingExplainsTheOwnAddressWhileTheDeviceReviews() =
         runTest(dispatcher) {
-            listOf(false, true).forEach { isAppUpdateSuggested ->
-                val vm =
-                    vm(
-                        signingState = MutableStateFlow(LedgerSigningState.AwaitingReview),
-                        isAppUpdateSuggested = MutableStateFlow(isAppUpdateSuggested),
-                        proposal = mockk<ShieldTransactionProposal>(),
-                    )
-                collect(vm)
-                runCurrent()
+            val vm =
+                vm(
+                    signingState = MutableStateFlow(LedgerSigningState.AwaitingReview),
+                    proposal = mockk<ShieldTransactionProposal>(),
+                )
+            collect(vm)
+            runCurrent()
 
-                val content = vm.state.value?.content as LedgerSignContent.Progress
-                assertEquals(R.string.ledger_sign_shielding_address_note, content.notice?.resourceId())
-                assertNull(content.recipient, "update suggested: $isAppUpdateSuggested")
-            }
+            val content = vm.state.value?.content as LedgerSignContent.Progress
+            assertEquals(R.string.ledger_sign_shielding_address_note, content.notice?.resourceId())
+            assertNull(content.recipient)
         }
 
     @Test
@@ -333,19 +308,20 @@ class LedgerSignVMTest {
     }
 
     /**
-     * The suggestion to update the Zcash app rides on every waiting phase that shows the status,
-     * while the app is older than the whole-address display, and is gone once it is not.
+     * Zcash app 3.12.0, the oldest the SDK signs with, shows the whole address, so no phase of a send
+     * suggests updating the app.
      */
     @Test
-    fun theUpdateSuggestionIsShownInEveryProgressPhaseWhileTheAppIsOutdated() =
+    fun noProgressPhaseOfASendCarriesANotice() =
         runTest(dispatcher) {
-            val signingState = MutableStateFlow<LedgerSigningState?>(LedgerSigningState.Preparing)
-            val isAppUpdateSuggested = MutableStateFlow(true)
-            val vm = vm(signingState = signingState, isAppUpdateSuggested = isAppUpdateSuggested)
+            val signingState = MutableStateFlow<LedgerSigningState?>(LedgerSigningState.Connecting)
+            val vm = vm(signingState = signingState, proposal = sendProposalTo(LONG_UNIFIED_ADDRESS))
             collect(vm)
             runCurrent()
 
             listOf(
+                LedgerSigningState.Connecting,
+                LedgerSigningState.OpeningZcashApp,
                 LedgerSigningState.Preparing,
                 LedgerSigningState.Streaming(2, 9),
                 LedgerSigningState.AwaitingReview,
@@ -355,44 +331,8 @@ class LedgerSignVMTest {
                 runCurrent()
                 val content = vm.state.value?.content
                 assertTrue(content is LedgerSignContent.Progress, state.toString())
-                assertEquals(R.string.ledger_sign_updateSuggestion, content.notice?.resourceId(), state.toString())
+                assertNull(content.notice, state.toString())
             }
-
-            isAppUpdateSuggested.value = false
-            runCurrent()
-            assertNull((vm.state.value?.content as LedgerSignContent.Progress).notice)
-        }
-
-    @Test
-    fun withoutASuggestionTheProgressCarriesNoNotice() =
-        runTest(dispatcher) {
-            val vm = vm(signingState = MutableStateFlow(LedgerSigningState.AwaitingReview))
-            collect(vm)
-            runCurrent()
-
-            assertNull((vm.state.value?.content as LedgerSignContent.Progress).notice)
-        }
-
-    /**
-     * The suggestion never blocks signing: Cancel Transaction stays enabled and the sheet keeps
-     * showing the phase it is in rather than an issue.
-     */
-    @Test
-    fun theUpdateSuggestionDoesNotBlockTheSession() =
-        runTest(dispatcher) {
-            val vm =
-                vm(
-                    signingState = MutableStateFlow(LedgerSigningState.AwaitingReview),
-                    isAppUpdateSuggested = MutableStateFlow(true),
-                )
-            collect(vm)
-            runCurrent()
-
-            val state = vm.state.value
-            val content = state?.content
-            assertTrue(content is LedgerSignContent.Progress)
-            assertEquals(true, state.cancelButton.isEnabled)
-            assertEquals(R.string.ledger_sign_awaitingReview, content.status.resourceId())
         }
 
     @Test
@@ -969,7 +909,6 @@ class LedgerSignVMTest {
 
     private fun vm(
         signingState: MutableStateFlow<LedgerSigningState?> = MutableStateFlow(null),
-        isAppUpdateSuggested: MutableStateFlow<Boolean> = MutableStateFlow(false),
         hasProposal: Boolean = true,
         proposal: TransactionProposal? = null,
         startLedgerSigning: StartLedgerSigningUseCase = mockk(relaxed = true),
@@ -984,10 +923,6 @@ class LedgerSignVMTest {
         observeLedgerSigningState =
             mockk {
                 every { this@mockk.invoke() } returns signingState
-            },
-        observeLedgerAppUpdateSuggested =
-            mockk {
-                every { this@mockk.invoke() } returns isAppUpdateSuggested
             },
         observeProposal =
             mockk<ObserveProposalUseCase> {

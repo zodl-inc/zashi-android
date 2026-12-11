@@ -107,10 +107,8 @@
     <string name="ledger_sign_streaming">Sending the details to your Ledger</string>
     <string name="ledger_sign_awaitingReview">Check and approve on your Ledger</string>
     <string name="ledger_sign_signing">Signing your transaction</string>
-    <string name="ledger_sign_updateSuggestion">Update the Zcash app in Ledger Live to see the full address on your Ledger. You can still continue with this version.</string>
     <string name="ledger_sign_recipient_title">Recipient address</string>
     <string name="ledger_sign_recipient_hint">Check that the whole address on your Ledger matches this one.</string>
-    <string name="ledger_sign_recipient_hintPartial">Your Ledger may show only part of this address.</string>
     <string name="ledger_sign_shielding_address_note">While shielding, your Ledger shows the funds going to your own account, named by its number, such as “1st Account”. That’s expected.</string>
 
     <!-- Signing error sheets -->

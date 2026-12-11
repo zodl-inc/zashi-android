@@ -23,8 +23,6 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
   by its number ("1st Account"), as Zcash app 3.11.3 and later do, and that this is expected.
 - Ledger: while the device reviews a payment, the sign sheet shows the complete recipient address, so it can be
   compared with the one on the device.
-- Ledger: when the connected Zcash app is older than 3.11.0, the sign sheet suggests updating it in Ledger Live to
-  see the full address on the device. Signing keeps working.
 - Ledger: signing passes the other accounts paired with the same Ledger to the device, so a payment to one of your
   own accounts is shown on the device as that account (Zcash app 3.10.0 or later).
 - Ledger: signing shows a distinct message when the transaction's recipient address couldn't be checked against the

@@ -15,7 +15,6 @@ import co.electriccoin.zcash.ui.common.model.LedgerIssueRetry
 import co.electriccoin.zcash.ui.common.model.LedgerSigningState
 import co.electriccoin.zcash.ui.common.usecase.CancelLedgerSigningUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToLedgerRepairUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveLedgerAppUpdateSuggestedUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveLedgerSigningStateUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.RetryLedgerSigningUseCase
@@ -71,7 +70,6 @@ import kotlinx.coroutines.launch
 class LedgerSignVM(
     application: Application,
     private val observeLedgerSigningState: ObserveLedgerSigningStateUseCase,
-    private val observeLedgerAppUpdateSuggested: ObserveLedgerAppUpdateSuggestedUseCase,
     private val observeProposal: ObserveProposalUseCase,
     private val startLedgerSigning: StartLedgerSigningUseCase,
     private val selectLedgerSigningDevice: SelectLedgerSigningDeviceUseCase,
@@ -90,16 +88,12 @@ class LedgerSignVM(
     private val hasProposal = CompletableDeferred<Boolean>()
 
     /**
-     * What the sheet adds to the review phase: the recipient to compare with the device, whether
-     * the transaction is a shielding, and whether to suggest updating the Zcash app.
+     * What the sheet adds to the review phase: the recipient to compare with the device, and whether
+     * the transaction is a shielding.
      */
     private val reviewInfo: Flow<ReviewInfo> =
-        combine(
-            observeLedgerAppUpdateSuggested(),
-            observeProposal.observeNullable(),
-        ) { isAppUpdateSuggested, proposal ->
+        observeProposal.observeNullable().map { proposal ->
             ReviewInfo(
-                isAppUpdateSuggested = isAppUpdateSuggested,
                 recipientAddress = (proposal as? SendTransactionProposal)?.destination?.address,
                 isShielding = proposal is ShieldTransactionProposal,
             )
@@ -196,7 +190,6 @@ class LedgerSignVM(
             return issueContent(LedgerIssue.permissions, denial.canRequestAgain)
         }
         val body = body(signingState)
-        val notice = stringRes(R.string.ledger_sign_updateSuggestion).takeIf { info.isAppUpdateSuggested }
         return when (signingState) {
             null,
             LedgerSigningState.Scanning -> {
@@ -208,19 +201,19 @@ class LedgerSignVM(
             }
 
             LedgerSigningState.Connecting -> {
-                progress(body, R.string.ledger_sign_connecting, notice)
+                progress(body, R.string.ledger_sign_connecting)
             }
 
             LedgerSigningState.OpeningZcashApp -> {
-                progress(body, R.string.ledger_sign_openingApp, notice)
+                progress(body, R.string.ledger_sign_openingApp)
             }
 
             LedgerSigningState.Preparing -> {
-                progress(body, R.string.ledger_sign_preparing, notice)
+                progress(body, R.string.ledger_sign_preparing)
             }
 
             is LedgerSigningState.Streaming -> {
-                progress(body, R.string.ledger_sign_streaming, notice)
+                progress(body, R.string.ledger_sign_streaming)
             }
 
             LedgerSigningState.AwaitingReview -> {
@@ -231,13 +224,13 @@ class LedgerSignVM(
                         stringRes(R.string.ledger_sign_shielding_address_note)
                     )
                 } else {
-                    progress(body, R.string.ledger_sign_awaitingReview, notice, recipient(info))
+                    progress(body, R.string.ledger_sign_awaitingReview, recipient = recipient(info))
                 }
             }
 
             LedgerSigningState.Signing,
             LedgerSigningState.Signed -> {
-                progress(body, R.string.ledger_sign_signing, notice)
+                progress(body, R.string.ledger_sign_signing)
             }
 
             is LedgerSigningState.Failed -> {
@@ -276,23 +269,15 @@ class LedgerSignVM(
     )
 
     /**
-     * The complete address the user entered, for the review phase, when the transaction pays one. An
-     * app that predates the whole-address display shows only part of it, which the hint says instead
-     * of asking for a match.
+     * The complete address the user entered, for the review phase, when the transaction pays one, for
+     * the user to match against the whole address the device shows.
      */
     private fun recipient(info: ReviewInfo) =
         info.recipientAddress?.let { address ->
             LedgerSignRecipient(
                 title = stringRes(R.string.ledger_sign_recipient_title),
                 address = address,
-                hint =
-                    stringRes(
-                        if (info.isAppUpdateSuggested) {
-                            R.string.ledger_sign_recipient_hintPartial
-                        } else {
-                            R.string.ledger_sign_recipient_hint
-                        }
-                    ),
+                hint = stringRes(R.string.ledger_sign_recipient_hint),
             )
         }
 
@@ -436,7 +421,6 @@ private data class PermissionDenial(
  * when there is no proposal yet; [isShielding] says the proposal is a shielding.
  */
 private data class ReviewInfo(
-    val isAppUpdateSuggested: Boolean,
     val recipientAddress: String?,
     val isShielding: Boolean,
 ) {
@@ -444,5 +428,5 @@ private data class ReviewInfo(
      * Overridden to keep the address out of logs.
      */
     override fun toString() =
-        "ReviewInfo(isAppUpdateSuggested=$isAppUpdateSuggested, recipientAddress=***, isShielding=$isShielding)"
+        "ReviewInfo(recipientAddress=***, isShielding=$isShielding)"
 }

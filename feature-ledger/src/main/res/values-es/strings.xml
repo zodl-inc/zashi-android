@@ -108,10 +108,8 @@
     <string name="ledger_sign_streaming">Enviando los detalles a tu Ledger</string>
     <string name="ledger_sign_awaitingReview">Revisa y aprueba en tu Ledger</string>
     <string name="ledger_sign_signing">Firmando tu transacción</string>
-    <string name="ledger_sign_updateSuggestion">Actualiza la app de Zcash en Ledger Live para ver la dirección completa en tu Ledger. Aún puedes continuar con esta versión.</string>
     <string name="ledger_sign_recipient_title">Dirección del destinatario</string>
     <string name="ledger_sign_recipient_hint">Comprueba que la dirección completa en tu Ledger coincide con esta.</string>
-    <string name="ledger_sign_recipient_hintPartial">Tu Ledger podría mostrar solo una parte de esta dirección.</string>
     <!-- MOB-2984: needs translation review -->
     <string name="ledger_sign_shielding_address_note">Al blindar, tu Ledger muestra que los fondos van a tu propia cuenta, nombrada por su número, como “1st Account”. Es lo esperado.</string>
 

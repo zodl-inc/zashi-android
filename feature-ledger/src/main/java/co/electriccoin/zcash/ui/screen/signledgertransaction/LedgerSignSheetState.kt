@@ -79,8 +79,6 @@ data class LedgerSignSheetState(
                                         "9uzfqcqv0yncwq7wvkd5vgzx6mv4c3cxn7w4d7c9vzxv3qwkz9hwzs2k6vq8fpj4xn5s7uvgnrp0",
                                 hint = stringRes("Check that the whole address on your Ledger matches this one."),
                             ),
-                        notice =
-                            stringRes("Update the Zcash app in Ledger Live to see the full address on your Ledger."),
                     ),
             )
 

@@ -151,16 +151,18 @@ class LedgerSignStringsTest {
             "ledger_sign_error_outputNotReviewable_message" to
                 "The Zcash app on your Ledger can’t show part of this transaction. Nothing was sent. " +
                 "Update the Zcash app in Ledger Live, then try again.",
-            "ledger_sign_updateSuggestion" to
-                "Update the Zcash app in Ledger Live to see the full address on your Ledger. " +
-                "You can still continue with this version.",
             "ledger_sign_recipient_title" to "Recipient address",
         ).forEach { (key, value) -> assertEquals(value, english[key], key) }
     }
 
     @Test
-    fun theDroppedPickerKeysAreGone() {
-        listOf("ledger_sign_select_message", "ledger_sign_select_cta").forEach { key ->
+    fun theDroppedPickerAndUpdateSuggestionKeysAreGone() {
+        listOf(
+            "ledger_sign_select_message",
+            "ledger_sign_select_cta",
+            "ledger_sign_updateSuggestion",
+            "ledger_sign_recipient_hintPartial",
+        ).forEach { key ->
             assertFalse(key in english, key)
             assertFalse(key in spanish, key)
         }
