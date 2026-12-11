@@ -14,9 +14,8 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
-import co.electriccoin.zcash.ui.common.repository.PqSelection
-import co.electriccoin.zcash.ui.common.repository.get
 import co.electriccoin.zcash.ui.common.repository.isMovable
+import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
@@ -148,14 +147,16 @@ class PqMigrationEntryImpl(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
 
-/** Any source pool (Transparent, Sapling, Orchard, Ironwood) holds a movable balance. */
-private fun BalancePools.hasMovableFunds() =
-    transparent.isMovable() || PqSelection.shieldedPools.any { this[it].isMovable() }
+/** A row of Select Funds would show: Transparent, or the shielded total (Ironwood included), is movable. */
+private fun BalancePools.hasMovableFunds() = transparent.isMovable() || shielded.isMovable()
 
 /** No pool of the account has a pending part: every fund the Home prompt counts is confirmed. */
 private fun AccountBalance.isConfirmed() =
     listOf(sapling, orchard, ironwood).all { it.pending.value == 0L }
 
-/** A movable Transparent, Sapling or Orchard balance. Ironwood and PQ Transparent funds do not count for the prompt. */
+/**
+ * Transparent, Sapling and Orchard together are movable: one move is one transaction with one fee. Ironwood (already
+ * quantum recoverable) and PQ Transparent funds do not count for the prompt.
+ */
 private fun AccountBalance.hasMovableFunds() =
-    unshielded.isMovable() || sapling.available.isMovable() || orchard.available.isMovable()
+    Zatoshi(unshielded.value + sapling.available.value + orchard.available.value).isMovable()

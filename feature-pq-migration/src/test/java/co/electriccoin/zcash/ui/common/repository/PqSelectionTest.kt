@@ -92,8 +92,9 @@ class PqSelectionTest {
 
     @Test
     fun aRowTooSmallToMoveMovesNothing() {
-        // 20_000 zatoshi is the movable threshold: a row has to exceed it (the fee would swallow it otherwise).
-        val small = testPools(transparent = PQ_MIN_MOVABLE_ZATOSHI, orchard = 3_000_000L, sapling = 0L, ironwood = 0L)
+        // A row has to reach the movable threshold: below it the PQ coin would cost more to spend than it holds.
+        val small =
+            testPools(transparent = PQ_MIN_MOVABLE_ZATOSHI - 1, orchard = 3_000_000L, sapling = 0L, ironwood = 0L)
         val selection = PqSelection(includeShielded = true)
 
         assertEquals(Zatoshi(3_000_000L), selection.total(small))
@@ -102,7 +103,7 @@ class PqSelectionTest {
 
     @Test
     fun aShieldedRowTooSmallToMoveMovesNothing() {
-        val small = testPools(transparent = 100_000L, orchard = PQ_MIN_MOVABLE_ZATOSHI, sapling = 0L, ironwood = 0L)
+        val small = testPools(transparent = 100_000L, orchard = PQ_MIN_MOVABLE_ZATOSHI - 1, sapling = 0L, ironwood = 0L)
         val selection = PqSelection(includeShielded = true)
 
         assertEquals(false, selection.movesShielded(small))
@@ -116,5 +117,12 @@ class PqSelectionTest {
         repository.setTicks(includeTransparent = false, includeShielded = true)
 
         assertEquals(PqSelection(includeTransparent = false, includeShielded = true), repository.selection.value)
+    }
+
+    @Test
+    fun aRowExactlyAtTheThresholdCanMove() {
+        val atThreshold = testPools(transparent = PQ_MIN_MOVABLE_ZATOSHI, orchard = 0L, sapling = 0L, ironwood = 0L)
+
+        assertEquals(Zatoshi(PQ_MIN_MOVABLE_ZATOSHI), PqSelection().total(atThreshold))
     }
 }

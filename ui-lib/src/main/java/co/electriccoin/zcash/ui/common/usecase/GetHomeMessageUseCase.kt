@@ -69,7 +69,7 @@ class GetHomeMessageUseCase(
                         votingHomeMessageSource.observeIsCoinholderPollingMessageVisible(),
                         crashReportingStorageProvider.observe().map { it == null },
                         observeOhttpOptInVisible(),
-                        pqMigrationEntry.observeIsHomePromptVisible(),
+                        observeIsPqPromptVisible(),
                     ) { isCoinholderPollingVisible, isCrashReportingVisible, isOhttpOptInVisible, isPqVisible ->
                         TrailingPrioritizedInputs(
                             isCoinholderPollingVisible,
@@ -111,6 +111,16 @@ class GetHomeMessageUseCase(
         }.debounce(1.seconds)
             .distinctUntilChanged()
             .map { message -> prioritizeMessage(message) }
+
+    /** The PQ prompt also waits for a full sync (MOB-2974): while the wallet is catching up, funds may be missing. */
+    private fun observeIsPqPromptVisible(): Flow<Boolean> =
+        combine(
+            pqMigrationEntry.observeIsHomePromptVisible(),
+            walletSnapshotDataSource
+                .observe()
+                .map { it?.status == Synchronizer.Status.SYNCED }
+                .distinctUntilChanged()
+        ) { isPromptVisible, isSynced -> isPromptVisible && isSynced }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeShieldFundsMessage() =
@@ -296,10 +306,6 @@ internal fun createHomeMessage(
     isPqMigrationVisible: Boolean = false,
 ): HomeMessageData? =
     when {
-        // The Quantum Safe prompt is the highest message right after the status ones (sync, errors, ...): it outranks
-        // the backup, shield-funds and Orchard migration messages. While a status message shows, it waits.
-        isPqMigrationVisible && runtimeMessage?.isStatusMessage() != true -> HomeMessageData.PqMigration
-
         backup is WalletBackupData.Available -> HomeMessageData.Backup
 
         runtimeMessage != null -> runtimeMessage
@@ -314,15 +320,12 @@ internal fun createHomeMessage(
 
         isOhttpOptInVisible -> HomeMessageData.OhttpOptIn
 
+        // The Quantum Safe prompt ranks last, as on iOS: every status message, the backup reminder, shield funds, the
+        // Orchard migration banner and every opt-in message goes first.
+        isPqMigrationVisible -> HomeMessageData.PqMigration
+
         else -> null
     }
-
-/**
- * The messages about the wallet's connection and sync state. Everything else a [RuntimeMessage] can be (the shield
- * funds nudge, the Orchard migration banner) is an action prompt, which the Quantum Safe prompt outranks.
- */
-internal fun RuntimeMessage.isStatusMessage(): Boolean =
-    this !is HomeMessageData.ShieldFunds && this !is MigrationHomeMessage
 
 /**
  * Pure decision function behind [GetHomeMessageUseCase]'s `prioritizeMessage` — extracted (like

@@ -16,6 +16,7 @@ import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
+import co.electriccoin.zcash.ui.common.repository.PQ_MIN_MOVABLE_ZATOSHI
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
@@ -190,6 +191,25 @@ class PqMigrationEntryImplTest {
             val dust = balance(transparent = 1_000L, orchard = wallet(1_000L), sapling = wallet(1_000L))
 
             assertEquals(false, entry(accountBalance = dust).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptCountsTransparentSaplingAndOrchardTogether() =
+        runBlocking<Unit> {
+            // Each part is below the threshold, but one move is one transaction with one fee, so the sum counts.
+            val part = PQ_MIN_MOVABLE_ZATOSHI / 2 + 1
+            val together = balance(transparent = part, orchard = wallet(part), sapling = wallet(0L))
+
+            assertEquals(true, entry(accountBalance = together).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesWhenTheSumIsStillBelowTheThreshold() =
+        runBlocking<Unit> {
+            // 0.00015 in Sapling and 0.00015 in Orchard would land as a coin that costs more to spend than it holds.
+            val small = balance(transparent = 0L, orchard = wallet(15_000L), sapling = wallet(15_000L))
+
+            assertEquals(false, entry(accountBalance = small).observeIsHomePromptVisible().first())
         }
 
     @Test

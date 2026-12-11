@@ -183,7 +183,7 @@ class PqSelectFundsVMTest {
     @Test
     fun aRowBelowTheMovableThresholdIsNotShown() =
         runTest(UnconfinedTestDispatcher()) {
-            val state = stateOf(vmWith(transparent = PQ_MIN_MOVABLE_ZATOSHI, orchard = 100_000_000L))
+            val state = stateOf(vmWith(transparent = PQ_MIN_MOVABLE_ZATOSHI - 1, orchard = 100_000_000L))
 
             assertNull(state.transparent)
         }
@@ -251,5 +251,25 @@ class PqSelectFundsVMTest {
                 shielded.caption
             )
             assertEquals(stringRes(Zatoshi(210_000_000L)), state.total)
+        }
+
+    @Test
+    fun ironwoodStartsAtZeroNextToOrchardSoItIsNotMadePublicByAccident() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vmWith(transparent = 0L, orchard = 100_000_000L, ironwood = 50_000_000L)
+
+            val state = stateOf(vm)
+
+            assertEquals(Zatoshi(0L), repository.selection.value.customAmounts[TransactionPool.IRONWOOD])
+            assertEquals(stringRes(Zatoshi(100_000_000L)), state.shielded().amount)
+        }
+
+    @Test
+    fun ironwoodMovesInFullWhenItIsTheOnlyShieldedPool() =
+        runTest(UnconfinedTestDispatcher()) {
+            val state = stateOf(vmWith(transparent = 0L, ironwood = 50_000_000L))
+
+            assertNull(repository.selection.value.customAmounts[TransactionPool.IRONWOOD])
+            assertEquals(stringRes(Zatoshi(50_000_000L)), state.shielded().amount)
         }
 }

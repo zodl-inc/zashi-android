@@ -13,6 +13,7 @@ class GetHomeMessageUseCasePqMigrationPriorityTest {
         pq: Boolean = true,
         coinholder: Boolean = false,
         tor: Boolean = false,
+        ohttp: Boolean = false,
         backup: WalletBackupData = WalletBackupData.Unavailable,
     ) = createHomeMessage(
         runtimeMessage = runtime,
@@ -21,57 +22,40 @@ class GetHomeMessageUseCasePqMigrationPriorityTest {
         isCurrencyConversionEnabled = false,
         isCoinholderPollingVisible = coinholder,
         isCrashReportingVisible = false,
+        isOhttpOptInVisible = ohttp,
         isPqMigrationVisible = pq,
     )
 
+    private val backup = WalletBackupData.Available(WalletBackupLockoutDuration.TWO_DAYS)
+
     @Test
-    fun theQuantumSafePromptShowsWhenNothingMoreUrgentIs() {
+    fun theQuantumSafePromptShowsWhenNothingElseIsToShow() {
         assertEquals(HomeMessageData.PqMigration, message())
     }
 
     @Test
-    fun itOutranksTheOtherOptionalMessages() {
-        assertEquals(HomeMessageData.PqMigration, message(coinholder = true, tor = true))
+    fun itRanksBelowEveryOtherOptionalMessage() {
+        assertEquals(HomeMessageData.CoinholderPolling, message(coinholder = true))
+        assertEquals(HomeMessageData.EnableTor, message(tor = true))
+        assertEquals(HomeMessageData.OhttpOptIn, message(ohttp = true))
     }
 
     @Test
-    fun aRuntimeMessageSuchAsSyncingStillWins() {
-        val syncing = HomeMessageData.Syncing(progress = 0.4f)
-
-        assertEquals(syncing, message(runtime = syncing, coinholder = true))
-    }
-
-    @Test
-    fun itOutranksTheShieldFundsNudge() {
+    fun theShieldFundsNudgeAndTheOrchardMigrationBannerOutrankIt() {
         val shield = HomeMessageData.ShieldFunds(Zatoshi(1_000L))
-
-        assertEquals(HomeMessageData.PqMigration, message(runtime = shield))
-    }
-
-    @Test
-    fun theShieldFundsNudgeStillShowsWithoutThePrompt() {
-        val shield = HomeMessageData.ShieldFunds(Zatoshi(1_000L))
-
-        assertEquals(shield, message(runtime = shield, pq = false))
-    }
-
-    @Test
-    fun itOutranksTheOrchardMigrationBanner() {
         val migration = object : MigrationHomeMessage() {}
 
-        assertEquals(HomeMessageData.PqMigration, message(runtime = migration))
-        assertEquals(migration, message(runtime = migration, pq = false))
+        assertEquals(shield, message(runtime = shield))
+        assertEquals(migration, message(runtime = migration))
     }
 
     @Test
-    fun itOutranksTheBackupMessage() {
-        val backup = WalletBackupData.Available(WalletBackupLockoutDuration.TWO_DAYS)
-
-        assertEquals(HomeMessageData.PqMigration, message(backup = backup))
+    fun theBackupMessageOutranksIt() {
+        assertEquals(HomeMessageData.Backup, message(backup = backup))
     }
 
     @Test
-    fun everyStatusMessageStillWins() {
+    fun everyStatusMessageOutranksIt() {
         listOf(
             HomeMessageData.Syncing(0.4f),
             HomeMessageData.Resyncing(0.4f),
@@ -90,15 +74,17 @@ class GetHomeMessageUseCasePqMigrationPriorityTest {
     }
 
     @Test
-    fun itIsAnOptionalMessageWithTheHighestOptionalPriority() {
-        val optional =
+    fun itHasTheLowestPriorityOfAllPrioritizedMessages() {
+        val others =
             listOf(
+                HomeMessageData.OhttpOptIn,
                 HomeMessageData.CrashReport,
                 HomeMessageData.EnableCurrencyConversion,
                 HomeMessageData.EnableTor,
                 HomeMessageData.CoinholderPolling,
+                HomeMessageData.Backup,
             )
 
-        assert(optional.all { it.priority < HomeMessageData.PqMigration.priority })
+        assert(others.all { it.priority > HomeMessageData.PqMigration.priority })
     }
 }

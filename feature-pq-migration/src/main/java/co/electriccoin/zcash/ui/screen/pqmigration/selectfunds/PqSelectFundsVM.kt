@@ -2,6 +2,8 @@ package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cash.z.ecc.android.sdk.model.TransactionPool
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
@@ -36,7 +38,7 @@ class PqSelectFundsVM(
 
     init {
         // The starting ticks: Transparent alone, or Shielded alone when the Transparent row is not shown.
-        viewModelScope.launch { applyStartingTicks(spendablePools.observe().filterNotNull().first()) }
+        viewModelScope.launch { applyStartingSelection(spendablePools.observe().filterNotNull().first()) }
     }
 
     val state: StateFlow<PqSelectFundsState?> =
@@ -91,10 +93,15 @@ class PqSelectFundsVM(
     }
 
     // Only a selection nobody touched is replaced, so coming back to the screen keeps the user's ticks.
-    private fun applyStartingTicks(balances: BalancePools) {
+    private fun applyStartingSelection(balances: BalancePools) {
         if (selectionRepository.selection.value != PqSelection()) return
         if (!balances.transparent.isMovable() && balances.shielded.isMovable()) {
             selectionRepository.setTicks(includeTransparent = false, includeShielded = true)
+        }
+        // Ironwood is already private and quantum recoverable, so it starts at zero next to Orchard or Sapling and
+        // cannot be made public by accident. It still moves in full when it is the only shielded pool.
+        if (balances.ironwood.value > 0 && (balances.orchard.value > 0 || balances.sapling.value > 0)) {
+            selectionRepository.setShieldedAmount(TransactionPool.IRONWOOD, Zatoshi(0L))
         }
     }
 
