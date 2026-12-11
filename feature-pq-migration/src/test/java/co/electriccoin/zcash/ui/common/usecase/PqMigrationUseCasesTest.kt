@@ -7,6 +7,7 @@ import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
@@ -49,7 +50,8 @@ class PqMigrationUseCasesTest {
         zashiProposalRepository = proposals,
         accountDataSource = mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns account },
         navigationRouter = router,
-        navigateToError = navigateToError
+        navigateToError = navigateToError,
+        getPqMinMovable = minMovableOf()
     )
 
     @Test

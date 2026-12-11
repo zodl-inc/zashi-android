@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationNavContributor
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoVM
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementVM
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountVM
@@ -26,6 +27,8 @@ val featurePqMigrationModule =
 
         singleOf(::PqMigrationSelectionRepositoryImpl) bind PqMigrationSelectionRepository::class
 
+        // Explicit: the fee lookups have defaults, which Koin's constructor reference would try to resolve.
+        single { GetPqMinMovableUseCase(get()) }
         factoryOf(::CreatePqMigrationProposalUseCase)
 
         viewModelOf(::PqSelectFundsVM)

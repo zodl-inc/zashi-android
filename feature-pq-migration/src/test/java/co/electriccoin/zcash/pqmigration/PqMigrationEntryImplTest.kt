@@ -7,7 +7,9 @@ import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
@@ -16,7 +18,6 @@ import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
-import co.electriccoin.zcash.ui.common.repository.PQ_MIN_MOVABLE_ZATOSHI
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
@@ -86,6 +87,7 @@ class PqMigrationEntryImplTest {
                 every { observe() } returns flowOf(dismissed)
                 coEvery { store(any()) } just Runs
             },
+        getPqMinMovable = minMovableOf(),
     )
 
     private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@PqMigrationEntryImplTest.sdkAccount }
@@ -197,7 +199,7 @@ class PqMigrationEntryImplTest {
     fun homePromptCountsTransparentSaplingAndOrchardTogether() =
         runBlocking<Unit> {
             // Each part is below the threshold, but one move is one transaction with one fee, so the sum counts.
-            val part = PQ_MIN_MOVABLE_ZATOSHI / 2 + 1
+            val part = TEST_MIN_MOVABLE.value / 2 + 1
             val together = balance(transparent = part, orchard = wallet(part), sapling = wallet(0L))
 
             assertEquals(true, entry(accountBalance = together).observeIsHomePromptVisible().first())
@@ -246,6 +248,7 @@ class PqMigrationEntryImplTest {
             isPqAvailable = mockk(),
             selectedAccountBalance = mockk(),
             isBannerDismissed = store,
+            getPqMinMovable = minMovableOf(),
         )
 
     // Keystone, Ledger and view-only accounts do not get the PQ migration: nothing is requested, shown or counted.

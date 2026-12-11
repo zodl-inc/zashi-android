@@ -14,6 +14,7 @@ import co.electriccoin.zcash.ui.common.repository.isMovable
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.StringResource
@@ -33,37 +34,46 @@ class PqSelectFundsVM(
     private val selectionRepository: PqMigrationSelectionRepository,
     spendablePools: GetSpendableBalancePoolsUseCase,
     private val createPqMigrationProposal: CreatePqMigrationProposalUseCase,
+    private val getPqMinMovable: GetPqMinMovableUseCase,
 ) : ViewModel() {
     private var reviewJob: Job? = null
 
     init {
         // The starting ticks: Transparent alone, or Shielded alone when the Transparent row is not shown.
-        viewModelScope.launch { applyStartingSelection(spendablePools.observe().filterNotNull().first()) }
+        viewModelScope.launch {
+            applyStartingSelection(spendablePools.observe().filterNotNull().first(), getPqMinMovable.get())
+        }
     }
 
     val state: StateFlow<PqSelectFundsState?> =
-        combine(selectionRepository.selection, spendablePools.observe().heldWhileEmpty(), ::createState).stateIn(this)
+        combine(
+            selectionRepository.selection,
+            spendablePools.observe().heldWhileEmpty(),
+            getPqMinMovable.observe(),
+            ::createState
+        ).stateIn(this)
 
     private fun createState(
         selection: PqSelection,
-        balances: BalancePools
+        balances: BalancePools,
+        minMovable: Zatoshi
     ): PqSelectFundsState {
-        val shieldedMoves = selection.movesShielded(balances)
-        val shieldedMoving = selection.shieldedTotal(balances)
-        val total = selection.total(balances)
+        val shieldedMoves = selection.movesShielded(balances, minMovable)
+        val shieldedMoving = selection.shieldedTotal(balances, minMovable)
+        val total = selection.total(balances, minMovable)
         return PqSelectFundsState.create(
-            transparentAmount = stringRes(balances.transparent).takeIf { balances.transparent.isMovable() },
+            transparentAmount = stringRes(balances.transparent).takeIf { balances.transparent.isMovable(minMovable) },
             // While selected, the card shows what moves (it follows Edit Amount), otherwise the whole balance.
             shieldedAmount =
                 stringRes(if (shieldedMoves) shieldedMoving else balances.shielded)
-                    .takeIf { balances.shielded.isMovable() },
+                    .takeIf { balances.shielded.isMovable(minMovable) },
             shieldedCaption =
                 if (shieldedMoves && shieldedMoving.value < balances.shielded.value) {
                     stringRes(R.string.pqMigration_selectFunds_ofTotal, stringRes(balances.shielded))
                 } else {
                     poolsCaption(balances)
                 },
-            transparentChecked = selection.movesTransparent(balances),
+            transparentChecked = selection.movesTransparent(balances, minMovable),
             shieldedChecked = shieldedMoves,
             total =
                 if (total.value == 0L) {
@@ -93,9 +103,12 @@ class PqSelectFundsVM(
     }
 
     // Only a selection nobody touched is replaced, so coming back to the screen keeps the user's ticks.
-    private fun applyStartingSelection(balances: BalancePools) {
+    private fun applyStartingSelection(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) {
         if (selectionRepository.selection.value != PqSelection()) return
-        if (!balances.transparent.isMovable() && balances.shielded.isMovable()) {
+        if (!balances.transparent.isMovable(minMovable) && balances.shielded.isMovable(minMovable)) {
             selectionRepository.setTicks(includeTransparent = false, includeShielded = true)
         }
         // Ironwood is already private and quantum recoverable, so it starts at zero next to Orchard or Sapling and

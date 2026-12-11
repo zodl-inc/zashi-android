@@ -7,27 +7,30 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.runningFold
 
 /**
- * What it costs to spend one PQ coin later under the NU8 spec, about 0.00053 ZEC whatever the coin holds. A move
- * creates a new PQ coin, so a balance is only worth moving when what lands there pays for this.
+ * How many ZIP 317 logical actions it takes to spend one PQ coin later: a PQ input is large, and under the NU8 spec it
+ * costs about 0.00053 ZEC at today's marginal fee of 1,000 zatoshi, whatever the coin holds. A move creates a new PQ
+ * coin, so a balance is only worth moving when what lands there pays for this.
+ *
+ * RUST-PQ(threshold): the action count comes from core's fee sizing of PQ inputs (librustzcash #3551) and is
+ * hardcoded until the SDK exposes it (`estimate_pq_migration_fee` or `min_movable`, see docs/pq-core-dependencies.md
+ * in the SDK). The fees themselves are never hardcoded: see [pqMinMovable].
  */
-const val PQ_SPEND_FEE_ZATOSHI = 53_000L
-
-/** The fee of the move itself, about 0.00002 ZEC for a transparent-only move. */
-const val PQ_MOVE_FEE_ZATOSHI = 2_000L
+const val PQ_SPEND_ACTIONS = 53L
 
 /**
  * The balance a row has to reach before it can be moved: what lands in PQ after the move fee must still pay the fee
  * to spend that coin later (MOB-2976, MOB-2974). One move is one transaction with one fee, so the banner applies it to
- * the sum of Transparent, Sapling and Orchard, and Select Funds to each row. This is the one place that defines it.
- *
- * RUST-PQ(threshold): the two fees above are the NU8 spec numbers, hardcoded until the SDK exposes its fee rule
- * (`estimate_pq_migration_fee` or `min_movable`, see docs/pq-core-dependencies.md in the SDK); then this becomes
- * a call.
+ * the sum of Transparent, Sapling and Orchard, and Select Funds to each row. The fees depend on the network and on the
+ * height since ZIP 2009 ([Zip317][cash.z.ecc.android.sdk.model.Zip317]): [marginalFee] is per logical action and
+ * [minimumFee] is what a transparent-only move costs.
  */
-const val PQ_MIN_MOVABLE_ZATOSHI = PQ_SPEND_FEE_ZATOSHI + PQ_MOVE_FEE_ZATOSHI
+fun pqMinMovable(
+    marginalFee: Zatoshi,
+    minimumFee: Zatoshi
+) = Zatoshi(marginalFee.value * PQ_SPEND_ACTIONS + minimumFee.value)
 
-/** Whether a balance is large enough to move to the PQ transparent address. */
-fun Zatoshi.isMovable() = value >= PQ_MIN_MOVABLE_ZATOSHI
+/** Whether a balance is large enough to move to the PQ transparent address, given [minMovable]. */
+fun Zatoshi.isMovable(minMovable: Zatoshi) = value >= minMovable.value
 
 /**
  * Balances for the PQ screens that keep the last non-empty value while a sync or a rebuild briefly reports all zero,

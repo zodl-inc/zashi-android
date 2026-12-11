@@ -32,27 +32,43 @@ data class PqSelection(
     }
 
     /** Whether the transparent row is shown and ticked: a row too small to move is hidden and moves nothing. */
-    fun movesTransparent(balances: BalancePools) = includeTransparent && balances.transparent.isMovable()
+    fun movesTransparent(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = includeTransparent && balances.transparent.isMovable(minMovable)
 
     /** Whether the shielded row is shown and ticked: a row too small to move is hidden and moves nothing. */
-    fun movesShielded(balances: BalancePools) = includeShielded && balances.shielded.isMovable()
+    fun movesShielded(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = includeShielded && balances.shielded.isMovable(minMovable)
 
-    fun shieldedTotal(balances: BalancePools) =
-        Zatoshi(shieldedPools.sumOf { if (movesShielded(balances)) shieldedAmount(it, balances).value else 0L })
+    fun shieldedTotal(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = Zatoshi(
+        shieldedPools.sumOf { if (movesShielded(balances, minMovable)) shieldedAmount(it, balances).value else 0L }
+    )
 
-    fun total(balances: BalancePools) =
-        Zatoshi(
-            shieldedTotal(balances).value + if (movesTransparent(balances)) balances.transparent.value else 0L
-        )
+    fun total(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = Zatoshi(
+        shieldedTotal(balances, minMovable).value +
+            if (movesTransparent(balances, minMovable)) balances.transparent.value else 0L
+    )
 
     /**
      * The request handed to the SDK: pool -> how much of it moves. Transparent always moves in full, a shielded pool
      * moves in full ([PqDraw.All]) unless the user typed a smaller amount; pools with nothing to move are left out.
      */
-    fun toSources(balances: BalancePools): Map<TransactionPool, PqDraw> =
+    fun toSources(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ): Map<TransactionPool, PqDraw> =
         buildMap {
-            if (movesTransparent(balances)) put(TransactionPool.TRANSPARENT, PqDraw.All)
-            if (movesShielded(balances)) {
+            if (movesTransparent(balances, minMovable)) put(TransactionPool.TRANSPARENT, PqDraw.All)
+            if (movesShielded(balances, minMovable)) {
                 shieldedPools.forEach { pool ->
                     val amount = shieldedAmount(pool, balances)
                     if (amount.value > 0) {

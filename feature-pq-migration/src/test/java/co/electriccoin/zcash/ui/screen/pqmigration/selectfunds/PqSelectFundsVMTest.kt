@@ -3,7 +3,8 @@ package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
-import co.electriccoin.zcash.ui.common.repository.PQ_MIN_MOVABLE_ZATOSHI
+import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
+import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
@@ -46,7 +47,7 @@ class PqSelectFundsVMTest {
 
     private val createProposal = mockk<CreatePqMigrationProposalUseCase>(relaxed = true)
 
-    private fun vm() = PqSelectFundsVM(router, repository, spendablePoolsOf(), createProposal)
+    private fun vm() = PqSelectFundsVM(router, repository, spendablePoolsOf(), createProposal, minMovableOf())
 
     @Test
     fun startsWithTransparentCheckedShieldedUncheckedAndNoEditButton() =
@@ -163,7 +164,8 @@ class PqSelectFundsVMTest {
         spendablePoolsOf(
             testPools(transparent = transparent, orchard = orchard, sapling = sapling, ironwood = ironwood)
         ),
-        createProposal
+        createProposal,
+        minMovableOf()
     )
 
     private fun TestScope.stateOf(vm: PqSelectFundsVM): PqSelectFundsState {
@@ -183,7 +185,7 @@ class PqSelectFundsVMTest {
     @Test
     fun aRowBelowTheMovableThresholdIsNotShown() =
         runTest(UnconfinedTestDispatcher()) {
-            val state = stateOf(vmWith(transparent = PQ_MIN_MOVABLE_ZATOSHI - 1, orchard = 100_000_000L))
+            val state = stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L))
 
             assertNull(state.transparent)
         }

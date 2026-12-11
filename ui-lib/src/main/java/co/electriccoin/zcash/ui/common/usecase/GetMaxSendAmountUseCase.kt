@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.common.usecase
 
+import cash.z.ecc.android.sdk.model.BlockHeight
 import cash.z.ecc.android.sdk.model.MemoContent
 import cash.z.ecc.android.sdk.model.MemoException
 import cash.z.ecc.android.sdk.model.RecipientAddress
@@ -55,9 +56,20 @@ fun interface MarginalFeeProvider {
     suspend fun get(): Zatoshi
 }
 
-/** Reads the fee from the SDK, which loads it off the main thread on first use and caches it. */
-class SdkMarginalFeeProvider : MarginalFeeProvider {
-    override suspend fun get(): Zatoshi = Zip317.marginalFee()
+/**
+ * Reads the fee from the SDK, which loads it off the main thread on first use. Since ZIP 2009 the fee depends on the
+ * height the transaction is mined at, so it is asked for the block after the chain tip. While no height is known yet,
+ * the first block of Sapling gives the higher fee from before ZIP 2009, which keeps back more than needed.
+ */
+class SdkMarginalFeeProvider(
+    private val synchronizerProvider: SynchronizerProvider,
+) : MarginalFeeProvider {
+    override suspend fun get(): Zatoshi {
+        val synchronizer = synchronizerProvider.getSynchronizer()
+        val tip = synchronizer.latestHeight ?: synchronizer.networkHeight.value
+        val target = tip?.let { BlockHeight.new(it.value + 1) } ?: synchronizer.network.saplingActivationHeight
+        return Zip317.marginalFee(synchronizer.network, target)
+    }
 }
 
 class GetMaxSendAmountUseCase(

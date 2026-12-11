@@ -17,6 +17,7 @@ import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.isMovable
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
@@ -71,6 +72,7 @@ class PqMigrationEntryImpl(
     private val isPqAvailable: ObserveIsPqAvailableUseCase,
     private val selectedAccountBalance: GetSelectedAccountBalanceUseCase,
     private val isBannerDismissed: IsPqBannerDismissedStorageProvider,
+    private val getPqMinMovable: GetPqMinMovableUseCase,
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
@@ -90,11 +92,12 @@ class PqMigrationEntryImpl(
             isPqAvailable.observe(),
             spendablePools.observe(),
             pqBalance.observe(),
-        ) { account, isAvailable, pools, pq ->
+            getPqMinMovable.observe(),
+        ) { account, isAvailable, pools, pq, minMovable ->
             if (isAvailable && account is ZodlAccount && pools != null) {
                 PqMoveState(
                     pqBalance = pq?.total ?: Zatoshi(0L),
-                    hasMovableFunds = pools.hasMovableFunds()
+                    hasMovableFunds = pools.hasMovableFunds(minMovable)
                 )
             } else {
                 null
@@ -107,9 +110,10 @@ class PqMigrationEntryImpl(
             isPqAvailable.observe(),
             selectedAccountBalance.observe(),
             isBannerDismissed.observe(),
-        ) { account, isAvailable, balance, dismissed ->
+            getPqMinMovable.observe(),
+        ) { account, isAvailable, balance, dismissed, minMovable ->
             isAvailable && account is ZodlAccount && dismissed != true && balance != null &&
-                balance.isConfirmed() && balance.hasMovableFunds()
+                balance.isConfirmed() && balance.hasMovableFunds(minMovable)
         }.distinctUntilChanged()
 
     override fun clearSelection() = selectionRepository.clear()
@@ -148,7 +152,8 @@ class PqMigrationEntryImpl(
 }
 
 /** A row of Select Funds would show: Transparent, or the shielded total (Ironwood included), is movable. */
-private fun BalancePools.hasMovableFunds() = transparent.isMovable() || shielded.isMovable()
+private fun BalancePools.hasMovableFunds(minMovable: Zatoshi) =
+    transparent.isMovable(minMovable) || shielded.isMovable(minMovable)
 
 /** No pool of the account has a pending part: every fund the Home prompt counts is confirmed. */
 private fun AccountBalance.isConfirmed() =
@@ -158,5 +163,5 @@ private fun AccountBalance.isConfirmed() =
  * Transparent, Sapling and Orchard together are movable: one move is one transaction with one fee. Ironwood (already
  * quantum recoverable) and PQ Transparent funds do not count for the prompt.
  */
-private fun AccountBalance.hasMovableFunds() =
-    Zatoshi(unshielded.value + sapling.available.value + orchard.available.value).isMovable()
+private fun AccountBalance.hasMovableFunds(minMovable: Zatoshi) =
+    Zatoshi(unshielded.value + sapling.available.value + orchard.available.value).isMovable(minMovable)
