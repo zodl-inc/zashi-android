@@ -79,6 +79,13 @@ interface ZashiProposalRepository {
     suspend fun getTransactionProposal(): TransactionProposal
 
     fun clear()
+
+    /**
+     * The user closed the screen of a transaction that is still being submitted (the PQ move allows it). The submit
+     * goes on in the background, and the proposal and the submit state are cleared once it ends, so its late result
+     * cannot show up on the next transaction's screen. Without a submit in flight it clears right away.
+     */
+    fun abandonSubmit()
 }
 
 @Suppress("TooManyFunctions")
@@ -191,6 +198,7 @@ class ZashiProposalRepositoryImpl(
                                 }
                             }
                         submitState.update { SubmitProposalState.Result(result) }
+                        clearIfAbandoned()
                         if (result is SubmitResult.Success) {
                             signerCapabilitiesProvider.endFlow()
                             // A completed PQ move dismisses the Home prompt for good.
@@ -201,6 +209,7 @@ class ZashiProposalRepositoryImpl(
                         result
                     } catch (e: Exception) {
                         submitState.update { SubmitProposalState.Result(SubmitResult.Error(e)) }
+                        clearIfAbandoned()
                         throw e
                     }
                 }
@@ -211,6 +220,24 @@ class ZashiProposalRepositoryImpl(
     override fun clear() {
         transactionProposal.update { null }
         submitState.update { null }
+    }
+
+    @Volatile
+    private var isAbandoned = false
+
+    override fun abandonSubmit() {
+        if (submitState.value == SubmitProposalState.Submitting) {
+            isAbandoned = true
+        } else {
+            clear()
+        }
+    }
+
+    private fun clearIfAbandoned() {
+        if (isAbandoned) {
+            isAbandoned = false
+            clear()
+        }
     }
 
     private inline fun <T : TransactionProposal> createProposalInternal(block: () -> T): T {

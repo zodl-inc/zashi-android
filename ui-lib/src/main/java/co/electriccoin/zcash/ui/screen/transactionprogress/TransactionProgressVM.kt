@@ -151,7 +151,9 @@ class TransactionProgressVM(
     private suspend fun createSendingState(proposal: TransactionProposal?) =
         TransactionProgressState(
             onBack = {
-                // do nothing
+                if (proposal is PqMigrationTransactionProposal) {
+                    viewTransactionsAfterSuccessfulProposal.closeWhileSubmitting()
+                }
             },
             subtitle =
                 when (proposal) {

@@ -1405,8 +1405,8 @@
 
     <!-- Post Quantum (PQ transparent) migration -->
     <string name="home_message_pqMigration_button">Ver</string>
-    <string name="home_message_pqMigration_subtitle">Mueve tus fondos cuando lo decidas</string>
-    <string name="home_message_pqMigration_title">Nuevo: Dirección Poscuántica</string>
+    <string name="home_message_pqMigration_subtitle">Un nuevo hogar para los fondos transparentes.</string>
+    <string name="home_message_pqMigration_title">Nuevas direcciones poscuánticas</string>
     <string name="integrations_quantumSafe">Poscuántica</string>
     <string name="integrations_quantumSafeSubtitle">Mueve tus fondos a tu dirección transparente poscuántica (PQ).</string>
     <string name="pqMigration_addressInfo_body">Una dirección transparente en tu wallet, creada para la era cuántica.</string>
@@ -1419,17 +1419,17 @@
     <string name="pqMigration_addressInfo_point3_title">Se puede gastar directamente</string>
     <string name="pqMigration_addressInfo_point4_text">Muchos exchanges y wallets aún no pueden enviar a esta dirección.</string>
     <string name="pqMigration_addressInfo_point4_title">Compatibilidad limitada</string>
-    <string name="pqMigration_announcement_body">Una nueva dirección transparente en tu wallet, creada para seguir segura frente a las futuras computadoras cuánticas.</string>
+    <string name="pqMigration_announcement_body">Tu wallet ahora tiene una nueva dirección transparente, diseñada pensando en las futuras computadoras cuánticas.</string>
     <string name="pqMigration_announcement_moveFunds">Mover fondos</string>
     <string name="pqMigration_announcement_notNow">Ahora no</string>
-    <string name="pqMigration_announcement_point1_text">Listo para un futuro con computadoras cuánticas.</string>
-    <string name="pqMigration_announcement_point1_title">Creada para la era cuántica</string>
-    <string name="pqMigration_announcement_point2_text">Solo se moverán los saldos que elijas.</string>
-    <string name="pqMigration_announcement_point2_title">Tú eliges qué se mueve</string>
-    <string name="pqMigration_announcement_point3_text">Puedes devolver los fondos a tu saldo protegido cuando quieras. Las comisiones pueden ser más altas.</string>
-    <string name="pqMigration_announcement_point3_title">Puedes volver a moverlos</string>
-    <string name="pqMigration_announcement_point4_text">No necesitas protegerlos. Es una excepción temporal hasta que llegue el pool protegido poscuántico.</string>
-    <string name="pqMigration_announcement_point4_title">Se pueden gastar directamente</string>
+    <string name="pqMigration_announcement_point1_text">Usa Bonsai, un nuevo esquema de firma poscuántica diseñado para resistir ataques cuánticos.</string>
+    <string name="pqMigration_announcement_point1_title">Dirección transparente poscuántica</string>
+    <string name="pqMigration_announcement_point2_text">Mueve fondos transparentes o protegidos. Devuélvelos a tu saldo protegido cuando quieras.</string>
+    <string name="pqMigration_announcement_point2_title">Elige qué fondos mover</string>
+    <string name="pqMigration_announcement_point3_text">Los fondos protegidos que muevas a tu dirección PQ se vuelven transparentes y públicos.</string>
+    <string name="pqMigration_announcement_point3_title">Mover ZEC protegidos los hace públicos</string>
+    <string name="pqMigration_announcement_point4_text">Los fondos transparentes poscuánticos se pueden gastar hasta que llegue un pool protegido PQ.</string>
+    <string name="pqMigration_announcement_point4_title">Los fondos se pueden gastar</string>
     <string name="pqMigration_announcement_title">Te presentamos Poscuántica</string>
     <string name="pqMigration_balances_moveHere">Mover fondos</string>
     <string name="pqMigration_balances_pool">Transparente PQ</string>
@@ -1452,7 +1452,7 @@
     <string name="pqMigration_help_point1_title">Mover todo o una parte</string>
     <string name="pqMigration_help_point2_text">Una vez movidos, el monto y los pagos futuros son visibles en la cadena de bloques.</string>
     <string name="pqMigration_help_point2_title">Los fondos protegidos pasan a ser públicos</string>
-    <string name="pqMigration_help_point3_text">Devuelve los fondos a tu saldo protegido cuando quieras, con la comisión de red habitual.</string>
+    <string name="pqMigration_help_point3_text">Devuelve los fondos a tu saldo protegido cuando quieras. Las comisiones son mucho más altas.</string>
     <string name="pqMigration_help_point3_title">Puedes volver a moverlos</string>
     <string name="pqMigration_help_point4_text">Muchos exchanges y wallets aún no pueden enviar a direcciones transparentes poscuánticas.</string>
     <string name="pqMigration_help_point4_title">Compatibilidad limitada por ahora</string>
@@ -1479,13 +1479,13 @@
     <string name="pqMigration_selectFunds_ofTotal">de %1$s</string>
     <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">en %1$d pools</string>
-    <string name="pqMigration_selectFunds_limitedSupport">Las direcciones transparentes poscuánticas (PQ) tienen compatibilidad limitada. Muchos exchanges aún no pueden enviar a ellas.</string>
+    <string name="pqMigration_selectFunds_infoNote">Enviar desde una dirección transparente poscuántica (PQ), incluso de vuelta a protegido, cuesta mucho más que una transacción normal. Muchos exchanges aún no admiten direcciones PQ.</string>
     <string name="pqMigration_selectFunds_quantumSafeAddress">Dirección Transparente PQ</string>
     <string name="pqMigration_selectFunds_review">Revisar</string>
     <string name="pqMigration_selectFunds_sendTo">Enviar a</string>
     <string name="pqMigration_selectFunds_shielded">Protegido</string>
     <string name="pqMigration_selectFunds_shieldedDisclaimer">Los fondos protegidos pasan a ser públicos en la cadena de bloques una vez movidos.</string>
-    <string name="pqMigration_selectFunds_subtitle">Cada saldo que selecciones se mueve completo. Edita el monto para mover menos.</string>
+    <string name="pqMigration_selectFunds_subtitle">Cada saldo que selecciones se mueve completo a tu dirección transparente poscuántica.</string>
     <string name="pqMigration_selectFunds_title">Selecciona los fondos a mover</string>
     <string name="pqMigration_selectFunds_total">Monto total</string>
     <string name="pqMigration_selectFunds_transparent">Transparente</string>

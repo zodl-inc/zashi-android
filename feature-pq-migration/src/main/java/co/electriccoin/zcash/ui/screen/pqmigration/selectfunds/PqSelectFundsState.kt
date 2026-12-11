@@ -114,7 +114,7 @@ data class PqSelectFundsState(
                     ).takeIf { shieldedChecked },
                     PqNoteState(
                         icon = R.drawable.ic_info,
-                        text = stringRes(R.string.pqMigration_selectFunds_limitedSupport),
+                        text = stringRes(R.string.pqMigration_selectFunds_infoNote),
                         isWarning = false
                     ),
                 ),

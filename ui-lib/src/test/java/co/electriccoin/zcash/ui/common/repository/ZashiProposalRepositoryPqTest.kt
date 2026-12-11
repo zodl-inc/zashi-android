@@ -8,7 +8,11 @@ import co.electriccoin.zcash.ui.common.model.SubmitResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -79,4 +83,34 @@ class ZashiProposalRepositoryPqTest {
 
             io.mockk.verify(exactly = 1) { pqEntry.onMoveCompleted() }
         }
+
+    @Test
+    fun closingTheScreenWhileSubmittingClearsTheFlowOnlyWhenTheSubmitEnds() =
+        runBlocking<Unit> {
+            val gate = CompletableDeferred<Unit>()
+            coEvery { proposalDataSource.submitTransaction(any(), any(), any()) } coAnswers {
+                gate.await()
+                result
+            }
+            repository.setPqMigrationProposal(proposal)
+            val submit = async(Dispatchers.IO) { repository.submit() }
+            while (repository.submitState.value != SubmitProposalState.Submitting) yield()
+
+            repository.abandonSubmit()
+            assertIs<PqMigrationTransactionProposal>(repository.transactionProposal.value)
+
+            gate.complete(Unit)
+            submit.await()
+            assertNull(repository.transactionProposal.value)
+            assertNull(repository.submitState.value)
+        }
+
+    @Test
+    fun abandoningWithoutASubmitInFlightClearsRightAway() {
+        repository.setPqMigrationProposal(proposal)
+
+        repository.abandonSubmit()
+
+        assertNull(repository.transactionProposal.value)
+    }
 }
