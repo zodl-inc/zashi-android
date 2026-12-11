@@ -36,7 +36,11 @@ class LedgerZcashApp3120Test {
 
             assertEquals(LedgerIssueKind.APP_TOO_OLD, issue.kind, context.name)
             assertEquals(LedgerIssueRetry.RECONNECT, issue.retry, context.name)
-            assertEquals(StringResource.ByResource(R.string.ledger_error_appTooOld_title, emptyList()), issue.title, context.name)
+            assertEquals(
+                StringResource.ByResource(R.string.ledger_error_appTooOld_title, emptyList()),
+                issue.title,
+                context.name
+            )
             assertEquals(
                 StringResource.ByResource(R.string.ledger_error_appTooOld_message, listOf("3.12.0")),
                 issue.message,
@@ -67,7 +71,10 @@ class LedgerZcashApp3120Test {
         assertEquals(LedgerIssueKind.NOT_SIGNABLE, issue.kind)
         assertEquals(LedgerIssueRetry.NONE, issue.retry)
         assertEquals(StringResource.ByResource(R.string.ledger_sign_error_notSignable_title, emptyList()), issue.title)
-        assertEquals(StringResource.ByResource(R.string.ledger_sign_error_notSignable_message, emptyList()), issue.message)
+        assertEquals(
+            StringResource.ByResource(R.string.ledger_sign_error_notSignable_message, emptyList()),
+            issue.message
+        )
         assertEquals("Can\\'t Sign This Transaction", english.getValue("ledger_sign_error_notSignable_title"))
         assertEquals(
             "Your Ledger can’t sign a transaction built this way, so nothing was sent and your funds didn’t move. " +
