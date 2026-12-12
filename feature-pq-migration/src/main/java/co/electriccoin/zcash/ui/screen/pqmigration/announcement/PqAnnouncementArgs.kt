@@ -1,31 +1,27 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.announcement
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallion
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
 import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.newcomponent.PreviewScreens
 import co.electriccoin.zcash.ui.design.theme.ZcashTheme
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
 import co.electriccoin.zcash.ui.design.util.getValue
-import co.electriccoin.zcash.ui.design.util.pulse
 import co.electriccoin.zcash.ui.screen.common.ZodlInfoBottomSheetView
 import co.electriccoin.zcash.ui.screen.pqmigration.common.PqInfoPoint
 import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
-import co.electriccoin.zcash.pqmigration.R as PqR
 
 @Serializable
 data object PqAnnouncementArgs
@@ -44,14 +40,7 @@ fun PqAnnouncementView(state: PqAnnouncementState) {
         state = state,
         primaryButton = state.moveFundsButton,
         secondaryButton = state.notNowButton,
-        hero = {
-            Image(
-                painter = painterResource(PqR.drawable.pq_hero_art),
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().height(HERO_HEIGHT).pulse(),
-                contentScale = ContentScale.Fit
-            )
-        },
+        hero = { QuantumSafeMedallion(QuantumSafeMedallionStyle.HERO) },
     ) { innerState ->
         Text(
             modifier = Modifier.fillMaxWidth(),
@@ -76,8 +65,6 @@ fun PqAnnouncementView(state: PqAnnouncementState) {
         }
     }
 }
-
-private val HERO_HEIGHT = 180.dp
 
 @PreviewScreens
 @Composable

@@ -40,6 +40,7 @@ import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.GradientBgScaffold
 import co.electriccoin.zcash.ui.design.component.OldZashiBottomBar
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallion
 import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.component.StyledBalance
 import co.electriccoin.zcash.ui.design.component.StyledBalanceDefaults
@@ -62,7 +63,6 @@ import co.electriccoin.zcash.ui.design.util.getValue
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.orDark
-import co.electriccoin.zcash.ui.design.util.pulse
 import co.electriccoin.zcash.ui.design.util.scaffoldPadding
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.withStyle
@@ -207,8 +207,8 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
 @Suppress("MagicNumber")
 @Composable
 private fun ColumnScope.ContentBody(state: TransactionProgressState) {
-    if (state.isImagePulsing) {
-        Box(modifier = Modifier.pulse()) { TransactionProgressImage(state.image) }
+    if (state.medallion != null) {
+        QuantumSafeMedallion(state.medallion)
     } else {
         TransactionProgressImage(state.image)
     }
