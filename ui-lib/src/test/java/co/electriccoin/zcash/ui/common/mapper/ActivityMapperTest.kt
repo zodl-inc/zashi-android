@@ -107,7 +107,7 @@ class ActivityMapperTest {
         val row = mapActivity(activity(pending))
 
         assertEquals(R.string.transaction_history_movingToPq, (row.title as StringResource.ByResource).resource)
-        assertEquals(R.drawable.ic_transaction_migration_pending, row.bigIcon)
+        assertEquals(R.drawable.ic_transaction_pq_move_pending, row.bigIcon)
         assertEquals(false, row.isShielded)
         assertEquals(
             stringRes(Zatoshi(452_280_000)),
@@ -122,7 +122,7 @@ class ActivityMapperTest {
         val row = mapActivity(activity(success))
 
         assertEquals(R.string.transaction_movedToPq, (row.title as StringResource.ByResource).resource)
-        assertEquals(R.drawable.ic_transaction_migration, row.bigIcon)
+        assertEquals(R.drawable.ic_transaction_pq_move, row.bigIcon)
     }
 
     @Test
@@ -132,6 +132,7 @@ class ActivityMapperTest {
         val row = mapActivity(activity(failed))
 
         assertEquals(R.string.transaction_movingToPqFailed, (row.title as StringResource.ByResource).resource)
+        assertEquals(R.drawable.ic_transaction_pq_move_failed, row.bigIcon)
         assertNull(row.value)
     }
 

@@ -122,9 +122,9 @@ class ActivityMapper {
     private fun getTransactionBigIcon(data: ActivityData.ByTransaction) =
         if (data.isPqMove()) {
             when (data.transaction) {
-                is SendTransaction.Success -> R.drawable.ic_transaction_migration
-                is SendTransaction.Pending -> R.drawable.ic_transaction_migration_pending
-                else -> R.drawable.ic_transaction_migration_failed
+                is SendTransaction.Success -> R.drawable.ic_transaction_pq_move
+                is SendTransaction.Pending -> R.drawable.ic_transaction_pq_move_pending
+                else -> R.drawable.ic_transaction_pq_move_failed
             }
         } else {
             getRegularTransactionBigIcon(data)
