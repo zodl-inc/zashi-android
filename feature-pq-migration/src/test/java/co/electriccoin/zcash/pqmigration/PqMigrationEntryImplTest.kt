@@ -197,6 +197,21 @@ class PqMigrationEntryImplTest {
         }
 
     @Test
+    fun shieldedPoolsAtExactlyTheThresholdTogetherAreEnoughForTheMoreRowAndTheTile() =
+        runBlocking<Unit> {
+            val third = TEST_MIN_MOVABLE.value / 3
+            val exact =
+                testPools(
+                    transparent = 0L,
+                    orchard = third,
+                    sapling = third,
+                    ironwood = TEST_MIN_MOVABLE.value - 2 * third
+                )
+
+            assertEquals(true, entry(pools = exact).observeMoveState().first()?.hasMovableFunds)
+        }
+
+    @Test
     fun homePromptShowsForAConfirmedWalletWithAMovableBalance() =
         runBlocking<Unit> {
             assertEquals(true, entry().observeIsHomePromptVisible().first())
@@ -232,6 +247,42 @@ class PqMigrationEntryImplTest {
             val transparentOnly = balance(transparent = TEST_MIN_MOVABLE.value, orchard = wallet())
 
             assertEquals(true, entry(accountBalance = transparentOnly).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesForTransparentAloneJustBelowTheThreshold() =
+        runBlocking<Unit> {
+            val transparentOnly = balance(transparent = TEST_MIN_MOVABLE.value - 1, orchard = wallet())
+
+            assertEquals(false, entry(accountBalance = transparentOnly).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptShowsForSaplingAndOrchardAtExactlyTheThreshold() =
+        runBlocking<Unit> {
+            val half = TEST_MIN_MOVABLE.value / 2
+            val exact =
+                balance(
+                    transparent = 0L,
+                    orchard = wallet(half),
+                    sapling = wallet(TEST_MIN_MOVABLE.value - half)
+                )
+
+            assertEquals(true, entry(accountBalance = exact).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesForSaplingAndOrchardJustBelowTheThreshold() =
+        runBlocking<Unit> {
+            val half = TEST_MIN_MOVABLE.value / 2
+            val below =
+                balance(
+                    transparent = 0L,
+                    orchard = wallet(half),
+                    sapling = wallet(TEST_MIN_MOVABLE.value - half - 1)
+                )
+
+            assertEquals(false, entry(accountBalance = below).observeIsHomePromptVisible().first())
         }
 
     @Test

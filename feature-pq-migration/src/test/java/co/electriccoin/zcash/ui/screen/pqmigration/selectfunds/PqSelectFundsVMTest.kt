@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
+import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -280,8 +281,41 @@ class PqSelectFundsVMTest {
 
             state.shielded().onClick()
 
-            assertTrue(assertNotNull(vm.state.value).reviewButton.isEnabled)
-            assertFalse(repository.selection.value.includeTransparent)
+            val ticked = assertNotNull(vm.state.value)
+            assertTrue(ticked.reviewButton.isEnabled)
+            assertEquals(stringRes(Zatoshi(100_000_000L)), ticked.total)
+            val pools = testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L, sapling = 0L)
+            assertEquals(
+                mapOf(TransactionPool.ORCHARD to PqDraw.All),
+                repository.selection.value.toSources(pools, TEST_MIN_MOVABLE)
+            )
+        }
+
+    @Test
+    fun aTransparentRowThatAppearsWhenTheThresholdDropsShowsTicked() =
+        runTest(UnconfinedTestDispatcher()) {
+            val minMovable = MutableStateFlow(Zatoshi(TEST_MIN_MOVABLE.value * 5))
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value, orchard = 100_000_000L)),
+                    createProposal,
+                    mockk<GetPqMinMovableUseCase> {
+                        every { observe() } returns minMovable
+                        coEvery { get() } returns minMovable.value
+                    }
+                )
+            val before = stateOf(vm)
+            assertNull(before.transparent)
+            assertFalse(before.reviewButton.isEnabled)
+
+            minMovable.value = TEST_MIN_MOVABLE
+
+            val after = assertNotNull(vm.state.value)
+            assertTrue(after.transparent().isChecked)
+            assertFalse(after.shielded().isChecked)
+            assertTrue(after.reviewButton.isEnabled)
         }
 
     @Test

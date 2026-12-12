@@ -20,35 +20,53 @@ import kotlinx.coroutines.flow.map
  */
 private const val UNKNOWN_NETWORK_MIN_MOVABLE_ZATOSHI = 275_000L
 
+/** The threshold last computed from a known chain tip, and the network it belongs to. */
+private data class KnownMinMovable(
+    val network: ZcashNetwork,
+    val amount: Zatoshi
+)
+
 /**
  * The smallest balance worth moving to PQ transparent, from the SDK's height-based ZIP 317 fees at the block after the
- * chain tip (see [pqMinMovable]). While no height is known it uses the first block of Sapling, which gives the higher
- * fee from before ZIP 2009, so Review is held disabled rather than enabled and then taken away.
+ * chain tip (see [pqMinMovable]). While no height is known (a cold start, or a synchronizer rebuild such as a server
+ * switch) it keeps the threshold last computed from a tip of the same network, so rows and minimums do not jump to the
+ * fallback and back. Only when no tip was ever seen it uses the first block of Sapling, which gives the higher fee from
+ * before ZIP 2009, so Review is held disabled rather than enabled and then taken away.
  */
 class GetPqMinMovableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
     private val pqCoinSpendFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::pqCoinSpendFee,
     private val minimumFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::minimumFee,
 ) {
+    @Volatile
+    private var lastKnown: KnownMinMovable? = null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(): Flow<Zatoshi> =
         synchronizerProvider.synchronizer
             .flatMapLatest { synchronizer ->
                 if (synchronizer == null) {
-                    flowOf(null)
+                    flowOf(lastKnown?.amount ?: Zatoshi(UNKNOWN_NETWORK_MIN_MOVABLE_ZATOSHI))
                 } else {
                     synchronizer.networkHeight.map { tip -> minMovableAt(synchronizer.network, tip) }
                 }
-            }.map { it ?: Zatoshi(UNKNOWN_NETWORK_MIN_MOVABLE_ZATOSHI) }
-            .distinctUntilChanged()
+            }.distinctUntilChanged()
 
     suspend fun get(): Zatoshi = observe().first()
 
     private suspend fun minMovableAt(
         network: ZcashNetwork,
         tip: BlockHeight?
-    ): Zatoshi {
-        val target = tip?.let { BlockHeight.new(it.value + 1) } ?: network.saplingActivationHeight
-        return pqMinMovable(pqCoinSpendFee(network, target), minimumFee(network, target))
-    }
+    ): Zatoshi =
+        if (tip == null) {
+            lastKnown?.takeIf { it.network == network }?.amount
+                ?: feesAt(network, network.saplingActivationHeight)
+        } else {
+            feesAt(network, BlockHeight.new(tip.value + 1)).also { lastKnown = KnownMinMovable(network, it) }
+        }
+
+    private suspend fun feesAt(
+        network: ZcashNetwork,
+        target: BlockHeight
+    ) = pqMinMovable(pqCoinSpendFee(network, target), minimumFee(network, target))
 }

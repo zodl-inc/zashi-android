@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
 import androidx.compose.foundation.BorderStroke
@@ -361,4 +363,11 @@ private fun PqEditAmountSinglePoolPreview() =
 private fun PqEditAmountErrorPreview() =
     ZcashTheme {
         PqEditAmountView(PqEditAmountState.previewError)
+    }
+
+@PreviewScreens
+@Composable
+private fun PqEditAmountBelowMinimumPreview() =
+    ZcashTheme {
+        PqEditAmountView(PqEditAmountState.previewBelowMinimum)
     }

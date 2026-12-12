@@ -26,8 +26,6 @@ import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class PqSelectFundsVM(
@@ -35,15 +33,9 @@ class PqSelectFundsVM(
     private val selectionRepository: PqMigrationSelectionRepository,
     spendablePools: GetSpendableBalancePoolsUseCase,
     private val createPqMigrationProposal: CreatePqMigrationProposalUseCase,
-    private val getPqMinMovable: GetPqMinMovableUseCase,
+    getPqMinMovable: GetPqMinMovableUseCase,
 ) : ViewModel() {
     private var reviewJob: Job? = null
-
-    init {
-        viewModelScope.launch {
-            applyStartingSelection(spendablePools.observe().filterNotNull().first(), getPqMinMovable.get())
-        }
-    }
 
     val state: StateFlow<PqSelectFundsState?> =
         combine(
@@ -99,20 +91,6 @@ class PqSelectFundsVM(
             1 -> stringRes(R.string.pqMigration_selectFunds_inPool, pools[0].label())
             2 -> stringRes(R.string.pqMigration_selectFunds_inTwoPools, pools[0].label(), pools[1].label())
             else -> stringRes(R.string.pqMigration_selectFunds_inPools, pools.size)
-        }
-    }
-
-    /**
-     * The starting ticks: Transparent when its row is shown, otherwise nothing, so Review waits for the user to tick
-     * Shielded. Shielded is never ticked up front. Only a selection nobody touched is replaced, so coming back to the
-     * screen keeps the user's ticks.
-     */
-    private fun applyStartingSelection(
-        balances: BalancePools,
-        minMovable: Zatoshi
-    ) {
-        if (selectionRepository.selection.value == PqSelection() && !balances.showsTransparent(minMovable)) {
-            selectionRepository.setTicks(includeTransparent = false, includeShielded = false)
         }
     }
 

@@ -11,11 +11,11 @@ import kotlinx.coroutines.flow.update
 /**
  * What the user picked on Select Funds / Edit Amount, shared by the screens of the flow.
  *
- * Defaults: transparent selected (always moved in full), shielded unselected (the VM unticks Transparent when its row
- * is not shown, so Select Funds then opens with nothing ticked), and every shielded pool, Ironwood included, moves its
- * whole balance until the user types a smaller amount. [customAmounts] holds only those overrides, so a changing
- * balance keeps following "max" for the pools the user never touched. A row moves only while Select Funds shows it,
- * see [showsTransparent] and [showsShielded].
+ * Defaults: transparent selected (always moved in full), shielded unselected, and every shielded pool, Ironwood
+ * included, moves its whole balance until the user types a smaller amount. [customAmounts] holds only those
+ * overrides, so a changing balance keeps following "max" for the pools the user never touched. A row moves only while
+ * Select Funds shows it, see [showsTransparent] and [showsShielded]: a hidden Transparent row moves nothing, so Select
+ * Funds then opens with nothing ticked and shows Transparent ticked as soon as its row appears.
  */
 data class PqSelection(
     val includeTransparent: Boolean = true,
@@ -106,7 +106,7 @@ interface PqMigrationSelectionRepository {
     /** Ticking Shielded selects the whole shielded balance, Ironwood included: amounts typed earlier are dropped. */
     fun onShieldedToggled()
 
-    /** Replaces the ticks, for the starting selection (nothing ticked when the transparent row is not shown). */
+    /** Replaces both ticks at once. */
     fun setTicks(
         includeTransparent: Boolean,
         includeShielded: Boolean
