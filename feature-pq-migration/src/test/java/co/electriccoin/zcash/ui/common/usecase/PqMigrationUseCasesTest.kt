@@ -6,7 +6,9 @@ import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
@@ -49,7 +51,8 @@ class PqMigrationUseCasesTest {
         zashiProposalRepository = proposals,
         accountDataSource = mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns account },
         navigationRouter = router,
-        navigateToError = navigateToError
+        navigateToError = navigateToError,
+        getPqMinMovable = minMovableOf()
     )
 
     @Test
@@ -79,6 +82,19 @@ class PqMigrationUseCasesTest {
             verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
             verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
             verify(exactly = 1) { navigateToError(ofType<ErrorArgs.General>(), any()) }
+        }
+
+    @Test
+    fun aLiveTotalBelowTheMovableThresholdProposesNothing() =
+        runBlocking<Unit> {
+            val dust = testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 0L, sapling = 0L, ironwood = 0L)
+
+            create(pools = dust)()
+
+            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
+            verify(exactly = 0) { router.forward(*anyVararg()) }
+            verify(exactly = 0) { navigateToError(any(), any()) }
         }
 
     // Defensive only: no entry point is shown for these accounts, so the user cannot reach the use case from the UI.
