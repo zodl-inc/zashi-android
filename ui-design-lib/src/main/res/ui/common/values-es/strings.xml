@@ -1435,6 +1435,7 @@
     <string name="pqMigration_balances_pool">Transparente PQ</string>
     <string name="pqMigration_editAmount_amount">Monto</string>
     <string name="pqMigration_editAmount_done">Listo</string>
+    <string name="pqMigration_editAmount_minimum">El mínimo para mover es %1$s</string>
     <string name="pqMigration_editAmount_ironwoodNote">Los fondos de Ironwood están protegidos y diseñados para ser recuperables ante computadoras cuánticas, sin necesidad de moverlos. Al moverlos a una dirección PQ pasan a ser transparentes y públicos.</string>
     <string name="pqMigration_editAmount_moving">Moviendo %1$s de %2$s</string>
     <string name="pqMigration_editAmount_spendable">%1$s disponibles</string>

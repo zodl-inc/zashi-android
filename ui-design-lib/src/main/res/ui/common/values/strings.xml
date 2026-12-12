@@ -1502,6 +1502,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_useFullBalance">Use Full Balance</string>
     <string name="pqMigration_editAmount_ironwoodNote">Ironwood funds are shielded and designed to be quantum-recoverable, without needing to move. Moving them to a PQ address makes them transparent and public.</string>
     <string name="pqMigration_editAmount_done">Done</string>
+    <string name="pqMigration_editAmount_minimum">Minimum to move is %1$s</string>
     <string name="pqMigration_review_title">Review</string>
     <string name="pqMigration_review_subtitle">Check the details below before you move your funds.</string>
     <string name="pqMigration_review_yourAddress">PQ Transparent Address</string>

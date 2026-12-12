@@ -4,6 +4,7 @@ import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
 import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
@@ -12,6 +13,7 @@ import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
@@ -19,11 +21,13 @@ import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -87,9 +91,22 @@ class PqEditAmountVMTest {
     private fun TestScope.vm(
         sdk: GetSpendableBalancePoolsUseCase = spendablePoolsOf(),
         price: Double? = 250.0,
-        swapPrice: Double? = null
+        swapPrice: Double? = null,
+        minMovable: Flow<Zatoshi> = MutableStateFlow(TEST_MIN_MOVABLE)
     ): PqEditAmountVM {
-        val vm = PqEditAmountVM(router, repository, sdk, rate(price), swap(swapPrice), migrationNavigator)
+        val vm =
+            PqEditAmountVM(
+                router,
+                repository,
+                sdk,
+                rate(price),
+                swap(swapPrice),
+                migrationNavigator,
+                mockk<GetPqMinMovableUseCase> {
+                    every { observe() } returns minMovable
+                    coEvery { get() } returns TEST_MIN_MOVABLE
+                }
+            )
         backgroundScope.launch { vm.state.collect() }
         return vm
     }
@@ -417,5 +434,75 @@ class PqEditAmountVMTest {
             vm.pool().zecField.onValueChange(NumberTextFieldInnerState())
 
             assertFalse(vm.current().doneButton.isEnabled)
+        }
+
+    private fun minimumOf(min: Zatoshi) = stringRes(R.string.pqMigration_editAmount_minimum, stringRes(min))
+
+    @Test
+    fun aShieldedAmountBelowTheMinimumDisablesDoneAndSaysTheMinimum() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L))
+
+            vm.pool().zecField.onValueChange(zec("0.00054999"))
+
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
+        }
+
+    @Test
+    fun aShieldedAmountAtTheMinimumCanBeDone() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L))
+
+            vm.pool().zecField.onValueChange(zec("0.00055"))
+
+            assertTrue(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun theMinimumIsCheckedWithoutTheTransparentBalance() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm =
+                vm(spendablePoolsOf(testPools(transparent = 100_000_000L, orchard = 310_000_000L, sapling = 0L)))
+
+            vm.pool().zecField.onValueChange(zec("0.0001"))
+
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertNotNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun theMinimumAddsUpTheShieldedPools() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+
+            vm.pool().zecField.onValueChange(zec("0.0003"))
+            vm.current().pools[1].onClick()
+            vm.pool().zecField.onValueChange(zec("0.0003"))
+
+            assertTrue(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun theMinimumFollowsTheCurrentThreshold() =
+        runTest(UnconfinedTestDispatcher()) {
+            val minMovable = MutableStateFlow(TEST_MIN_MOVABLE)
+            val vm = vm(balances(orchard = 310_000_000L), minMovable = minMovable)
+            vm.pool().zecField.onValueChange(zec("0.0006"))
+            assertTrue(vm.current().doneButton.isEnabled)
+
+            val raised = Zatoshi(70_000L)
+            minMovable.value = raised
+
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertEquals(minimumOf(raised), vm.current().minimumError)
+        }
+
+    @Test
+    fun theFullShieldedBalanceShowsNoMinimum() =
+        runTest(UnconfinedTestDispatcher()) {
+            assertNull(vm().current().minimumError)
         }
 }

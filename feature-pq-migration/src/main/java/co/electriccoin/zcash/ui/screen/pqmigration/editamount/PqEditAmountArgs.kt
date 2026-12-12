@@ -117,6 +117,15 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                         .padding(bottom = contentPadding.calculateBottomPadding())
             ) {
                 Spacer(8.dp)
+                innerState.minimumError?.let {
+                    Text(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        text = it.getValue(),
+                        style = ZashiTypography.textXs,
+                        color = ZashiColors.Inputs.ErrorDefault.hint,
+                    )
+                    Spacer(12.dp)
+                }
                 innerState.warning?.let {
                     Warning(it)
                     Spacer(24.dp)

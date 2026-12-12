@@ -17,8 +17,10 @@ import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.repository.get
 import co.electriccoin.zcash.ui.common.repository.heldWhileEmpty
+import co.electriccoin.zcash.ui.common.repository.isMovable
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
@@ -49,7 +51,9 @@ import java.math.RoundingMode
 
 /**
  * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
- * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing.
+ * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing. The shielded amount
+ * must reach the movable threshold on its own (Transparent does not count): below it Done is disabled and the
+ * minimum, which follows the current SDK threshold, is shown.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -58,6 +62,7 @@ class PqEditAmountVM(
     exchangeRateRepository: ExchangeRateRepository,
     private val swapRepository: SwapRepository,
     private val migrationNavigator: MigrationNavigator,
+    getPqMinMovable: GetPqMinMovableUseCase,
 ) : ViewModel() {
     private val draft = MutableStateFlow(Draft())
 
@@ -76,8 +81,8 @@ class PqEditAmountVM(
             draft,
             selectionRepository.selection,
             balances.filterNotNull(),
-            exchangeRateRepository.state,
-            swapRepository.assets,
+            combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
+            getPqMinMovable.observe(),
             ::createState
         ).stateIn(this)
 
@@ -85,10 +90,9 @@ class PqEditAmountVM(
         draft: Draft,
         selection: PqSelection,
         balances: BalancePools,
-        exchangeRate: ExchangeRateState,
-        swapAssets: SwapAssetsData
+        rate: Rate?,
+        minMovable: Zatoshi
     ): PqEditAmountState {
-        val rate = rateOf(swapAssets, exchangeRate)
         val withFunds = PqSelection.shieldedPools.filter { balances[it].value > 0 }
         val edited = draft.editedPool?.takeIf { it in withFunds } ?: withFunds.firstOrNull()
         val amounts = withFunds.associateWith { amountOf(it, draft, selection, balances) }
@@ -100,6 +104,7 @@ class PqEditAmountVM(
                 }
             )
         val isFull = moving == balances.shielded
+        val isBelowMinimum = !moving.isMovable(minMovable)
         return PqEditAmountState.create(
             isSinglePool = withFunds.size < 2,
             pools =
@@ -123,8 +128,10 @@ class PqEditAmountVM(
                     text = stringRes(R.string.pqMigration_editAmount_useFullBalance),
                     onClick = ::onUseFullBalanceClick
                 ).takeIf { !isFull },
+            minimumError =
+                stringRes(R.string.pqMigration_editAmount_minimum, stringRes(minMovable)).takeIf { isBelowMinimum },
             warning = edited?.let { warningOf(it, migrationNavigator::forwardToOrchardMigration) },
-            isDoneEnabled = amounts.values.all { it != null } && moving.value > 0,
+            isDoneEnabled = amounts.values.all { it != null } && !isBelowMinimum,
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
         )
