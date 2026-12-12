@@ -25,4 +25,10 @@ data class BalanceBreakdownItemState(
     val action: ButtonState? = null,
     /** Shows [amount] in the label colour, as a pool that holds nothing does. */
     val isAmountDimmed: Boolean = false,
-)
+) {
+    /**
+     * Whether [amount] is drawn dimmed. Never while balances are hidden: the placeholder takes the amount's colour, so
+     * a dimmed placeholder would reveal which pools are empty.
+     */
+    fun isAmountShownDimmed(isBalanceVisible: Boolean) = isAmountDimmed && isBalanceVisible
+}

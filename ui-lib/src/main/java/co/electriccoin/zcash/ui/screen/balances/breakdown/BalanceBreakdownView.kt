@@ -172,7 +172,12 @@ private fun ColumnScope.BalanceCardContent(state: BalanceBreakdownItemState) {
         balance = state.amount,
         isHideBalances = LocalBalancesAvailable.current.not(),
         showDust = true,
-        textColor = if (state.isAmountDimmed) ZashiColors.Text.textTertiary else ZashiColors.Text.textPrimary,
+        textColor =
+            if (state.isAmountShownDimmed(LocalBalancesAvailable.current)) {
+                ZashiColors.Text.textTertiary
+            } else {
+                ZashiColors.Text.textPrimary
+            },
         textStyle =
             StyledBalanceDefaults.textStyles(
                 mostSignificantPart = ZashiTypography.textMd.copy(fontWeight = FontWeight.SemiBold),
