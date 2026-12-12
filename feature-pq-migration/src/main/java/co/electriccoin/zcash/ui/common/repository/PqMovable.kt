@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.runningFold
  * [moveFee], the fee of the move itself, both from the SDK's ZIP 317 rule
  * ([Zip317.pqCoinSpendFee][cash.z.ecc.android.sdk.model.Zip317.pqCoinSpendFee] and
  * [Zip317.minimumFee][cash.z.ecc.android.sdk.model.Zip317.minimumFee]), so they follow the network and the ZIP 2009
- * fee reduction. One move is one transaction with one fee, so the threshold applies to a sum, never to a single row:
- * the Home banner uses Transparent, Sapling and Orchard together, Select Funds the ticked total.
+ * fee reduction. Each Select Funds row must reach it on its own (Transparent its balance, Shielded the sum of Sapling,
+ * Orchard and Ironwood), so a dust row is not shown; the Home banner needs Transparent alone, or Sapling and Orchard
+ * together, to reach it.
  */
 fun pqMinMovable(
     pqCoinSpendFee: Zatoshi,
@@ -22,6 +23,15 @@ fun pqMinMovable(
 
 /** Whether a balance is large enough to move to the PQ transparent address, given [minMovable]. */
 fun Zatoshi.isMovable(minMovable: Zatoshi) = value >= minMovable.value
+
+/** Whether the Transparent row of Select Funds is shown: its balance can move on its own. */
+fun BalancePools.showsTransparent(minMovable: Zatoshi) = transparent.isMovable(minMovable)
+
+/** Whether the Shielded row of Select Funds is shown: Sapling, Orchard and Ironwood together can move on their own. */
+fun BalancePools.showsShielded(minMovable: Zatoshi) = shielded.isMovable(minMovable)
+
+/** Whether Select Funds shows any row, which the More row and the pool balances tile require. */
+fun BalancePools.showsAnyRow(minMovable: Zatoshi) = showsTransparent(minMovable) || showsShielded(minMovable)
 
 /**
  * Balances for the PQ screens that keep the last non-empty value while a sync or a rebuild briefly reports all zero,

@@ -15,8 +15,7 @@ import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvid
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.isMovable
-import co.electriccoin.zcash.ui.common.repository.shielded
-import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.repository.showsAnyRow
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
@@ -92,11 +91,12 @@ class PqMigrationEntryImpl(
             isPqAvailable.observe(),
             spendablePools.observe(),
             pqBalance.observe(),
-        ) { account, isAvailable, pools, pq ->
+            getPqMinMovable.observe(),
+        ) { account, isAvailable, pools, pq, minMovable ->
             if (isAvailable && account is ZodlAccount && pools != null) {
                 PqMoveState(
                     pqBalance = pq?.total ?: Zatoshi(0L),
-                    hasMovableFunds = pools.hasMovableFunds()
+                    hasMovableFunds = pools.showsAnyRow(minMovable)
                 )
             } else {
                 null
@@ -150,20 +150,14 @@ class PqMigrationEntryImpl(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
 
-/**
- * Any pool the move can draw from (Transparent, Sapling, Orchard or Ironwood) holds a spendable balance. The More row
- * and the pool balances tile are not gated by the movable threshold (MOB-2974): Select Funds checks it on the ticked
- * total, and only the Home prompt applies it up front.
- */
-private fun BalancePools.hasMovableFunds() = transparent.value > 0 || shielded.value > 0
-
 /** No pool of the account has a pending part: every fund the Home prompt counts is confirmed. */
 private fun AccountBalance.isConfirmed() =
     listOf(sapling, orchard, ironwood).all { it.pending.value == 0L }
 
 /**
- * Transparent, Sapling and Orchard together are movable: one move is one transaction with one fee. Ironwood (already
- * quantum recoverable) and PQ Transparent funds do not count for the prompt.
+ * Transparent alone is movable, or Sapling and Orchard together are. Ironwood (already quantum recoverable) and PQ
+ * Transparent funds never count for the prompt.
  */
 private fun AccountBalance.hasMovableFunds(minMovable: Zatoshi) =
-    Zatoshi(unshielded.value + sapling.available.value + orchard.available.value).isMovable(minMovable)
+    unshielded.isMovable(minMovable) ||
+        Zatoshi(sapling.available.value + orchard.available.value).isMovable(minMovable)
