@@ -12,6 +12,8 @@ import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
 import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
@@ -57,6 +59,7 @@ internal fun payVmHarness(
     account: WalletAccount? = null,
     maxAmount: MaxSendAmount = MaxSendAmount(Zatoshi(0), Zatoshi(0)),
     pqTestTools: FakePqTestToolsRepository = FakePqTestToolsRepository(),
+    pqSpendWarnings: PqSpendWarningRepository = PqSpendWarningRepositoryImpl(),
 ): PayVmHarness {
     val navigateToSlippage =
         mockk<NavigateToSlippageUseCase> {
@@ -167,6 +170,7 @@ internal fun payVmHarness(
             navigateToSwapRefundWarning = navigateToSwapRefundWarning,
             getMaxSendAmount = getMaxSendAmount,
             pqTestTools = pqTestTools,
+            pqSpendWarnings = pqSpendWarnings,
         )
     return harness
 }

@@ -23,6 +23,7 @@ import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.model.toSwapMode
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
 import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
@@ -99,6 +100,7 @@ internal class SwapVM(
     private val getMaxSendAmount: GetMaxSendAmountUseCase,
     private val navigateToTooManyNotes: NavigateToTooManyNotesUseCase,
     pqTestTools: PqTestToolsRepository,
+    pqSpendWarnings: PqSpendWarningRepository,
 ) : ViewModel() {
     // VM-owned state. The externally-observed `swapAssets`/`account` fields are injected by the
     // `state` combine below, so the VM only ever updates the fields it owns.
@@ -141,7 +143,12 @@ internal class SwapVM(
     /** Emits when the screen should focus the From amount field (the sheet's OK). */
     val amountFocusRequests: SharedFlow<Unit> = maxFeedback.focusRequests
 
-    private val pqSpendWarning = PqSpendWarningGate(flow = PqSpendFlow.SWAP, pqTestTools = pqTestTools)
+    private val pqSpendWarning =
+        PqSpendWarningGate(
+            flow = PqSpendFlow.SWAP,
+            pqTestTools = pqTestTools,
+            warnings = pqSpendWarnings,
+        )
 
     /** The PQ spending warning over the form after a Get a Quote tap that spends PQ transparent funds, or null. */
     val pqSpendingWarning: StateFlow<ZashiConfirmationState?> = pqSpendWarning.sheet

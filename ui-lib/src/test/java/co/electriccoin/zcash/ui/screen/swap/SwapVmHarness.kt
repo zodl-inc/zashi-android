@@ -16,6 +16,8 @@ import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
 import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
@@ -66,6 +68,7 @@ internal fun swapVmHarness(
     account: WalletAccount? = mockk(relaxed = true) { every { isSpendable } returns true },
     preselectResult: CompletableDeferred<SwapAsset>? = null,
     pqTestTools: FakePqTestToolsRepository = FakePqTestToolsRepository(),
+    pqSpendWarnings: PqSpendWarningRepository = PqSpendWarningRepositoryImpl(),
 ): SwapVmHarness {
     val assetsRef = arrayOf(assets)
     val navigateToSlippage =
@@ -188,6 +191,7 @@ internal fun swapVmHarness(
             getMaxSendAmount = getMaxSendAmount,
             navigateToTooManyNotes = navigateToTooManyNotes,
             pqTestTools = pqTestTools,
+            pqSpendWarnings = pqSpendWarnings,
         )
     return harness
 }

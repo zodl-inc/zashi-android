@@ -75,16 +75,18 @@ internal fun pqSpendUseAtInput(
     }
 
 private fun ZodlAccount.pqSpendUseOf(amount: Zatoshi?): PqSpendUse? {
-    val pq = pqTransparentBalance.spendable
     val spendable = spendableShieldedBalance
-    if (!isPqSpendingEnabled || amount == null || spendable == null || pq.value <= 0L) return null
-    val shielded = spendable - pq
+    if (amount == null || spendable == null || !canSpendPqFunds()) return null
+    val shielded = spendable - pqTransparentBalance.spendable
     return if (amount.value > shielded.value) PqSpendUse(usesShieldedFunds = shielded.value > 0L) else null
 }
 
+private fun ZodlAccount.canSpendPqFunds() = isPqSpendingEnabled && pqTransparentBalance.spendable.value > 0L
+
 /**
  * The bottom sheet shown before a Send, Pay or Swap that uses PQ transparent funds (MOB-2986): on the Send
- * confirmation screen, and over the Pay and Swap input screens when the user taps Review or Get a Quote. It reuses the
+ * confirmation screen, over the Pay and Swap input screens when the user taps Review or Get a Quote, and over the quote
+ * at Confirm when only the proposal reveals the PQ funds and the input screen did not ask. It reuses the
  * Orchard privacy warning sheet: same layout, "Continue Anyway" in the destructive style over the dark "Cancel". Cancel
  * and back only dismiss it, the user stays where they are.
  */

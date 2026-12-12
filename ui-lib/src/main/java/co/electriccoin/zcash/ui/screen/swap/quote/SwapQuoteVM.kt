@@ -22,6 +22,8 @@ import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
 import co.electriccoin.zcash.ui.common.provider.NEAR_GENERIC_QUOTE_ERROR
 import co.electriccoin.zcash.ui.common.provider.OhttpNearErrorException
 import co.electriccoin.zcash.ui.common.provider.ResponseWithNearErrorException
+import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapQuoteUseCase
@@ -32,9 +34,13 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCa
 import co.electriccoin.zcash.ui.common.usecase.SelectSwapProviderUseCase
 import co.electriccoin.zcash.ui.common.usecase.SubmitProposalUseCase
 import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicCurrencyNumber
+import co.electriccoin.zcash.ui.screen.reviewtransaction.PqSpendFlow
+import co.electriccoin.zcash.ui.screen.reviewtransaction.pqSpendUse
+import co.electriccoin.zcash.ui.screen.reviewtransaction.pqSpendingWarningSheetState
 import co.electriccoin.zcash.ui.screen.swap.orconfirmation.ORSwapConfirmationArgs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -45,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
@@ -61,7 +68,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 internal class SwapQuoteVM(
-    observeProposal: ObserveProposalUseCase,
+    private val observeProposal: ObserveProposalUseCase,
     observeSelectedWalletAccount: ObserveSelectedWalletAccountUseCase,
     applicationStateProvider: ApplicationStateProvider,
     private val swapRepository: SwapAggregatorRepository,
@@ -72,8 +79,18 @@ internal class SwapQuoteVM(
     private val selectSwapProvider: SelectSwapProviderUseCase,
     private val createSwapProposal: CreateSwapProposalUseCase,
     private val navigationRouter: NavigationRouter,
+    private val pqSpendWarnings: PqSpendWarningRepository,
 ) : ViewModel() {
     private var selectProviderJob: Job? = null
+
+    private val pqSpendingWarningSheet = MutableStateFlow<ZashiConfirmationState?>(null)
+
+    /**
+     * The PQ spending warning (MOB-2986) over the quote at Confirm, or null. The input screen asks first, from the
+     * amount alone; this one shows only when the real proposal spends PQ transparent funds the amount did not reveal
+     * (fees, slippage, provider costs, unusable prices) and the input screen did not warn for this transaction.
+     */
+    val pqSpendingWarning: StateFlow<ZashiConfirmationState?> = pqSpendingWarningSheet.asStateFlow()
 
     private var selectingProvider: SwapProvider? = null
 
@@ -303,7 +320,37 @@ internal class SwapQuoteVM(
 
     private fun onBack() = cancelSwapQuote()
 
-    private fun onSubmitQuoteClick() = confirm { submitProposal() }
+    private fun onSubmitQuoteClick() =
+        confirm {
+            val warning = createPqSpendingWarning()
+            if (warning == null) submitProposal() else pqSpendingWarningSheet.update { warning }
+        }
+
+    /**
+     * The warning only from the real proposal, never the debug simulation: a simulated spend already warned on the
+     * input screen. Null once the input screen or an earlier Confirm warned for this transaction. Cancel sends nothing
+     * and keeps the quote, with the user's values, as it is.
+     */
+    private suspend fun createPqSpendingWarning(): ZashiConfirmationState? {
+        if (pqSpendWarnings.isWarned.value) return null
+        val quote = (swapRepository.quote.first() as? SwapQuoteData.Success)?.quote
+        val use =
+            (observeProposal.observeNullable().first() as? SwapTransactionProposal)
+                ?.proposal
+                ?.pqSpendUse(PqSpendSimulation.OFF)
+        return pqSpendingWarningSheetState(
+            flow = if (quote?.mode == EXACT_OUTPUT) PqSpendFlow.PAYMENT else PqSpendFlow.SWAP,
+            use = use,
+            onContinue = ::onPqWarningContinue,
+            onCancel = { pqSpendingWarningSheet.update { null } },
+        )
+    }
+
+    private fun onPqWarningContinue() {
+        pqSpendingWarningSheet.update { null }
+        pqSpendWarnings.setWarned(true)
+        confirm { submitProposal() }
+    }
 
     private fun onCancelPaymentClick() = cancelSwap()
 
