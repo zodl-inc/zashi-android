@@ -16,8 +16,8 @@ class PqSelectionTest {
     fun defaultMovesOnlyTheWholeTransparentBalance() {
         val selection = PqSelection()
 
-        assertEquals(Zatoshi(100_000L), selection.total(balances))
-        assertEquals(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), selection.toSources(balances))
+        assertEquals(Zatoshi(100_000L), selection.total(balances, TEST_MIN_MOVABLE))
+        assertEquals(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), selection.toSources(balances, TEST_MIN_MOVABLE))
     }
 
     @Test
@@ -30,9 +30,9 @@ class PqSelectionTest {
                 TransactionPool.ORCHARD to PqDraw.All,
                 TransactionPool.SAPLING to PqDraw.All
             ),
-            selection.toSources(balances)
+            selection.toSources(balances, TEST_MIN_MOVABLE)
         )
-        assertEquals(Zatoshi(5_100_000L), selection.total(balances))
+        assertEquals(Zatoshi(5_100_000L), selection.total(balances, TEST_MIN_MOVABLE))
     }
 
     @Test
@@ -60,7 +60,7 @@ class PqSelectionTest {
 
         assertEquals(
             mapOf(TransactionPool.ORCHARD to PqDraw.Amount(Zatoshi(500_000L)), TransactionPool.SAPLING to PqDraw.All),
-            selection.toSources(balances)
+            selection.toSources(balances, TEST_MIN_MOVABLE)
         )
     }
 
@@ -72,7 +72,7 @@ class PqSelectionTest {
                 customAmounts = mapOf(TransactionPool.ORCHARD to Zatoshi(500_000L))
             )
 
-        assertEquals(Zatoshi(0L), selection.total(balances))
+        assertEquals(Zatoshi(0L), selection.total(balances, TEST_MIN_MOVABLE))
     }
 
     @Test
@@ -92,24 +92,72 @@ class PqSelectionTest {
     }
 
     @Test
-    fun aTickedRowBelowTheThresholdStillCountsTowardsTheTotal() {
-        val small =
+    fun aRowBelowTheThresholdIsNotShownSoItMovesNothing() {
+        val dustTransparent =
             testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 3_000_000L, sapling = 0L, ironwood = 0L)
         val selection = PqSelection(includeShielded = true)
 
-        assertEquals(Zatoshi(3_000_000L + TEST_MIN_MOVABLE.value - 1), selection.total(small))
+        assertEquals(false, selection.movesTransparent(dustTransparent, TEST_MIN_MOVABLE))
+        assertEquals(Zatoshi(3_000_000L), selection.total(dustTransparent, TEST_MIN_MOVABLE))
         assertEquals(
-            mapOf(TransactionPool.TRANSPARENT to PqDraw.All, TransactionPool.ORCHARD to PqDraw.All),
-            selection.toSources(small)
+            mapOf(TransactionPool.ORCHARD to PqDraw.All),
+            selection.toSources(dustTransparent, TEST_MIN_MOVABLE)
         )
+    }
+
+    @Test
+    fun aShieldedRowCountsSaplingOrchardAndIronwoodTogether() {
+        val part = TEST_MIN_MOVABLE.value / 3 + 1
+        val spread = testPools(transparent = 0L, orchard = part, sapling = part, ironwood = part)
+        val selection = PqSelection(includeTransparent = false, includeShielded = true)
+
+        assertEquals(true, selection.movesShielded(spread, TEST_MIN_MOVABLE))
+        assertEquals(Zatoshi(3 * part), selection.total(spread, TEST_MIN_MOVABLE))
+    }
+
+    @Test
+    fun aShieldedRowJustBelowTheThresholdMovesNothing() {
+        val dust = testPools(transparent = 0L, orchard = TEST_MIN_MOVABLE.value - 1, sapling = 0L, ironwood = 0L)
+        val selection = PqSelection(includeTransparent = false, includeShielded = true)
+
+        assertEquals(false, selection.movesShielded(dust, TEST_MIN_MOVABLE))
+        assertEquals(emptyMap(), selection.toSources(dust, TEST_MIN_MOVABLE))
     }
 
     @Test
     fun aPoolWithoutFundsMovesNothing() {
         val noTransparent = testPools(transparent = 0L, orchard = 3_000_000L, sapling = 0L, ironwood = 0L)
 
-        assertEquals(false, PqSelection().movesTransparent(noTransparent))
-        assertEquals(Zatoshi(0L), PqSelection().total(noTransparent))
+        assertEquals(false, PqSelection().movesTransparent(noTransparent, TEST_MIN_MOVABLE))
+        assertEquals(Zatoshi(0L), PqSelection().total(noTransparent, TEST_MIN_MOVABLE))
+    }
+
+    @Test
+    fun tickingShieldedSelectsAllOfItIronwoodIncluded() {
+        val repository = PqMigrationSelectionRepositoryImpl()
+        val withIronwood = testPools(transparent = 0L, orchard = 3_000_000L, sapling = 0L, ironwood = 2_000_000L)
+        repository.setShieldedAmount(TransactionPool.IRONWOOD, Zatoshi(0L))
+
+        repository.onShieldedToggled()
+
+        val selection = repository.selection.value
+        assertEquals(emptyMap(), selection.customAmounts)
+        assertEquals(
+            mapOf(TransactionPool.ORCHARD to PqDraw.All, TransactionPool.IRONWOOD to PqDraw.All),
+            selection.toSources(withIronwood, TEST_MIN_MOVABLE)
+        )
+    }
+
+    @Test
+    fun untickingShieldedKeepsTheTypedAmounts() {
+        val repository = PqMigrationSelectionRepositoryImpl()
+        repository.onShieldedToggled()
+        repository.setShieldedAmount(TransactionPool.ORCHARD, Zatoshi(10L))
+
+        repository.onShieldedToggled()
+
+        assertEquals(false, repository.selection.value.includeShielded)
+        assertEquals(Zatoshi(10L), repository.selection.value.customAmounts[TransactionPool.ORCHARD])
     }
 
     @Test

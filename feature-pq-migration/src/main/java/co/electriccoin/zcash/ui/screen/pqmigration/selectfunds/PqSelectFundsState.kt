@@ -14,7 +14,10 @@ data class PqSelectFundsState(
     val appBarTitle: StringResource,
     val title: StringResource,
     val subtitle: StringResource,
-    /** The Transparent card comes first. A card is null (not shown) when its balance is 0 or too small to move. */
+    /**
+     * The Transparent card comes first. A card is null (not shown) when it cannot move on its own: Transparent below
+     * the movable threshold, Shielded (Sapling, Orchard and Ironwood together) below it.
+     */
     val transparent: PqPoolCardState?,
     val shielded: PqPoolCardState?,
     val totalLabel: StringResource,
@@ -35,8 +38,11 @@ data class PqSelectFundsState(
 
         val previewNothingChecked = preview(transparentChecked = false, shieldedChecked = false)
 
-        /** Only Shielded is shown (frame 4a): the Transparent row is hidden. */
-        val previewShieldedOnly = preview(transparentChecked = false, shieldedChecked = true, showTransparent = false)
+        /**
+         * Only Shielded is shown (frame 4a): the Transparent row is hidden, so the screen opens with nothing ticked and
+         * Review disabled until the user ticks Shielded.
+         */
+        val previewShieldedOnly = preview(transparentChecked = false, shieldedChecked = false, showTransparent = false)
 
         /** After Done in the drawer: the Shielded card shows "X of Y" (frame 7). */
         val previewAfterDone =

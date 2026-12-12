@@ -65,8 +65,9 @@ class CreatePqMigrationProposalUseCase(
         try {
             val balances = spendablePools.observe().filterNotNull().first()
             val selection = selectionRepository.selection.value
-            if (!selection.total(balances).isMovable(getPqMinMovable.get())) return
-            val sources = selection.toSources(balances)
+            val minMovable = getPqMinMovable.get()
+            if (!selection.total(balances, minMovable).isMovable(minMovable)) return
+            val sources = selection.toSources(balances, minMovable)
             val synchronizer = synchronizerProvider.getSynchronizer()
             zashiProposalRepository.setPqMigrationProposal(synchronizer.proposePqMigration(account, sources))
             navigationRouter.forward(ReviewTransactionArgs)

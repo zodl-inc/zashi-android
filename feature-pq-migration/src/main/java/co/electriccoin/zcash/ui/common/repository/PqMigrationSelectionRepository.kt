@@ -11,10 +11,11 @@ import kotlinx.coroutines.flow.update
 /**
  * What the user picked on Select Funds / Edit Amount, shared by the screens of the flow.
  *
- * Defaults: transparent selected (always moved in full), shielded unselected (the VM starts with shielded alone when
- * the transparent row is not shown), and every shielded pool moves its
+ * Defaults: transparent selected (always moved in full), shielded unselected (the VM unticks Transparent when its row
+ * is not shown, so Select Funds then opens with nothing ticked), and every shielded pool, Ironwood included, moves its
  * whole balance until the user types a smaller amount. [customAmounts] holds only those overrides, so a changing
- * balance keeps following "max" for the pools the user never touched.
+ * balance keeps following "max" for the pools the user never touched. A row moves only while Select Funds shows it,
+ * see [showsTransparent] and [showsShielded].
  */
 data class PqSelection(
     val includeTransparent: Boolean = true,
@@ -31,27 +32,45 @@ data class PqSelection(
         return Zatoshi(custom.value.coerceIn(0L, balance.value))
     }
 
-    /** Whether the transparent row is shown and ticked: a pool without funds has no row and moves nothing. */
-    fun movesTransparent(balances: BalancePools) = includeTransparent && balances.transparent.value > 0
+    /** Whether the transparent row is shown and ticked: a row too small to move is not shown and moves nothing. */
+    fun movesTransparent(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = includeTransparent && balances.showsTransparent(minMovable)
 
-    /** Whether the shielded row is shown and ticked: without shielded funds there is no row and nothing moves. */
-    fun movesShielded(balances: BalancePools) = includeShielded && balances.shielded.value > 0
+    /** Whether the shielded row is shown and ticked: a row too small to move is not shown and moves nothing. */
+    fun movesShielded(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = includeShielded && balances.showsShielded(minMovable)
 
-    fun shieldedTotal(balances: BalancePools) =
-        Zatoshi(shieldedPools.sumOf { if (movesShielded(balances)) shieldedAmount(it, balances).value else 0L })
+    fun shieldedTotal(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = Zatoshi(
+        shieldedPools.sumOf { if (movesShielded(balances, minMovable)) shieldedAmount(it, balances).value else 0L }
+    )
 
-    /** What the ticked rows move together; the movable threshold is checked against this, not against each row. */
-    fun total(balances: BalancePools) =
-        Zatoshi(shieldedTotal(balances).value + if (movesTransparent(balances)) balances.transparent.value else 0L)
+    /** What the ticked rows move together; Review stays disabled while it is below the movable threshold. */
+    fun total(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ) = Zatoshi(
+        shieldedTotal(balances, minMovable).value +
+            if (movesTransparent(balances, minMovable)) balances.transparent.value else 0L
+    )
 
     /**
      * The request handed to the SDK: pool -> how much of it moves. Transparent always moves in full, a shielded pool
      * moves in full ([PqDraw.All]) unless the user typed a smaller amount; pools with nothing to move are left out.
      */
-    fun toSources(balances: BalancePools): Map<TransactionPool, PqDraw> =
+    fun toSources(
+        balances: BalancePools,
+        minMovable: Zatoshi
+    ): Map<TransactionPool, PqDraw> =
         buildMap {
-            if (movesTransparent(balances)) put(TransactionPool.TRANSPARENT, PqDraw.All)
-            if (movesShielded(balances)) {
+            if (movesTransparent(balances, minMovable)) put(TransactionPool.TRANSPARENT, PqDraw.All)
+            if (movesShielded(balances, minMovable)) {
                 shieldedPools.forEach { pool ->
                     val amount = shieldedAmount(pool, balances)
                     if (amount.value > 0) {
@@ -84,9 +103,10 @@ interface PqMigrationSelectionRepository {
 
     fun onTransparentToggled()
 
+    /** Ticking Shielded selects the whole shielded balance, Ironwood included: amounts typed earlier are dropped. */
     fun onShieldedToggled()
 
-    /** Replaces the ticks, for the starting selection (Shielded alone when the transparent row is not shown). */
+    /** Replaces the ticks, for the starting selection (nothing ticked when the transparent row is not shown). */
     fun setTicks(
         includeTransparent: Boolean,
         includeShielded: Boolean
@@ -106,7 +126,14 @@ class PqMigrationSelectionRepositoryImpl : PqMigrationSelectionRepository {
 
     override fun onTransparentToggled() = selection.update { it.copy(includeTransparent = !it.includeTransparent) }
 
-    override fun onShieldedToggled() = selection.update { it.copy(includeShielded = !it.includeShielded) }
+    override fun onShieldedToggled() =
+        selection.update {
+            if (it.includeShielded) {
+                it.copy(includeShielded = false)
+            } else {
+                it.copy(includeShielded = true, customAmounts = emptyMap())
+            }
+        }
 
     override fun setTicks(
         includeTransparent: Boolean,

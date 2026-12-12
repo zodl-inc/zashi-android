@@ -97,6 +97,21 @@ class PqMigrationUseCasesTest {
             verify(exactly = 0) { navigateToError(any(), any()) }
         }
 
+    @Test
+    fun aDustTransparentBalanceIsNotSweptIntoAShieldedMove() =
+        runBlocking<Unit> {
+            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } returns proposal
+            selection.onShieldedToggled()
+            val dustTransparent =
+                testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L, sapling = 0L)
+
+            create(pools = dustTransparent)()
+
+            coVerify(exactly = 1) {
+                fakeSynchronizer.proposePqMigration(sdkAccount, mapOf(TransactionPool.ORCHARD to PqDraw.All))
+            }
+        }
+
     // Defensive only: no entry point is shown for these accounts, so the user cannot reach the use case from the UI.
     @Test
     fun accountsWithoutASpendingKeyGetTheUnsupportedError() =
