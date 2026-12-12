@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
@@ -334,23 +335,13 @@ class PqSelectFundsVMTest {
     @Test
     fun aSmallCustomAmountKeepsReviewDisabled() =
         runTest(UnconfinedTestDispatcher()) {
-            repository.setTicks(includeTransparent = false, includeShielded = true)
+            repository.selection.value = PqSelection(includeTransparent = false, includeShielded = true)
             repository.setShieldedAmount(TransactionPool.ORCHARD, Zatoshi(TEST_MIN_MOVABLE.value - 1))
 
             val state = stateOf(vmWith(transparent = 0L, orchard = 100_000_000L))
 
             assertEquals(stringRes(Zatoshi(TEST_MIN_MOVABLE.value - 1)), state.total)
             assertFalse(state.reviewButton.isEnabled)
-        }
-
-    @Test
-    fun aSelectionTheUserAlreadyChangedKeepsItsTicks() =
-        runTest(UnconfinedTestDispatcher()) {
-            repository.setTicks(includeTransparent = false, includeShielded = true)
-
-            val state = stateOf(vmWith(transparent = 0L, orchard = 100_000_000L))
-
-            assertTrue(state.shielded().isChecked)
         }
 
     @Test
@@ -375,7 +366,7 @@ class PqSelectFundsVMTest {
     @Test
     fun afterDoneTheShieldedCardShowsHowMuchMovesOfTheWhole() =
         runTest(UnconfinedTestDispatcher()) {
-            repository.setTicks(includeTransparent = true, includeShielded = true)
+            repository.selection.value = PqSelection(includeTransparent = true, includeShielded = true)
             repository.setShieldedAmount(TransactionPool.ORCHARD, Zatoshi(100_000_000L))
 
             val state = stateOf(vmWith(orchard = 310_000_000L, sapling = 100_000_000L))

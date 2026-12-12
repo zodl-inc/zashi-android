@@ -47,9 +47,11 @@ data class PqSelection(
     fun shieldedTotal(
         balances: BalancePools,
         minMovable: Zatoshi
-    ) = Zatoshi(
-        shieldedPools.sumOf { if (movesShielded(balances, minMovable)) shieldedAmount(it, balances).value else 0L }
-    )
+    ) = if (movesShielded(balances, minMovable)) {
+        Zatoshi(shieldedPools.sumOf { shieldedAmount(it, balances).value })
+    } else {
+        Zatoshi(0L)
+    }
 
     /** What the ticked rows move together; Review stays disabled while it is below the movable threshold. */
     fun total(
@@ -106,12 +108,6 @@ interface PqMigrationSelectionRepository {
     /** Ticking Shielded selects the whole shielded balance, Ironwood included: amounts typed earlier are dropped. */
     fun onShieldedToggled()
 
-    /** Replaces both ticks at once. */
-    fun setTicks(
-        includeTransparent: Boolean,
-        includeShielded: Boolean
-    )
-
     /** Sets (or, with null, clears back to max) the amount moved from one shielded pool. */
     fun setShieldedAmount(
         pool: TransactionPool,
@@ -134,11 +130,6 @@ class PqMigrationSelectionRepositoryImpl : PqMigrationSelectionRepository {
                 it.copy(includeShielded = true, customAmounts = emptyMap())
             }
         }
-
-    override fun setTicks(
-        includeTransparent: Boolean,
-        includeShielded: Boolean
-    ) = selection.update { it.copy(includeTransparent = includeTransparent, includeShielded = includeShielded) }
 
     override fun setShieldedAmount(
         pool: TransactionPool,

@@ -7,7 +7,6 @@ import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
-import co.electriccoin.zcash.pqmigration.R as PqR
 import co.electriccoin.zcash.ui.R as UiR
 
 data class PqSelectFundsState(

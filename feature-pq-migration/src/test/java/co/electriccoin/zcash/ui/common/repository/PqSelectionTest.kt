@@ -159,13 +159,4 @@ class PqSelectionTest {
         assertEquals(false, repository.selection.value.includeShielded)
         assertEquals(Zatoshi(10L), repository.selection.value.customAmounts[TransactionPool.ORCHARD])
     }
-
-    @Test
-    fun repositorySetsTheTicksAtOnce() {
-        val repository = PqMigrationSelectionRepositoryImpl()
-
-        repository.setTicks(includeTransparent = false, includeShielded = true)
-
-        assertEquals(PqSelection(includeTransparent = false, includeShielded = true), repository.selection.value)
-    }
 }
