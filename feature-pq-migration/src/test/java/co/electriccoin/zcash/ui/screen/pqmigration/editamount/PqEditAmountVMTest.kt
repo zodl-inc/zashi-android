@@ -16,6 +16,7 @@ import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
+import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
 import io.mockk.mockk
@@ -347,7 +348,7 @@ class PqEditAmountVMTest {
             assertEquals(
                 stringRes(
                     R.string.pqMigration_editAmount_moving,
-                    stringRes(Zatoshi(381_300_000L)),
+                    stringRes(Zatoshi(381_300_000L), TickerLocation.HIDDEN),
                     stringRes(Zatoshi(591_300_000L))
                 ),
                 vm.current().moving

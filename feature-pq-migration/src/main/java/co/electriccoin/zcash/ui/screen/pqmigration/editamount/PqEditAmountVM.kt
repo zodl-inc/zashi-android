@@ -29,6 +29,7 @@ import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
 import co.electriccoin.zcash.ui.design.component.SendMaxChipState
 import co.electriccoin.zcash.ui.design.component.TextSelection
 import co.electriccoin.zcash.ui.design.util.StringResource
+import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.pqmigration.common.label
@@ -114,7 +115,7 @@ class PqEditAmountVM(
             moving =
                 stringRes(
                     R.string.pqMigration_editAmount_moving,
-                    stringRes(moving),
+                    stringRes(moving, TickerLocation.HIDDEN),
                     stringRes(balances.shielded)
                 ),
             useFullBalanceButton =
