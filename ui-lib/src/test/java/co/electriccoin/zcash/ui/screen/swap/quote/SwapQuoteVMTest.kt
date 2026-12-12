@@ -25,7 +25,6 @@ import co.electriccoin.zcash.ui.common.model.SwapProvider
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
-import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.KeystoneProposalRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
@@ -653,7 +652,6 @@ class SwapQuoteVMTest {
         selectSwapProvider = selectSwapProvider,
         createSwapProposal = createSwapProposal,
         navigationRouter = mockk<NavigationRouter>(relaxed = true),
-        pqTestTools = FakePqTestToolsRepository(),
     )
 
     private fun zashi(isSelected: Boolean = true) =

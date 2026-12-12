@@ -11,6 +11,7 @@ import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
+import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
@@ -55,6 +56,7 @@ internal fun payVmHarness(
     refundWarningResult: Boolean = true,
     account: WalletAccount? = null,
     maxAmount: MaxSendAmount = MaxSendAmount(Zatoshi(0), Zatoshi(0)),
+    pqTestTools: FakePqTestToolsRepository = FakePqTestToolsRepository(),
 ): PayVmHarness {
     val navigateToSlippage =
         mockk<NavigateToSlippageUseCase> {
@@ -125,6 +127,7 @@ internal fun payVmHarness(
             curatedAssets = curatedAssets,
             account = accountFlow,
             getMaxSendAmount = getMaxSendAmount,
+            pqTestTools = pqTestTools,
         )
 
     // The VM exposes its callbacks only through ExactOutputVMMapper.createState; capture the
@@ -163,6 +166,7 @@ internal fun payVmHarness(
             navigateToSwapAssetPicker = navigateToSwapAssetPicker,
             navigateToSwapRefundWarning = navigateToSwapRefundWarning,
             getMaxSendAmount = getMaxSendAmount,
+            pqTestTools = pqTestTools,
         )
     return harness
 }
@@ -181,6 +185,7 @@ internal class PayVmHarness(
     val curatedAssets: MutableStateFlow<SwapAssetsData>,
     val account: MutableStateFlow<WalletAccount?>,
     val getMaxSendAmount: GetMaxSendAmountUseCase,
+    val pqTestTools: FakePqTestToolsRepository,
 ) {
     lateinit var vm: PayVM
 

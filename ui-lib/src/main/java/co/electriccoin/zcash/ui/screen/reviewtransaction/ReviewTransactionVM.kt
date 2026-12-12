@@ -8,10 +8,10 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.common.datasource.ExactInputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.SwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.Zip321TransactionProposal
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
@@ -20,6 +20,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
+import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelProposalFlowUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetExchangeRateUseCase
@@ -156,14 +157,14 @@ class ReviewTransactionVM(
         viewModelScope.launch {
             val send =
                 observeProposal.filterSend().first {
-                    it.proposal.usesOrchardInputs() || it.proposal.pqSpendUse(pqTestTools.spendSimulation.value) != null
+                    it.proposal.usesOrchardInputs() || it.sendPqSpendUse(pqTestTools.spendSimulation.value) != null
                 }
             // PQ transparent funds win when both apply: spending them makes the amount and the PQ address public.
             // Inactive today: pqSpendUse() is null until core can spend PQ funds (RUST-PQ(spend-input) in the SDK).
             orchardWarningSheet.value =
                 pqSpendingWarningSheetState(
-                    flow = send.pqSpendFlow(),
-                    use = send.proposal.pqSpendUse(pqTestTools.spendSimulation.value),
+                    flow = PqSpendFlow.SEND,
+                    use = send.sendPqSpendUse(pqTestTools.spendSimulation.value),
                     onContinue = ::onPqWarningDismiss,
                     onCancel = ::onPqWarningDismiss,
                 ) ?: orchardWarningSheetState(
@@ -422,13 +423,13 @@ class ReviewTransactionVM(
 // the Send form itself) — this is still shown "before they proceed with the send" per the spec,
 // since the user still has to tap Confirm/Send on this screen to actually broadcast.
 
-/** Which flow a review proposal belongs to; only the noun of the PQ spending warning depends on it. */
-internal fun SendTransactionProposal.pqSpendFlow(): PqSpendFlow =
-    when (this) {
-        is ExactOutputSwapTransactionProposal -> PqSpendFlow.PAYMENT
-        is ExactInputSwapTransactionProposal -> PqSpendFlow.SWAP
-        else -> PqSpendFlow.SEND
-    }
+/**
+ * How a review proposal uses PQ transparent funds, for the warning on the Send confirmation screen. A Pay or Swap
+ * proposal never warns here: its input screen already asked when the user tapped Review or Get a Quote, so the
+ * warning appears once per transaction (MOB-2986).
+ */
+internal fun SendTransactionProposal.sendPqSpendUse(simulation: PqSpendSimulation): PqSpendUse? =
+    if (this is SwapTransactionProposal) null else proposal.pqSpendUse(simulation)
 
 internal fun orchardPrivacyWarningState(usesOrchardInputs: Boolean): OrchardPrivacyWarningState? =
     OrchardPrivacyWarningState(

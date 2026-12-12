@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.swap
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cash.z.ecc.android.sdk.ext.convertZecToZatoshi
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -22,6 +23,7 @@ import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.model.toSwapMode
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
+import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
@@ -45,6 +47,7 @@ import co.electriccoin.zcash.ui.common.usecase.resolve
 import co.electriccoin.zcash.ui.common.viewmodel.MaxAmountRequester
 import co.electriccoin.zcash.ui.common.viewmodel.MaxFeedbackController
 import co.electriccoin.zcash.ui.common.viewmodel.MaxFillPolicy
+import co.electriccoin.zcash.ui.common.viewmodel.PqSpendWarningGate
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.InnerTextFieldState
 import co.electriccoin.zcash.ui.design.component.MaxFeedback
@@ -52,10 +55,12 @@ import co.electriccoin.zcash.ui.design.component.MaxTooManyNotesSheetState
 import co.electriccoin.zcash.ui.design.component.MaxVariant
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.TextSelection
+import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.balances.spendable.SpendableBalanceArgs
+import co.electriccoin.zcash.ui.screen.reviewtransaction.PqSpendFlow
 import co.electriccoin.zcash.ui.screen.swap.info.SwapRefundAddressInfoArgs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +98,7 @@ internal class SwapVM(
     private val navigateToSwapRefundWarning: NavigateToSwapRefundWarningUseCase,
     private val getMaxSendAmount: GetMaxSendAmountUseCase,
     private val navigateToTooManyNotes: NavigateToTooManyNotesUseCase,
+    pqTestTools: PqTestToolsRepository,
 ) : ViewModel() {
     // VM-owned state. The externally-observed `swapAssets`/`account` fields are injected by the
     // `state` combine below, so the VM only ever updates the fields it owns.
@@ -134,6 +140,11 @@ internal class SwapVM(
 
     /** Emits when the screen should focus the From amount field (the sheet's OK). */
     val amountFocusRequests: SharedFlow<Unit> = maxFeedback.focusRequests
+
+    private val pqSpendWarning = PqSpendWarningGate(flow = PqSpendFlow.SWAP, pqTestTools = pqTestTools)
+
+    /** The PQ spending warning over the form after a Get a Quote tap that spends PQ transparent funds, or null. */
+    val pqSpendingWarning: StateFlow<ZashiConfirmationState?> = pqSpendWarning.sheet
 
     /**
      * Identifies the current Max intent: bumped whenever the intent ends or a new Max tap starts. A refill captures it
@@ -611,7 +622,10 @@ internal class SwapVM(
         internalState.update { it.copy(amountTextState = new) }
     }
 
-    /** Gates the quote request behind the refund warning, on the direction snapshotted at tap time. */
+    /**
+     * Gates the quote request behind the refund warning and then, for a swap from ZEC, the PQ spending warning, on
+     * the direction snapshotted at tap time.
+     */
     private fun onRequestSwapQuoteClick(amount: BigDecimal, fiatAmount: BigDecimal?, address: String) =
         viewModelScope.launch {
             // Leaving the form must not let a late Max rewrite the amount that is being quoted. A Max still running is
@@ -621,6 +635,11 @@ internal class SwapVM(
             val slippage = internalState.value.slippage
             val direction = internalState.value.swapDirection.coerceFor(isSelectedAccountSpendable.value)
             if (!navigateToSwapRefundWarning(fiatAmount = fiatAmount, mode = direction.toSwapMode())) {
+                return@launch
+            }
+            if (direction == SWAP_FROM_ZEC &&
+                !pqSpendWarning.confirm(selectedAccount.value, amount.convertZecToZatoshi())
+            ) {
                 return@launch
             }
             internalState.update { it.copy(isRequestingQuote = true) }
