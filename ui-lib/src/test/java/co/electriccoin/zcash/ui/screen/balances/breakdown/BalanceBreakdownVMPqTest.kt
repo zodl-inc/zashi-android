@@ -25,8 +25,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BalanceBreakdownVMPqTest {
@@ -39,11 +41,10 @@ class BalanceBreakdownVMPqTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(): BalanceBreakdownVM {
-        val zero = Zatoshi(0L)
+    private fun vm(balancePools: BalancePools = zeroPools()): BalanceBreakdownVM {
         val pools =
             mockk<GetBalancePoolsUseCase> {
-                every { observe() } returns flowOf(BalancePools(zero, zero, zero, zero, zero))
+                every { observe() } returns flowOf(balancePools)
             }
         val exchangeRate =
             mockk<ExchangeRateRepository> { every { state } returns MutableStateFlow(ExchangeRateState.OptedOut) }
@@ -86,4 +87,50 @@ class BalanceBreakdownVMPqTest {
             assertEquals(Zatoshi(42L), tile.amount)
             assertNull(tile.action)
         }
+
+    @Test
+    fun aPoolAtExactlyZeroIsDimmedAndAPoolWithFundsIsNot() =
+        runTest(UnconfinedTestDispatcher()) {
+            every { entry.observeMoveState() } returns flowOf(null)
+            val vm =
+                vm(
+                    BalancePools(
+                        total = Zatoshi(1L),
+                        orchard = Zatoshi(1L),
+                        sapling = Zatoshi(0L),
+                        transparent = Zatoshi(0L),
+                        ironwood = Zatoshi(0L)
+                    )
+                )
+            backgroundScope.launch { vm.state.collect() }
+
+            val state = assertNotNull(vm.state.value)
+            assertFalse(state.pools.single { it.amount == Zatoshi(1L) }.isAmountDimmed)
+            assertEquals(3, state.pools.count { it.amount == Zatoshi(0L) && it.isAmountDimmed })
+        }
+
+    @Test
+    fun thePqTileAtZeroIsDimmed() =
+        runTest(UnconfinedTestDispatcher()) {
+            every { entry.observeMoveState() } returns flowOf(PqMoveState(Zatoshi(0L), hasMovableFunds = true))
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+
+            assertTrue(assertNotNull(assertNotNull(vm.state.value).pqPool).isAmountDimmed)
+        }
+
+    @Test
+    fun thePqTileWithFundsIsNotDimmed() =
+        runTest(UnconfinedTestDispatcher()) {
+            every { entry.observeMoveState() } returns flowOf(PqMoveState(Zatoshi(42L), hasMovableFunds = false))
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+
+            assertFalse(assertNotNull(assertNotNull(vm.state.value).pqPool).isAmountDimmed)
+        }
+
+    private fun zeroPools(): BalancePools {
+        val zero = Zatoshi(0L)
+        return BalancePools(zero, zero, zero, zero, zero)
+    }
 }

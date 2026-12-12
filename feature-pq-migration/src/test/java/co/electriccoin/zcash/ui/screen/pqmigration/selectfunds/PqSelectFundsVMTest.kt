@@ -83,6 +83,27 @@ class PqSelectFundsVMTest {
         }
 
     @Test
+    fun theShieldedCardIsDimmedOnlyWhileItIsUnticked() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+
+            val unticked = assertNotNull(vm.state.value)
+            assertTrue(unticked.shielded().isDimmed)
+            assertFalse(unticked.transparent().isDimmed)
+
+            unticked.shielded().onClick()
+
+            val ticked = assertNotNull(vm.state.value)
+            assertFalse(ticked.shielded().isDimmed)
+            assertFalse(ticked.transparent().isDimmed)
+
+            ticked.transparent().onClick()
+
+            assertFalse(assertNotNull(vm.state.value).transparent().isDimmed)
+        }
+
+    @Test
     fun reviewIsDisabledWhenNothingIsSelected() =
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()

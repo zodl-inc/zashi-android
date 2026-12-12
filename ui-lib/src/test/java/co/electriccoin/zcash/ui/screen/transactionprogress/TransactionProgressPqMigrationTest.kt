@@ -1,15 +1,53 @@
 package co.electriccoin.zcash.ui.screen.transactionprogress
 
+import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.Zatoshi
+import co.electriccoin.zcash.ui.common.datasource.ExactInputSwapTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.TransactionProposal
+import co.electriccoin.zcash.ui.common.model.SubmitResult
+import co.electriccoin.zcash.ui.common.repository.SubmitProposalState
+import co.electriccoin.zcash.ui.common.usecase.GetProposalUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveTransactionSubmitStateUseCase
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.withStyle
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-/** The receipt is optional: only the Quantum Safe success sets it, every other progress state is unchanged. */
+/**
+ * The receipt and the medallion are optional: only the Quantum Safe migration sets them, every other progress state
+ * (Send, Swap, Pay) is unchanged.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 class TransactionProgressPqMigrationTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
     private fun state(receipt: TransactionReceiptState? = null) =
         TransactionProgressState(
             background = null,
@@ -42,5 +80,74 @@ class TransactionProgressPqMigrationTest {
             )
 
         assertEquals(2, state(receipt).receipt?.rows?.size)
+    }
+
+    @Test
+    fun thePqMigrationShowsTheMovingMedallionWhileItIsSent() =
+        runTest(UnconfinedTestDispatcher()) {
+            assertEquals(QuantumSafeMedallionStyle.MOVING, progressOf(pqProposal(), submitState = null).medallion)
+        }
+
+    @Test
+    fun thePqMigrationShowsTheMovedMedallionOnSuccess() =
+        runTest(UnconfinedTestDispatcher()) {
+            assertEquals(QuantumSafeMedallionStyle.MOVED, progressOf(pqProposal(), success()).medallion)
+        }
+
+    @Test
+    fun otherProposalsShowNoMedallionWhileTheyAreSent() =
+        runTest(UnconfinedTestDispatcher()) {
+            otherProposals().forEach { proposal ->
+                assertNull(progressOf(proposal, submitState = null).medallion, proposal.toString())
+            }
+        }
+
+    @Test
+    fun otherProposalsShowNoMedallionOnSuccess() =
+        runTest(UnconfinedTestDispatcher()) {
+            otherProposals().forEach { proposal ->
+                assertNull(progressOf(proposal, success()).medallion, proposal.toString())
+            }
+        }
+
+    private fun pqProposal() =
+        PqMigrationTransactionProposal(
+            mockk<Proposal> {
+                every { totalPaymentAmount() } returns Zatoshi(10_280_000L)
+                every { totalFeeRequired() } returns Zatoshi(20_000L)
+            }
+        )
+
+    private fun otherProposals(): List<TransactionProposal> =
+        listOf(
+            mockk<RegularTransactionProposal>(relaxed = true),
+            mockk<ExactInputSwapTransactionProposal>(relaxed = true),
+            mockk<ExactOutputSwapTransactionProposal>(relaxed = true)
+        )
+
+    private fun success() = SubmitProposalState.Result(SubmitResult.Success(txIds = listOf("txid")))
+
+    private fun TestScope.progressOf(
+        proposal: TransactionProposal,
+        submitState: SubmitProposalState?
+    ): TransactionProgressState {
+        val observeProposal = mockk<ObserveProposalUseCase>()
+        every { observeProposal() } returns MutableStateFlow(proposal)
+        val observeSubmitState = mockk<ObserveTransactionSubmitStateUseCase>()
+        every { observeSubmitState() } returns MutableStateFlow(submitState)
+        val getProposal = mockk<GetProposalUseCase>()
+        coEvery { getProposal() } returns proposal
+        val vm =
+            TransactionProgressVM(
+                observeTransactionProposal = observeProposal,
+                observeTransactionSubmitState = observeSubmitState,
+                getTransactionProposal = getProposal,
+                viewTransactionsAfterSuccessfulProposal = mockk(relaxed = true),
+                viewTransactionDetailAfterSuccessfulProposal = mockk(relaxed = true),
+                sendEmail = mockk(relaxed = true),
+                copyToClipboard = mockk(relaxed = true)
+            )
+        backgroundScope.launch { vm.state.collect() }
+        return assertNotNull(vm.state.value)
     }
 }
