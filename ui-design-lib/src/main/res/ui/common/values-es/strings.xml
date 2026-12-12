@@ -1459,7 +1459,6 @@
     <string name="pqMigration_help_point4_title">Compatibilidad limitada por ahora</string>
     <string name="pqMigration_help_title">Mover fondos a una dirección transparente poscuántica</string>
     <string name="pqMigration_progress_done">Listo</string>
-    <string name="pqMigration_progress_subtitle">Puedes cerrar esta pantalla. El progreso se muestra en Inicio.</string>
     <string name="pqMigration_progress_subtitleWithAmount">Moviendo %1$s a tu dirección transparente PQ.</string>
     <string name="pqMigration_progress_title">Moviendo tus fondos...</string>
     <string name="pqMigration_receive_title">Dirección Transparente PQ de Zcash</string>
