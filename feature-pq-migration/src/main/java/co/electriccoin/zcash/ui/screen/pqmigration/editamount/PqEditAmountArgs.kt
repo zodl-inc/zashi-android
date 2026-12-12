@@ -225,7 +225,7 @@ private fun PoolCard(
                         style = ZashiTypography.textXs,
                         color =
                             if (state.isError) {
-                                ZashiColors.Utility.WarningYellow.utilityOrange700
+                                ZashiColors.Inputs.ErrorDefault.hint
                             } else {
                                 ZashiColors.Text.textTertiary
                             },
