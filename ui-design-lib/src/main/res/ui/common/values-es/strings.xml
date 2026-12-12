@@ -196,7 +196,6 @@
     <string name="balance_breakdown_pool_sapling">Sapling</string>
     <string name="balance_breakdown_pool_transparent">Transparente</string>
     <string name="balance_breakdown_pool_ironwood">Ironwood</string>
-    <string name="balance_breakdown_got_it">Entendido</string>
 
     <!-- ===== choose_server ===== -->
     <string name="serverSetup_title">Servidor</string>
