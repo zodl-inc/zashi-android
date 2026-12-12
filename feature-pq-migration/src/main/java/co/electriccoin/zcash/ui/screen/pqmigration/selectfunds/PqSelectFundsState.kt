@@ -79,6 +79,7 @@ data class PqSelectFundsState(
                         amount = it,
                         caption = null,
                         isChecked = transparentChecked,
+                        isDimmed = false,
                         // The transparent balance always moves in full.
                         editAmountButton = null,
                         onClick = onTransparentClick
@@ -92,6 +93,7 @@ data class PqSelectFundsState(
                         amount = it,
                         caption = shieldedCaption,
                         isChecked = shieldedChecked,
+                        isDimmed = !shieldedChecked,
                         editAmountButton =
                             ButtonState(
                                 text = stringRes(R.string.pqMigration_selectFunds_editAmount),
@@ -164,13 +166,17 @@ data class PqSelectFundsState(
     }
 }
 
-/** One pool card: icon and title, the amount, an optional caption, an Edit Amount button and the checkbox. */
+/**
+ * One pool card: icon and title, the amount, an optional caption, an Edit Amount button and the checkbox. [isDimmed]
+ * shows the title and amount in the secondary text colour, as the Shielded card does until it is ticked.
+ */
 data class PqPoolCardState(
     val title: StringResource,
     @param:DrawableRes val icon: Int,
     val amount: StringResource,
     val caption: StringResource?,
     val isChecked: Boolean,
+    val isDimmed: Boolean,
     val editAmountButton: ButtonState?,
     val onClick: () -> Unit,
 )
