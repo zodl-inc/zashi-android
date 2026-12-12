@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.map
 /**
  * The smallest balance worth moving to PQ transparent, from the SDK's height-based ZIP 317 fees at the block after the
  * chain tip (see [pqMinMovable]). While no height is known it uses the first block of Sapling, which gives the higher
- * fee from before ZIP 2009, so rows are hidden rather than shown and then taken away.
+ * fee from before ZIP 2009, so Review is held disabled rather than enabled and then taken away.
  */
 class GetPqMinMovableUseCase(
     private val synchronizerProvider: SynchronizerProvider,

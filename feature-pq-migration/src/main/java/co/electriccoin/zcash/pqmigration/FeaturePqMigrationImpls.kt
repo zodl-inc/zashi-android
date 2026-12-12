@@ -15,7 +15,6 @@ import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvid
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.isMovable
-import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
@@ -92,12 +91,11 @@ class PqMigrationEntryImpl(
             isPqAvailable.observe(),
             spendablePools.observe(),
             pqBalance.observe(),
-            getPqMinMovable.observe(),
-        ) { account, isAvailable, pools, pq, minMovable ->
+        ) { account, isAvailable, pools, pq ->
             if (isAvailable && account is ZodlAccount && pools != null) {
                 PqMoveState(
                     pqBalance = pq?.total ?: Zatoshi(0L),
-                    hasMovableFunds = pools.hasMovableFunds(minMovable)
+                    hasMovableFunds = pools.hasMovableFunds()
                 )
             } else {
                 null
@@ -151,9 +149,12 @@ class PqMigrationEntryImpl(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
 
-/** A row of Select Funds would show: Transparent, or the shielded total (Ironwood included), is movable. */
-private fun BalancePools.hasMovableFunds(minMovable: Zatoshi) =
-    transparent.isMovable(minMovable) || shielded.isMovable(minMovable)
+/**
+ * Any pool the move can draw from (Transparent, Sapling, Orchard or Ironwood) holds a spendable balance. The More row
+ * and the pool balances tile are not gated by the movable threshold (MOB-2974): Select Funds checks it on the ticked
+ * total, and only the Home prompt applies it up front.
+ */
+private fun BalancePools.hasMovableFunds() = listOf(transparent, sapling, orchard, ironwood).any { it.value > 0 }
 
 /** No pool of the account has a pending part: every fund the Home prompt counts is confirmed. */
 private fun AccountBalance.isConfirmed() =

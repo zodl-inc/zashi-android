@@ -166,6 +166,14 @@ class PqMigrationEntryImplTest {
         }
 
     @Test
+    fun aBalanceBelowTheMovableThresholdStillHasMovableFundsForTheMoreRowAndTheTile() =
+        runBlocking<Unit> {
+            val dust = testPools(transparent = 1_000L, orchard = 0L, sapling = 0L, ironwood = 0L)
+
+            assertEquals(true, entry(pools = dust).observeMoveState().first()?.hasMovableFunds)
+        }
+
+    @Test
     fun homePromptShowsForAConfirmedWalletWithAMovableBalance() =
         runBlocking<Unit> {
             assertEquals(true, entry().observeIsHomePromptVisible().first())

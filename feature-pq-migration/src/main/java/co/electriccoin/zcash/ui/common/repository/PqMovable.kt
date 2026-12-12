@@ -18,11 +18,11 @@ import kotlinx.coroutines.flow.runningFold
 const val PQ_SPEND_ACTIONS = 53L
 
 /**
- * The balance a row has to reach before it can be moved: what lands in PQ after the move fee must still pay the fee
- * to spend that coin later (MOB-2976, MOB-2974). One move is one transaction with one fee, so the banner applies it to
- * the sum of Transparent, Sapling and Orchard, and Select Funds to each row. The fees depend on the network and on the
- * height since ZIP 2009 ([Zip317][cash.z.ecc.android.sdk.model.Zip317]): [marginalFee] is per logical action and
- * [minimumFee] is what a transparent-only move costs.
+ * The amount a move has to reach: what lands in PQ after the move fee must still pay the fee to spend that coin later
+ * (MOB-2976, MOB-2974). One move is one transaction with one fee, so the threshold applies to a sum, never to a single
+ * row: the Home banner uses Transparent, Sapling and Orchard together, Select Funds the ticked total. The fees depend
+ * on the network and on the height since ZIP 2009 ([Zip317][cash.z.ecc.android.sdk.model.Zip317]): [marginalFee] is
+ * per logical action and [minimumFee] is what a transparent-only move costs.
  */
 fun pqMinMovable(
     marginalFee: Zatoshi,

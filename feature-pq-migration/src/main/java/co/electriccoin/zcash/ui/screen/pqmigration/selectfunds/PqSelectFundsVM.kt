@@ -41,7 +41,7 @@ class PqSelectFundsVM(
     init {
         // The starting ticks: Transparent alone, or Shielded alone when the Transparent row is not shown.
         viewModelScope.launch {
-            applyStartingSelection(spendablePools.observe().filterNotNull().first(), getPqMinMovable.get())
+            applyStartingSelection(spendablePools.observe().filterNotNull().first())
         }
     }
 
@@ -58,22 +58,22 @@ class PqSelectFundsVM(
         balances: BalancePools,
         minMovable: Zatoshi
     ): PqSelectFundsState {
-        val shieldedMoves = selection.movesShielded(balances, minMovable)
-        val shieldedMoving = selection.shieldedTotal(balances, minMovable)
-        val total = selection.total(balances, minMovable)
+        val shieldedMoves = selection.movesShielded(balances)
+        val shieldedMoving = selection.shieldedTotal(balances)
+        val total = selection.total(balances)
         return PqSelectFundsState.create(
-            transparentAmount = stringRes(balances.transparent).takeIf { balances.transparent.isMovable(minMovable) },
+            transparentAmount = stringRes(balances.transparent).takeIf { balances.transparent.value > 0 },
             // While selected, the card shows what moves (it follows Edit Amount), otherwise the whole balance.
             shieldedAmount =
                 stringRes(if (shieldedMoves) shieldedMoving else balances.shielded)
-                    .takeIf { balances.shielded.isMovable(minMovable) },
+                    .takeIf { balances.shielded.value > 0 },
             shieldedCaption =
                 if (shieldedMoves && shieldedMoving.value < balances.shielded.value) {
                     stringRes(R.string.pqMigration_selectFunds_ofTotal, stringRes(balances.shielded))
                 } else {
                     poolsCaption(balances)
                 },
-            transparentChecked = selection.movesTransparent(balances, minMovable),
+            transparentChecked = selection.movesTransparent(balances),
             shieldedChecked = shieldedMoves,
             total =
                 if (total.value == 0L) {
@@ -81,7 +81,7 @@ class PqSelectFundsVM(
                 } else {
                     stringRes(total)
                 },
-            isReviewEnabled = total.value > 0,
+            isReviewEnabled = total.value > 0 && total.isMovable(minMovable),
             onTransparentClick = selectionRepository::onTransparentToggled,
             onShieldedClick = selectionRepository::onShieldedToggled,
             onEditAmountClick = ::onEditAmountClick,
@@ -103,12 +103,9 @@ class PqSelectFundsVM(
     }
 
     // Only a selection nobody touched is replaced, so coming back to the screen keeps the user's ticks.
-    private fun applyStartingSelection(
-        balances: BalancePools,
-        minMovable: Zatoshi
-    ) {
+    private fun applyStartingSelection(balances: BalancePools) {
         if (selectionRepository.selection.value != PqSelection()) return
-        if (!balances.transparent.isMovable(minMovable) && balances.shielded.isMovable(minMovable)) {
+        if (balances.transparent.value == 0L && balances.shielded.value > 0) {
             selectionRepository.setTicks(includeTransparent = false, includeShielded = true)
         }
         // Ironwood is already private and quantum recoverable, so it starts at zero next to Orchard or Sapling and

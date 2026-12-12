@@ -30,7 +30,6 @@ class CreatePqMigrationProposalUseCase(
     private val accountDataSource: AccountDataSource,
     private val navigationRouter: NavigationRouter,
     private val navigateToError: NavigateToErrorUseCase,
-    private val getPqMinMovable: GetPqMinMovableUseCase,
 ) {
     suspend operator fun invoke() {
         // Only a ZodlAccount can migrate. The other branches are a defensive fallback: no entry point is shown for
@@ -61,7 +60,7 @@ class CreatePqMigrationProposalUseCase(
     private suspend fun propose(account: Account) {
         try {
             val balances = spendablePools.observe().filterNotNull().first()
-            val sources = selectionRepository.selection.value.toSources(balances, getPqMinMovable.get())
+            val sources = selectionRepository.selection.value.toSources(balances)
             val synchronizer = synchronizerProvider.getSynchronizer()
             zashiProposalRepository.setPqMigrationProposal(synchronizer.proposePqMigration(account, sources))
             navigationRouter.forward(ReviewTransactionArgs)

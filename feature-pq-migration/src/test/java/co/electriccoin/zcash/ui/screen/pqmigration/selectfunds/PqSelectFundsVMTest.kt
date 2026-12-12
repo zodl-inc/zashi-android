@@ -183,11 +183,45 @@ class PqSelectFundsVMTest {
         }
 
     @Test
-    fun aRowBelowTheMovableThresholdIsNotShown() =
+    fun aRowBelowTheMovableThresholdIsShownButCannotBeReviewedAlone() =
         runTest(UnconfinedTestDispatcher()) {
             val state = stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L))
 
-            assertNull(state.transparent)
+            assertNotNull(state.transparent)
+            assertTrue(state.transparent().isChecked)
+            assertFalse(state.reviewButton.isEnabled)
+        }
+
+    @Test
+    fun reviewIsEnabledOnceTheTickedTotalReachesTheThreshold() =
+        runTest(UnconfinedTestDispatcher()) {
+            val state = stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value))
+
+            assertTrue(state.reviewButton.isEnabled)
+        }
+
+    @Test
+    fun tickedRowsBelowTheThresholdCountTogether() =
+        runTest(UnconfinedTestDispatcher()) {
+            val part = TEST_MIN_MOVABLE.value / 2 + 1
+            val vm = vmWith(transparent = part, orchard = part)
+            assertFalse(stateOf(vm).reviewButton.isEnabled)
+
+            assertNotNull(vm.state.value).shielded().onClick()
+
+            assertTrue(assertNotNull(vm.state.value).reviewButton.isEnabled)
+        }
+
+    @Test
+    fun aSmallCustomAmountKeepsReviewDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            repository.setTicks(includeTransparent = false, includeShielded = true)
+            repository.setShieldedAmount(TransactionPool.ORCHARD, Zatoshi(TEST_MIN_MOVABLE.value - 1))
+
+            val state = stateOf(vmWith(transparent = 0L, orchard = 100_000_000L))
+
+            assertEquals(stringRes(Zatoshi(TEST_MIN_MOVABLE.value - 1)), state.total)
+            assertFalse(state.reviewButton.isEnabled)
         }
 
     @Test
