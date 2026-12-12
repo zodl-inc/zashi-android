@@ -26,7 +26,10 @@ fun testPools(
 fun spendablePoolsOf(pools: BalancePools? = testPools()) =
     mockk<GetSpendableBalancePoolsUseCase> { every { observe() } returns flowOf(pools) }
 
-/** What a PQ coin costs to spend (53 actions at 1,000) plus the move fee (2 actions) since ZIP 2009. */
+/**
+ * What a PQ coin costs to spend (`Zip317.pqCoinSpendFee`, 53,000) plus the move fee (`Zip317.minimumFee`, 2,000) since
+ * ZIP 2009.
+ */
 val TEST_MIN_MOVABLE = Zatoshi(55_000L)
 
 fun minMovableOf(min: Zatoshi = TEST_MIN_MOVABLE) =

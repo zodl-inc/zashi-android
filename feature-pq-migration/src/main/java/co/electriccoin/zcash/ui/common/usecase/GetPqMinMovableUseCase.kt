@@ -15,13 +15,19 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
+ * Before the network is known: [pqMinMovable] of the fees from before ZIP 2009, a PQ coin spend of 265,000 zatoshi
+ * (53 logical actions at 5,000) plus a move of 10,000. It equals what the SDK fees give at the first block of Sapling.
+ */
+private const val UNKNOWN_NETWORK_MIN_MOVABLE_ZATOSHI = 275_000L
+
+/**
  * The smallest balance worth moving to PQ transparent, from the SDK's height-based ZIP 317 fees at the block after the
  * chain tip (see [pqMinMovable]). While no height is known it uses the first block of Sapling, which gives the higher
  * fee from before ZIP 2009, so Review is held disabled rather than enabled and then taken away.
  */
 class GetPqMinMovableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
-    private val marginalFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::marginalFee,
+    private val pqCoinSpendFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::pqCoinSpendFee,
     private val minimumFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::minimumFee,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -33,7 +39,7 @@ class GetPqMinMovableUseCase(
                 } else {
                     synchronizer.networkHeight.map { tip -> minMovableAt(synchronizer.network, tip) }
                 }
-            }.map { it ?: UNKNOWN_NETWORK_MIN_MOVABLE }
+            }.map { it ?: Zatoshi(UNKNOWN_NETWORK_MIN_MOVABLE_ZATOSHI) }
             .distinctUntilChanged()
 
     suspend fun get(): Zatoshi = observe().first()
@@ -43,11 +49,6 @@ class GetPqMinMovableUseCase(
         tip: BlockHeight?
     ): Zatoshi {
         val target = tip?.let { BlockHeight.new(it.value + 1) } ?: network.saplingActivationHeight
-        return pqMinMovable(marginalFee(network, target), minimumFee(network, target))
-    }
-
-    private companion object {
-        /** Before the network is known: the fees from before ZIP 2009 (5,000 per action, minimum 10,000). */
-        val UNKNOWN_NETWORK_MIN_MOVABLE = pqMinMovable(Zatoshi(5_000L), Zatoshi(10_000L))
+        return pqMinMovable(pqCoinSpendFee(network, target), minimumFee(network, target))
     }
 }

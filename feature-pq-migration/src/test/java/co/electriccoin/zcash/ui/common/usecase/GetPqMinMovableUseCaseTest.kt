@@ -28,13 +28,15 @@ class GetPqMinMovableUseCaseTest {
     ) = GetPqMinMovableUseCase(
         synchronizerProvider =
             mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) },
-        // The height-based rule: 1,000 per action from the reduction height on, else 5,000, and two grace actions.
-        marginalFee = { _, height ->
+        pqCoinSpendFee = { _, height ->
             heights += height
-            Zatoshi(if (height.value >= REDUCTION_HEIGHT) 1_000L else 5_000L)
+            Zatoshi(PQ_SPEND_ACTIONS * marginalFeeAt(height))
         },
-        minimumFee = { _, height -> Zatoshi(2 * if (height.value >= REDUCTION_HEIGHT) 1_000L else 5_000L) },
+        minimumFee = { _, height -> Zatoshi(GRACE_ACTIONS * marginalFeeAt(height)) },
     )
+
+    /** The height-based marginal fee: 1,000 per action from the reduction height on, else 5,000. */
+    private fun marginalFeeAt(height: BlockHeight) = if (height.value >= REDUCTION_HEIGHT) 1_000L else 5_000L
 
     @Test
     fun theThresholdIsThePqSpendFeePlusTheMoveFeeAtTheNextBlock() =
@@ -70,8 +72,11 @@ class GetPqMinMovableUseCaseTest {
         runTest {
             assertEquals(Zatoshi(275_000L), useCase(synchronizer = null).observe().first())
         }
-
-    private companion object {
-        const val REDUCTION_HEIGHT = 4_465_026L
-    }
 }
+
+private const val REDUCTION_HEIGHT = 4_465_026L
+
+/** The logical actions the SDK charges for spending one PQ coin, as `Zip317.pqCoinSpendFee` reports them. */
+private const val PQ_SPEND_ACTIONS = 53L
+
+private const val GRACE_ACTIONS = 2L
