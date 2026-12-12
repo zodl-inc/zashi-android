@@ -81,7 +81,7 @@ class PqSelectFundsVM(
                 } else {
                     stringRes(total)
                 },
-            isReviewEnabled = total.value > 0 && total.isMovable(minMovable),
+            isReviewEnabled = total.isMovable(minMovable),
             onTransparentClick = selectionRepository::onTransparentToggled,
             onShieldedClick = selectionRepository::onShieldedToggled,
             onEditAmountClick = ::onEditAmountClick,

@@ -15,6 +15,7 @@ import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvid
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.isMovable
+import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
@@ -154,7 +155,7 @@ class PqMigrationEntryImpl(
  * and the pool balances tile are not gated by the movable threshold (MOB-2974): Select Funds checks it on the ticked
  * total, and only the Home prompt applies it up front.
  */
-private fun BalancePools.hasMovableFunds() = listOf(transparent, sapling, orchard, ironwood).any { it.value > 0 }
+private fun BalancePools.hasMovableFunds() = transparent.value > 0 || shielded.value > 0
 
 /** No pool of the account has a pending part: every fund the Home prompt counts is confirmed. */
 private fun AccountBalance.isConfirmed() =
