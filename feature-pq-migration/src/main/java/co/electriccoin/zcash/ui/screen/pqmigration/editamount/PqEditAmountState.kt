@@ -138,7 +138,7 @@ data class PqEditAmountState(
                 warning =
                     WarningState(
                         text = stringRes("Orchard funds aren't quantum recoverable. Migrate to Ironwood instead."),
-                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.TERTIARY, onClick = {})
+                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.SECONDARY, onClick = {})
                     ),
                 isDoneEnabled = !isError,
                 onDoneClick = {},

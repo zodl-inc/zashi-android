@@ -426,7 +426,7 @@ private fun warningOf(
                 button =
                     ButtonState(
                         text = stringRes(R.string.pqMigration_editAmount_moveToIronwood),
-                        style = ButtonStyle.TERTIARY,
+                        style = ButtonStyle.SECONDARY,
                         onClick = onMigrateOrchard
                     )
             )

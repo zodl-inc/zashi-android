@@ -15,6 +15,7 @@ import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
+import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -312,6 +313,7 @@ class PqEditAmountVMTest {
                 stringRes(R.string.pqMigration_editAmount_moveToIronwood),
                 assertNotNull(vm.warning().button).text
             )
+            assertEquals(ButtonStyle.SECONDARY, assertNotNull(vm.warning().button).style)
             assertNotNull(vm.warning().button).onClick()
 
             verify(exactly = 1) { migrationNavigator.forwardToOrchardMigration() }
