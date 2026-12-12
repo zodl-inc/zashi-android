@@ -16,7 +16,6 @@ import co.electriccoin.zcash.ui.design.util.orDark
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 
 /**
@@ -34,11 +33,6 @@ fun QuantumSafeMedallion(
         remember(context) {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
         }
-    val progress by animateLottieCompositionAsState(
-        composition = composition,
-        isPlaying = isAnimated,
-        iterations = LottieConstants.IterateForever
-    )
     Box(
         modifier = modifier.fillMaxWidth().height(style.heightDp.dp),
         contentAlignment = Alignment.Center
@@ -46,7 +40,8 @@ fun QuantumSafeMedallion(
         LottieAnimation(
             modifier = Modifier.requiredSize(ART_SIDE_DP.dp),
             composition = composition,
-            progress = { if (isAnimated) progress else 0f },
+            isPlaying = isAnimated,
+            iterations = LottieConstants.IterateForever,
         )
     }
 }
