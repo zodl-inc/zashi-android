@@ -223,8 +223,10 @@ private fun Preview() =
                             ),
                         ),
                     positive =
-                        co.electriccoin.zcash.ui.design.component
-                            .ButtonState(stringRes("Got it")),
+                        co.electriccoin.zcash.ui.design.component.ButtonState(
+                            text = stringRes("Dismiss"),
+                            style = co.electriccoin.zcash.ui.design.component.ButtonStyle.SECONDARY
+                        ),
                     onBack = {},
                 )
         )
@@ -254,8 +256,10 @@ private fun PreviewNoFiat() =
                             BalanceBreakdownItemState(stringRes("Ironwood"), Zatoshi(406800000), null),
                         ),
                     positive =
-                        co.electriccoin.zcash.ui.design.component
-                            .ButtonState(stringRes("Got it")),
+                        co.electriccoin.zcash.ui.design.component.ButtonState(
+                            text = stringRes("Dismiss"),
+                            style = co.electriccoin.zcash.ui.design.component.ButtonStyle.SECONDARY
+                        ),
                     onBack = {},
                 )
         )
