@@ -77,6 +77,7 @@ class BalanceBreakdownVM(
                         title = stringRes(R.string.pqMigration_balances_pool),
                         amount = it.pqBalance,
                         fiat = fiatOf(it.pqBalance, exchangeRate),
+                        isAmountDimmed = it.pqBalance.value == 0L,
                         // Own Move Funds button while anything is left to move; none once all funds are in PQ.
                         action =
                             ButtonState(
@@ -102,7 +103,8 @@ class BalanceBreakdownVM(
     ) = BalanceBreakdownItemState(
         title = stringRes(titleRes),
         amount = amount,
-        fiat = fiatOf(amount, exchangeRate)
+        fiat = fiatOf(amount, exchangeRate),
+        isAmountDimmed = amount.value == 0L
     )
 
     private fun fiatOf(amount: Zatoshi, exchangeRate: ExchangeRateState): StringResource? {

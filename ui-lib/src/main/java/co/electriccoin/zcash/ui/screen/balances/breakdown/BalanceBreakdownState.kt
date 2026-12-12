@@ -23,4 +23,6 @@ data class BalanceBreakdownItemState(
     val fiat: StringResource?,
     /** A button at the end of the card, such as Move Funds on the PQ Transparent tile. */
     val action: ButtonState? = null,
+    /** Shows [amount] in the label colour, as a pool that holds nothing does. */
+    val isAmountDimmed: Boolean = false,
 )
