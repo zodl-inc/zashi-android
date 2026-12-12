@@ -1473,7 +1473,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_balances_pool">PQ Transparent</string>
     <string name="pqMigration_balances_moveHere">Move Funds</string>
     <string name="pqMigration_selectFunds_title">Select Funds to Move</string>
-    <string name="pqMigration_selectFunds_subtitle">Each balance you select moves in full to your Post Quantum transparent address.</string>
+    <string name="pqMigration_selectFunds_subtitle">Each balance you select moves in full. Edit the amount to move less.</string>
     <string name="pqMigration_selectFunds_shielded">Shielded</string>
     <string name="pqMigration_selectFunds_transparent">Transparent</string>
     <string name="pqMigration_selectFunds_editAmount">Edit Amount</string>

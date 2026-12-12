@@ -1485,7 +1485,7 @@
     <string name="pqMigration_selectFunds_sendTo">Enviar a</string>
     <string name="pqMigration_selectFunds_shielded">Protegido</string>
     <string name="pqMigration_selectFunds_shieldedDisclaimer">Los fondos protegidos pasan a ser públicos en la cadena de bloques una vez movidos.</string>
-    <string name="pqMigration_selectFunds_subtitle">Cada saldo que selecciones se mueve completo a tu dirección transparente poscuántica.</string>
+    <string name="pqMigration_selectFunds_subtitle">Cada saldo que selecciones se mueve completo. Edita el monto para mover menos.</string>
     <string name="pqMigration_selectFunds_title">Selecciona los fondos a mover</string>
     <string name="pqMigration_selectFunds_total">Monto total</string>
     <string name="pqMigration_selectFunds_transparent">Transparente</string>
