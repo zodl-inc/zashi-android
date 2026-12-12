@@ -9,6 +9,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.util.StringResource
@@ -96,6 +97,12 @@ class ReceiveVMTest {
         }
 
     @Test
+    fun noQuantumSafeCardWhilePqIsNotAvailable() =
+        runTest {
+            assertEquals(2, items(EditAccountFixtures.zodl(), pqAddress = "t1pqaddress", isPqAvailable = false).size)
+        }
+
+    @Test
     fun noQuantumSafeCardWithoutAPqAddress() =
         runTest {
             assertEquals(2, items(EditAccountFixtures.zodl()).size)
@@ -103,7 +110,8 @@ class ReceiveVMTest {
 
     private fun TestScope.items(
         account: WalletAccount,
-        pqAddress: String? = null
+        pqAddress: String? = null,
+        isPqAvailable: Boolean = true
     ): List<ReceiveAddressState> {
         val vm =
             ReceiveVM(
@@ -124,6 +132,10 @@ class ReceiveVMTest {
                     mockk<PqMigrationEntry> {
                         every { isEnabled } returns (pqAddress != null)
                         coEvery { getPqAddress() } returns pqAddress
+                    },
+                isPqAvailable =
+                    mockk<ObserveIsPqAvailableUseCase> {
+                        every { observe() } returns flowOf(isPqAvailable)
                     },
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }

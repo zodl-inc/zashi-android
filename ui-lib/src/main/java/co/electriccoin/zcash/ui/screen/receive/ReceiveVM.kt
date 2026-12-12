@@ -15,6 +15,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToRequestZecUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.component.IconButtonState
@@ -48,6 +49,7 @@ class ReceiveVM(
     private val viewOnlyContent: ViewOnlyContent,
     private val observeAccountIcon: ObserveAccountIconUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
+    isPqAvailable: ObserveIsPqAvailableUseCase,
 ) : ViewModel() {
     private val expandedIndex = MutableStateFlow(0)
 
@@ -56,8 +58,9 @@ class ReceiveVM(
             expandedIndex,
             observeSelectedWalletAccount.require(),
             observeAccountIcon.observeAll(),
-            flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
-        ) { expandedIndex, account, colors, pqAddress ->
+            flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) },
+            isPqAvailable.observe(),
+        ) { expandedIndex, account, colors, pqAddress, isAvailable ->
             val icon =
                 if (account is ZodlAccount) {
                     imageRes(R.drawable.ic_zec_round_full)
@@ -83,7 +86,7 @@ class ReceiveVM(
                             isExpanded = expandedIndex == 1,
                             onClick = { onAddressClick(1) }
                         ),
-                        pqAddress?.takeIf { account is ZodlAccount }?.let {
+                        pqAddress?.takeIf { isAvailable && account is ZodlAccount }?.let {
                             createAddressState(
                                 account = account,
                                 icon = icon,
