@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
+import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -28,6 +29,8 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -338,6 +341,11 @@ class PqEditAmountVMTest {
     @Test
     fun moveToIronwoodHidesTheDrawerAndOpensTheOrchardMigrationOnceItHasAnimatedOut() =
         runTest(UnconfinedTestDispatcher()) {
+            var isForwarded = false
+            coEvery { migrationNavigator.forwardToOrchardMigration(any()) } coAnswers {
+                firstArg<suspend () -> Unit>().invoke()
+                isForwarded = true
+            }
             val vm = vm()
             val onBack = vm.current().onBack
 
@@ -345,12 +353,38 @@ class PqEditAmountVMTest {
             assertNull(vm.state.value)
             onBack()
             advanceTimeBy(349)
-            coVerify(exactly = 0) { migrationNavigator.forwardToOrchardMigration() }
+            assertFalse(isForwarded)
 
             advanceTimeBy(2)
 
-            coVerify(exactly = 1) { migrationNavigator.forwardToOrchardMigration() }
+            assertTrue(isForwarded)
             verify(exactly = 0) { router.back() }
+        }
+
+    @Test
+    fun moveToIronwoodOpensTheOrchardMigrationOnceWhileItIsPendingAndClearingTheScreenCancelsIt() =
+        runTest(UnconfinedTestDispatcher()) {
+            var isCancelled = false
+            coEvery { migrationNavigator.forwardToOrchardMigration(any()) } coAnswers {
+                try {
+                    awaitCancellation()
+                } finally {
+                    isCancelled = true
+                }
+            }
+            val vm = vm()
+            val moveToIronwood = assertNotNull(vm.warning().button).onClick
+
+            moveToIronwood()
+            moveToIronwood()
+
+            coVerify(exactly = 1) { migrationNavigator.forwardToOrchardMigration(any()) }
+            assertFalse(isCancelled)
+
+            vm.viewModelScope.cancel()
+
+            assertTrue(isCancelled)
+            coVerify(exactly = 1) { migrationNavigator.forwardToOrchardMigration(any()) }
         }
 
     @Test

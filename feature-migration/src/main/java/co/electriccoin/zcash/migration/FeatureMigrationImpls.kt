@@ -11,7 +11,6 @@ import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.migration.MigrationAppHooks
 import co.electriccoin.zcash.ui.common.migration.MigrationDebugActions
 import co.electriccoin.zcash.ui.common.migration.MigrationGate
-import co.electriccoin.zcash.ui.common.migration.MigrationHomeMessageSource
 import co.electriccoin.zcash.ui.common.migration.MigrationNavContributor
 import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
 import co.electriccoin.zcash.ui.common.migration.MigrationSyncedHook
@@ -19,14 +18,13 @@ import co.electriccoin.zcash.ui.common.model.toStorageKeyId
 import co.electriccoin.zcash.ui.common.provider.MigrationGateBypassStorageProvider
 import co.electriccoin.zcash.ui.common.provider.MigrationNotifier
 import co.electriccoin.zcash.ui.common.provider.PendingMigrationTorFailureStorageProvider
-import co.electriccoin.zcash.ui.common.repository.MigrationHomeMessageData
 import co.electriccoin.zcash.ui.common.usecase.CheckMigrationRecoveryUseCase
 import co.electriccoin.zcash.ui.common.usecase.DebugStartMigrationE2EUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetOrchardMigrationSdkUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
+import co.electriccoin.zcash.ui.common.usecase.MigrationHomeMessageSourceImpl
 import co.electriccoin.zcash.ui.common.usecase.OnMigrationSyncCompletedUseCase
 import co.electriccoin.zcash.ui.common.usecase.RestartMigrationUseCase
-import co.electriccoin.zcash.ui.common.usecase.migrationEntryOf
 import co.electriccoin.zcash.ui.dialogComposable
 import co.electriccoin.zcash.ui.screen.home.HomeArgs
 import co.electriccoin.zcash.ui.screen.migration.battery.MigrationBatteryArgs
@@ -68,7 +66,8 @@ import co.electriccoin.zcash.ui.screen.migration.torfailure.MigrationTorFailureS
 import co.electriccoin.zcash.work.MigrationScheduler
 import co.electriccoin.zcash.work.MigrationWorker
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class MigrationGateImpl(
@@ -242,16 +241,18 @@ class MigrationAppHooksImpl(
 
 class MigrationNavigatorImpl(
     private val navigationRouter: NavigationRouter,
-    private val migrationHomeMessageSource: MigrationHomeMessageSource,
+    private val migrationHomeMessageSource: MigrationHomeMessageSourceImpl,
 ) : MigrationNavigator {
     override fun backToMigrationReview() = navigationRouter.backTo(MigrationReviewArgs::class)
 
     override fun forwardToRestartMigration() = navigationRouter.forward(MigrationRestartArgs)
 
-    override suspend fun forwardToOrchardMigration() {
-        val data = migrationHomeMessageSource.observe().first() as? MigrationHomeMessageData
-        navigationRouter.forward(migrationEntryOf(data))
-    }
+    override suspend fun forwardToOrchardMigration(alongside: suspend () -> Unit) =
+        coroutineScope {
+            val entry = async { migrationHomeMessageSource.entry() }
+            alongside()
+            navigationRouter.forward(entry.await())
+        }
 }
 
 class MigrationNavContributorImpl : MigrationNavContributor {

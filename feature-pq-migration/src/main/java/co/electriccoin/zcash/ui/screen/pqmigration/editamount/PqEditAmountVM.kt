@@ -303,17 +303,17 @@ class PqEditAmountVM(
     private var navigateJob: Job? = null
 
     /**
-     * Hides the drawer, lets it animate out, then opens the Orchard migration where the Home banner would, so a wallet
-     * already mid-migration lands on its progress. The drawer is popped by that navigation.
+     * Hides the drawer and opens the Orchard migration where the Home banner would, so a wallet already mid-migration
+     * lands on its progress, once the drawer has animated out and the destination is known. The drawer is popped by
+     * that navigation.
      */
     private fun onMoveToIronwoodClick() {
         if (navigateJob?.isActive == true) return
         doneJob?.cancel()
+        isHidden.update { true }
         navigateJob =
             viewModelScope.launch {
-                isHidden.update { true }
-                delay(SHEET_HIDE_DELAY_MS.milliseconds)
-                migrationNavigator.forwardToOrchardMigration()
+                migrationNavigator.forwardToOrchardMigration { delay(SHEET_HIDE_DELAY_MS.milliseconds) }
             }
     }
 

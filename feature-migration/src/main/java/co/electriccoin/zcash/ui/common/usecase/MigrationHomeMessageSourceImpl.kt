@@ -36,13 +36,21 @@ import co.electriccoin.zcash.ui.screen.migration.setup.MigrationSetupArgs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
 import co.electriccoin.zcash.ui.design.R as DesignR
 
 private const val PERCENT_MULTIPLIER = 100
+
+/** The banner payload [data] and whether the Orchard balance it was decided on had loaded yet. */
+private data class Banner(
+    val data: MigrationHomeMessageData?,
+    val isBalanceLoaded: Boolean,
+)
 
 /** The banner phase + title/subtitle override for one [MigrationMessageState] — replaces an
  * anonymous [Triple] so each field is named at the call site instead of positional. */
@@ -70,10 +78,26 @@ class MigrationHomeMessageSourceImpl(
     private val navigationRouter: NavigationRouter,
     private val migrationUpgradeNoticeStorageProvider: MigrationUpgradeNoticeStorageProvider,
 ) : MigrationHomeMessageSource {
+    override fun observe(): Flow<MigrationHomeMessage?> = observeBanner().map { it.data }
+
+    /**
+     * Where an entry into the Orchard migration lands right now, decided by [migrationEntryOf] on the banner payload.
+     * The Orchard balance starts out unloaded, and without it the celebration and residue banners cannot be told
+     * apart from no banner at all, so this waits for a payload, or for the balance to load, before deciding. The
+     * balance loads with the synchronizer's first balance snapshot, which the PQ Edit Amount drawer offering this entry
+     * has already waited for. An account that cannot migrate has no banner and resolves at once.
+     */
+    internal suspend fun entry(): Any =
+        observeBanner()
+            .first { it.data != null || it.isBalanceLoaded }
+            .let { migrationEntryOf(it.data) }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observe(): Flow<MigrationHomeMessage?> =
+    private fun observeBanner(): Flow<Banner> =
         accountDataSource.selectedAccount.flatMapLatest { account ->
-            if (account == null || !account.isSpendable) return@flatMapLatest flowOf(null)
+            if (account == null || !account.isSpendable) {
+                return@flatMapLatest flowOf(Banner(data = null, isBalanceLoaded = true))
+            }
             val accountKeyId = account.sdkAccount.accountUuid.toStorageKeyId()
             combine(
                 hasSeenMigrationCompleteStorageProvider.observe(),
@@ -116,11 +140,15 @@ class MigrationHomeMessageSourceImpl(
                 // TODO [#0]: remove this once the engine's UnprovableAnchor synthesis is retired.
                 val hasUnprovable = states?.transfers?.any { it.blocker == MigrationBlocker.UNPROVABLE_ANCHOR } == true
                 if (snapshot != null && hasUnprovable) {
-                    return@combine MigrationHomeMessageData(
-                        isRunActive = true,
-                        completedCount = snapshot.completedCount,
-                        totalCount = snapshot.totalCount,
-                        attentionKind = MigrationAttentionKind.PLAN_UPDATE,
+                    return@combine Banner(
+                        data =
+                            MigrationHomeMessageData(
+                                isRunActive = true,
+                                completedCount = snapshot.completedCount,
+                                totalCount = snapshot.totalCount,
+                                attentionKind = MigrationAttentionKind.PLAN_UPDATE,
+                            ),
+                        isBalanceLoaded = orchardBalance != null,
                     )
                 }
                 // Only computed when actually needed (RequiresAttention) — an extra snapshot
@@ -144,19 +172,23 @@ class MigrationHomeMessageSourceImpl(
                 val migratableOrchardTotal =
                     runCatching { getOrchardMigrationSdk().migratableOrchardTotal() }
                         .getOrDefault(orchardBalanceZatoshi ?: 0L)
-                migrationMessageFor(
-                    sdkState = sdkState,
-                    snapshot = snapshot,
-                    hasSeenComplete = hasSeenComplete,
-                    orchardBalanceZatoshi = orchardBalanceZatoshi,
-                    migratableOrchardTotalZatoshi = migratableOrchardTotal,
-                    dustThresholdZatoshi = dustThreshold,
-                    isFullySynced = isFullySynced,
-                    isBackgroundExecutionAvailable = isBackgroundExecutionAvailableProvider.isAvailable(),
-                    hasOverdueTransfers = readout?.hasOverdueTransfers ?: false,
-                    attentionKind = attentionKind,
-                    attentionRangeText = attentionRangeText,
-                    isUpgradeNoticePending = isUpgradeNoticePending,
+                Banner(
+                    data =
+                        migrationMessageFor(
+                            sdkState = sdkState,
+                            snapshot = snapshot,
+                            hasSeenComplete = hasSeenComplete,
+                            orchardBalanceZatoshi = orchardBalanceZatoshi,
+                            migratableOrchardTotalZatoshi = migratableOrchardTotal,
+                            dustThresholdZatoshi = dustThreshold,
+                            isFullySynced = isFullySynced,
+                            isBackgroundExecutionAvailable = isBackgroundExecutionAvailableProvider.isAvailable(),
+                            hasOverdueTransfers = readout?.hasOverdueTransfers ?: false,
+                            attentionKind = attentionKind,
+                            attentionRangeText = attentionRangeText,
+                            isUpgradeNoticePending = isUpgradeNoticePending,
+                        ),
+                    isBalanceLoaded = orchardBalanceZatoshi != null,
                 )
             }
         }
