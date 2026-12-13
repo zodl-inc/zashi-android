@@ -22,6 +22,7 @@ import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -331,9 +333,24 @@ class PqEditAmountVMTest {
                 assertNotNull(vm.warning().button).text
             )
             assertEquals(ButtonStyle.SECONDARY, assertNotNull(vm.warning().button).style)
-            assertNotNull(vm.warning().button).onClick()
+        }
 
-            verify(exactly = 1) { migrationNavigator.forwardToOrchardMigration() }
+    @Test
+    fun moveToIronwoodHidesTheDrawerAndOpensTheOrchardMigrationOnceItHasAnimatedOut() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            val onBack = vm.current().onBack
+
+            assertNotNull(vm.warning().button).onClick()
+            assertNull(vm.state.value)
+            onBack()
+            advanceTimeBy(349)
+            coVerify(exactly = 0) { migrationNavigator.forwardToOrchardMigration() }
+
+            advanceTimeBy(2)
+
+            coVerify(exactly = 1) { migrationNavigator.forwardToOrchardMigration() }
+            verify(exactly = 0) { router.back() }
         }
 
     @Test

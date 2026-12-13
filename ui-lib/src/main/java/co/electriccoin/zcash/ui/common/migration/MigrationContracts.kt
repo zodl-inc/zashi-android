@@ -88,10 +88,11 @@ interface MigrationNavigator {
     fun forwardToRestartMigration()
 
     /**
-     * Opens the start of the Orchard to Ironwood migration (its setup screen). The Edit Amount drawer of the PQ move
-     * offers it as the private alternative for Orchard funds.
+     * Opens the Orchard to Ironwood migration where the Home banner would: the progress of a migration already
+     * running, the screen of one that needs attention or is complete, and the setup screen otherwise. The Edit Amount
+     * drawer of the PQ move offers it as the private alternative for Orchard funds.
      */
-    fun forwardToOrchardMigration()
+    suspend fun forwardToOrchardMigration()
 }
 
 /** Debug-menu migration actions; each returns the result text the debug screen displays. */

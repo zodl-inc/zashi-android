@@ -248,53 +248,9 @@ class MigrationHomeMessageSourceImpl(
             title = bannerCopy.title,
             progressLabel = bannerCopy.subtitle,
             progressPercent = percent.toFloat(),
-            onClick = {
-                onMigrationMessageClick(
-                    isRunActive = data.isRunActive,
-                    isComplete = data.isComplete,
-                    isReadyToSend = data.isReadyToSend,
-                    hasAttention = data.attentionKind != null,
-                    isResidueOnly = data.isResidueOnly,
-                )
-            },
-            onButtonClick = {
-                onMigrationMessageClick(
-                    isRunActive = data.isRunActive,
-                    isComplete = data.isComplete,
-                    isReadyToSend = data.isReadyToSend,
-                    hasAttention = data.attentionKind != null,
-                    isResidueOnly = data.isResidueOnly,
-                )
-            },
+            onClick = { navigationRouter.forward(migrationEntryOf(data)) },
+            onButtonClick = { navigationRouter.forward(migrationEntryOf(data)) },
         )
-    }
-
-    private fun onMigrationMessageClick(
-        isRunActive: Boolean,
-        isComplete: Boolean,
-        isReadyToSend: Boolean = false,
-        hasAttention: Boolean = false,
-        isResidueOnly: Boolean = false,
-    ) {
-        when {
-            // A plan needing re-confirmation (spec §6.2/§6.3) always routes to the Transfer Invalid
-            // info screen, regardless of its last-known progress/completion state.
-            hasAttention -> navigationRouter.forward(MigrationTransferInvalidArgs)
-
-            // Tapping the widget just opens the celebration screen — MigrationCompleteVM.onDone()
-            // owns the seen-flag decision. MOB-1750: isResidueOnly threads which copy/summary
-            // variant MigrationCompleteScreen should render.
-            isComplete -> navigationRouter.forward(MigrationCompleteArgs(isResidueOnly = isResidueOnly))
-
-            // Ready-to-send routes to Progress too — everything is pre-signed, there is nothing
-            // to review; Progress's foreground broadcast loop executes the step silently while
-            // the user watches (TransferReview screen deleted 2026-07-30).
-            isReadyToSend -> navigationRouter.forward(MigrationProgressArgs)
-
-            isRunActive -> navigationRouter.forward(MigrationProgressArgs)
-
-            else -> navigationRouter.forward(MigrationSetupArgs)
-        }
     }
 
     // Spec §6.2/§6.3 home-banner support — the affected transfers correlate by stable engine id
@@ -312,6 +268,27 @@ class MigrationHomeMessageSourceImpl(
         return kind to rangeText
     }
 }
+
+/**
+ * Where an entry into the Orchard migration lands for the banner payload [data]: the Home banner and the Move to
+ * Ironwood button of the PQ Edit Amount drawer both route through it, so a wallet mid-migration lands on its progress
+ * from either. No payload (no banner to show) starts the migration at its setup screen.
+ *
+ * A plan needing re-confirmation (spec §6.2/§6.3) always routes to the Transfer Invalid info screen, regardless of its
+ * last-known progress/completion state. A complete one opens the celebration screen, whose MigrationCompleteVM.onDone()
+ * owns the seen-flag decision; MOB-1750: isResidueOnly threads which copy/summary variant MigrationCompleteScreen
+ * renders. Ready-to-send routes to Progress too: everything is pre-signed, so there is nothing to review, and
+ * Progress's foreground broadcast loop executes the step silently while the user watches (TransferReview screen
+ * deleted 2026-07-30).
+ */
+internal fun migrationEntryOf(data: MigrationHomeMessageData?): Any =
+    when {
+        data == null -> MigrationSetupArgs
+        data.attentionKind != null -> MigrationTransferInvalidArgs
+        data.isComplete -> MigrationCompleteArgs(isResidueOnly = data.isResidueOnly)
+        data.isReadyToSend || data.isRunActive -> MigrationProgressArgs
+        else -> MigrationSetupArgs
+    }
 
 /**
  * The migration home-banner decision — a pure function over LIVE inputs only (engine state,

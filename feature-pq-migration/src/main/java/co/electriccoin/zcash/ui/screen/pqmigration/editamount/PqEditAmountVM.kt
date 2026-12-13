@@ -36,6 +36,7 @@ import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.pqmigration.common.label
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
@@ -76,15 +78,21 @@ class PqEditAmountVM(
     private val balances: StateFlow<BalancePools?> =
         spendablePools.observe().heldWhileEmpty().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Set while the drawer animates out before Move to Ironwood opens the Orchard migration. */
+    private val isHidden = MutableStateFlow(false)
+
     val state: StateFlow<PqEditAmountState?> =
         combine(
-            draft,
-            selectionRepository.selection,
-            balances.filterNotNull(),
-            combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
-            getPqMinMovable.observe(),
-            ::createState
-        ).stateIn(this)
+            combine(
+                draft,
+                selectionRepository.selection,
+                balances.filterNotNull(),
+                combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
+                getPqMinMovable.observe(),
+                ::createState
+            ),
+            isHidden
+        ) { state, isHidden -> state.takeUnless { isHidden } }.stateIn(this)
 
     private fun createState(
         draft: Draft,
@@ -112,7 +120,7 @@ class PqEditAmountVM(
                     PqEditAmountState.ChipPoolState(
                         name = pool.label(),
                         isSelected = pool == edited,
-                        onClick = { onPoolClick(pool) }
+                        onClick = { this.draft.update { it.copy(editedPool = pool) } }
                     )
                 },
             pool =
@@ -130,7 +138,7 @@ class PqEditAmountVM(
                 ).takeIf { !isFull },
             minimumError =
                 stringRes(R.string.pqMigration_editAmount_minimum, stringRes(minMovable)).takeIf { isBelowMinimum },
-            warning = edited?.let { warningOf(it, migrationNavigator::forwardToOrchardMigration) },
+            warning = edited?.let { warningOf(it, ::onMoveToIronwoodClick) },
             isDoneEnabled = amounts.values.all { it != null } && !isBelowMinimum,
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
@@ -191,8 +199,6 @@ class PqEditAmountVM(
             fiatSymbol = rate?.symbol ?: stringRes(USD_SYMBOL)
         )
     }
-
-    private fun onPoolClick(pool: TransactionPool) = draft.update { it.copy(editedPool = pool) }
 
     private fun onIncludedClick(
         pool: TransactionPool,
@@ -294,7 +300,25 @@ class PqEditAmountVM(
             }
     }
 
+    private var navigateJob: Job? = null
+
+    /**
+     * Hides the drawer, lets it animate out, then opens the Orchard migration where the Home banner would, so a wallet
+     * already mid-migration lands on its progress. The drawer is popped by that navigation.
+     */
+    private fun onMoveToIronwoodClick() {
+        if (navigateJob?.isActive == true) return
+        doneJob?.cancel()
+        navigateJob =
+            viewModelScope.launch {
+                isHidden.update { true }
+                delay(SHEET_HIDE_DELAY_MS.milliseconds)
+                migrationNavigator.forwardToOrchardMigration()
+            }
+    }
+
     private fun onBack() {
+        if (navigateJob?.isActive == true) return
         doneJob?.cancel()
         navigationRouter.back()
     }
@@ -412,16 +436,13 @@ private fun fiatInner(
     base: NumberTextFieldInnerState
 ) = innerOf(base, zec?.multiply(rate.price, MathContext.DECIMAL128)?.setScale(FIAT_SCALE, RoundingMode.HALF_UP))
 
+/** How long the drawer gets to animate out before Move to Ironwood navigates. */
+private const val SHEET_HIDE_DELAY_MS = 350L
+
 private const val FIAT_SCALE = 2
 private const val ZEC_SCALE = 8
 
-/**
- * What moving [pool] does to its privacy, with the exact Figma text. Orchard also offers [onMigrateOrchard].
- *
- * The link opens the start of the Orchard migration. The Home banner of that migration routes by its state (setup,
- * progress, complete) inside feature-migration, with no seam to reuse, so a wallet already mid-migration lands on the
- * setup screen here; routing by state is a follow-up once the migration exposes its entry.
- */
+/** What moving [pool] does to its privacy, with the exact Figma text. Orchard also offers [onMigrateOrchard]. */
 private fun warningOf(
     pool: TransactionPool,
     onMigrateOrchard: () -> Unit
