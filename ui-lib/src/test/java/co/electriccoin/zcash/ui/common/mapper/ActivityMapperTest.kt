@@ -16,6 +16,7 @@ import co.electriccoin.zcash.ui.common.repository.TransactionMetadata
 import co.electriccoin.zcash.ui.common.repository.TransactionSwapMetadata
 import co.electriccoin.zcash.ui.common.usecase.ActivityData
 import co.electriccoin.zcash.ui.design.util.StringResource
+import co.electriccoin.zcash.ui.design.util.StringResourceColor
 import co.electriccoin.zcash.ui.design.util.StyledStringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
@@ -126,13 +127,36 @@ class ActivityMapperTest {
     }
 
     @Test
-    fun aFailedMoveToPqTransparentOmitsItsAmount() {
+    fun aFailedMoveToPqTransparentShowsTheAmountUnderARedTitle() {
         val failed = SendTransaction.Failed(id, amount, null, 0, null, emptyList(), pqOverview, null)
 
         val row = mapActivity(activity(failed))
 
         assertEquals(R.string.transaction_movingToPqFailed, (row.title as StringResource.ByResource).resource)
+        assertEquals(StringResourceColor.NEGATIVE, row.titleColor)
         assertEquals(R.drawable.ic_transaction_pq_move_failed, row.bigIcon)
+        assertEquals(
+            stringRes(Zatoshi(452_280_000)),
+            (row.value as StyledStringResource.ByStringResource).resource
+        )
+    }
+
+    @Test
+    fun movingAndMovedPqRowsKeepThePrimaryTitle() {
+        listOf(
+            SendTransaction.Pending(id, amount, null, 0, null, emptyList(), pqOverview, null),
+            SendTransaction.Success(id, amount, null, 0, null, emptyList(), pqOverview, null)
+        ).forEach { transaction ->
+            assertEquals(StringResourceColor.PRIMARY, mapActivity(activity(transaction)).titleColor)
+        }
+    }
+
+    @Test
+    fun anOrdinaryFailedSendHidesItsAmountUnderThePrimaryTitle() {
+        val row = mapActivity(activity(failedSend))
+
+        assertEquals(R.string.transaction_history_sending_failed, (row.title as StringResource.ByResource).resource)
+        assertEquals(StringResourceColor.PRIMARY, row.titleColor)
         assertNull(row.value)
     }
 
