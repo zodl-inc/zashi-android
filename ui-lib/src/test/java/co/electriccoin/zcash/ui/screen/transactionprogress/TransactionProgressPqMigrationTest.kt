@@ -17,6 +17,7 @@ import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.withStyle
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -99,25 +100,39 @@ class TransactionProgressPqMigrationTest {
         }
 
     @Test
-    fun theMovingScreenHasAVisibleCloseThatLeavesTheMoveRunning() =
+    fun theMovingScreenHasNoWayOutUntilTheMoveEnds() =
         runTest(UnconfinedTestDispatcher()) {
             val view = mockk<ViewTransactionsAfterSuccessfulProposalUseCase>(relaxed = true)
             val moving = progressOf(pqProposal(), submitState = null, viewTransactions = view)
 
-            assertTrue(moving.showAppBar)
+            assertFalse(moving.showAppBar)
+            assertTrue(moving.isContentCentered)
             moving.onBack()
 
-            verify(exactly = 1) { view.closeWhileSubmitting() }
-            verify(exactly = 0) { view() }
+            verify { view wasNot Called }
+        }
+
+    @Test
+    fun theMovedScreenKeepsItsClose() =
+        runTest(UnconfinedTestDispatcher()) {
+            val view = mockk<ViewTransactionsAfterSuccessfulProposalUseCase>(relaxed = true)
+            val moved = progressOf(pqProposal(), success(), viewTransactions = view)
+
+            moved.onBack()
+
+            verify(exactly = 1) { view() }
         }
 
     @Test
     fun otherProposalsShowNoMedallionWhileTheyAreSent() =
         runTest(UnconfinedTestDispatcher()) {
             otherProposals().forEach { proposal ->
-                val sending = progressOf(proposal, submitState = null)
+                val view = mockk<ViewTransactionsAfterSuccessfulProposalUseCase>(relaxed = true)
+                val sending = progressOf(proposal, submitState = null, viewTransactions = view)
                 assertNull(sending.medallion, proposal.toString())
                 assertFalse(sending.showAppBar, proposal.toString())
+                sending.onBack()
+                verify { view wasNot Called }
             }
         }
 

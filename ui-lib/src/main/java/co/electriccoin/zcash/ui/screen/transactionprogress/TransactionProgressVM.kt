@@ -151,11 +151,7 @@ class TransactionProgressVM(
 
     private suspend fun createSendingState(proposal: TransactionProposal?) =
         TransactionProgressState(
-            onBack = {
-                if (proposal is PqMigrationTransactionProposal) {
-                    viewTransactionsAfterSuccessfulProposal.closeWhileSubmitting()
-                }
-            },
+            onBack = {},
             subtitle =
                 when (proposal) {
                     is ShieldTransactionProposal -> {
@@ -196,7 +192,6 @@ class TransactionProgressVM(
             background = null,
             image = loadingImageRes(),
             isContentCentered = proposal is PqMigrationTransactionProposal,
-            showAppBar = proposal is PqMigrationTransactionProposal,
             medallion = QuantumSafeMedallionStyle.MOVING.takeIf { proposal is PqMigrationTransactionProposal }
         )
 

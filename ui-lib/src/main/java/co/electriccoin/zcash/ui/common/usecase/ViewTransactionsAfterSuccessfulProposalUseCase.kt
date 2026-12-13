@@ -18,15 +18,6 @@ class ViewTransactionsAfterSuccessfulProposalUseCase(
         navigationRouter.backToRoot()
     }
 
-    /**
-     * Leaves the screen of a move that is still being submitted. The move goes on in the background and the flow is
-     * cleared when it ends, so the result does not reach the next transaction's screen.
-     */
-    fun closeWhileSubmitting() {
-        zashiProposalRepository.abandonSubmit()
-        navigationRouter.backToRoot()
-    }
-
     /** Clears the finished flow and opens the balances breakdown sheet over Home. */
     fun viewBalances() {
         clear()
