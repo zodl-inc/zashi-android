@@ -13,6 +13,7 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZecSend
 import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
+import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
@@ -486,6 +487,26 @@ class ProposalDataSourceTest {
             assertIs<LedgerZeroValueSendException>(input.cause)
             assertIs<LedgerZeroValueSendException>(output.cause)
             coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    /**
+     * A memo note deposit always carries a zero-valued output holding the swap's memo, which a Ledger signs without
+     * showing it, so a Ledger account is refused it before the SDK is asked, however the request got here.
+     */
+    @Test
+    fun aMemoNoteDepositFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+
+            val thrown =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createExactInputMemoNoteProposal(ledgerAccount, memoNoteRequest(), mockk())
+                }
+
+            assertIs<LedgerMemoNoteDepositException>(thrown.cause)
+            coVerify(exactly = 0) { synchronizer.proposeFulfillingPaymentUri(any(), any(), any()) }
+            coVerify(exactly = 0) { synchronizer.validateAddress(any()) }
+            coVerify(exactly = 0) { signerCapabilities.forAccount(any()) }
         }
 
     @Test

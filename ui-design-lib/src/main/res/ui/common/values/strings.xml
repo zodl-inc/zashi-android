@@ -960,6 +960,7 @@
     <string name="swap_quoteUnavailable">We tried but couldn\’t get a quote for a payment with your parameters. You can adjust the price tolerance or try again later.</string>
     <string name="swap_quoteUnavailableSwap">We tried but couldn\’t get a quote for a swap with your parameters. You can adjust the price tolerance or try again later.</string>
     <string name="swapAndPay_quoteUnavailable">Quote Unavailable</string>
+    <string name="swap_error_ledgerMemoNoteDeposit">The only quote for this swap comes from a provider your Ledger can’t safely sign for. Try a different amount or asset, or try again later.</string>
     <string name="swapAndPay_cancelPayment">Cancel payment</string>
     <string name="swapAndPay_editPayment">Edit payment</string>
     <string name="swapAndPay_editSwap">Edit swap</string>

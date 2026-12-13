@@ -22,6 +22,8 @@ import co.electriccoin.lightwallet.client.health.OhttpHealthCenter
 import co.electriccoin.lightwallet.client.health.runOhttpOperation
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
 import co.electriccoin.zcash.spackle.Twig
+import co.electriccoin.zcash.ui.common.model.LedgerAccount
+import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.NetworkDimension
 import co.electriccoin.zcash.ui.common.model.SubmitResult
@@ -61,7 +63,9 @@ interface ProposalDataSource {
      * The exact input deposit of [quote] proposed from [zip321Uri], the two-payment request of
      * [SwapMemoNoteDepositRequest]: its value payment becomes the proposal's destination, amount and (empty) memo,
      * its memo note payment the proposal's [ExactInputSwapTransactionProposal.memoNote], both read back from
-     * [zip321Uri] itself, so [pays] checks what was actually proposed.
+     * [zip321Uri] itself, so [pays] checks what was actually proposed. A [LedgerAccount] is
+     * refused before the SDK is asked, with [LedgerMemoNoteDepositException] as the cause: its device never shows the
+     * zero-valued memo note.
      */
     @Throws(TransactionProposalNotCreatedException::class, InsufficientFundsException::class)
     suspend fun createExactInputMemoNoteProposal(
@@ -200,6 +204,16 @@ class ProposalDataSourceImpl(
         }
     }
 
+    /**
+     * Refused before the SDK is asked, as [requireZeroValueSendAllowed] is: a memo note deposit always carries a
+     * zero-valued output, which a Ledger signs without showing it.
+     */
+    private fun WalletAccount.requireMemoNoteDepositAllowed() {
+        if (this is LedgerAccount) {
+            throw TransactionProposalNotCreatedException(LedgerMemoNoteDepositException())
+        }
+    }
+
     private fun singlePaymentOf(zip321Uri: String): Payment =
         when (
             val request =
@@ -251,6 +265,7 @@ class ProposalDataSourceImpl(
     ): ExactInputSwapTransactionProposal =
         withContext(Dispatchers.IO) {
             account.requireSpendable()
+            account.requireMemoNoteDepositAllowed()
             getOrThrow { synchronizer ->
                 val payments = SwapMemoNoteDepositRequest.payments(zip321Uri)
                 require(payments.size == 2) { "A memo note deposit has two payments, not ${payments.size}" }
