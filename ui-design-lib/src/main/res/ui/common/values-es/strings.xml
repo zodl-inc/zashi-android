@@ -889,6 +889,8 @@
     <string name="swap_quoteUnavailable">Intentamos, pero no pudimos obtener una cotización para un pago con tus parámetros. Puedes ajustar la tolerancia de precio o intentar más tarde.</string>
     <string name="swap_quoteUnavailableSwap">Intentamos, pero no pudimos obtener una cotización para un swap con tus parámetros. Puedes ajustar la tolerancia de precio o intentar más tarde.</string>
     <string name="swapAndPay_quoteUnavailable">Cotización no disponible</string>
+    <!-- MOB-2984: needs translation review -->
+    <string name="swap_error_ledgerMemoNoteDeposit">La única cotización para este swap es de un proveedor que tu Ledger no puede firmar de forma segura. Prueba con otro monto u otro activo, o inténtalo más tarde.</string>
     <string name="swapAndPay_cancelPayment">Cancelar pago</string>
     <string name="swapAndPay_editPayment">Editar pago</string>
     <string name="swapAndPay_editSwap">Editar swap</string>

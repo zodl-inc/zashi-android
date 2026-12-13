@@ -18,6 +18,7 @@ import co.electriccoin.zcash.ui.common.ledger.LedgerProposalPipeline
 import co.electriccoin.zcash.ui.common.model.AccountOperationUnsupportedException
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
+import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.SwapAddress
 import co.electriccoin.zcash.ui.common.model.SwapMode.EXACT_INPUT
 import co.electriccoin.zcash.ui.common.model.SwapMode.EXACT_OUTPUT
@@ -26,6 +27,7 @@ import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.isLedgerMemoNoteDepositRefusal
 import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
 import co.electriccoin.zcash.ui.common.model.requireSpendable
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -230,8 +232,11 @@ class CreateSwapProposalUseCase(
 
     /**
      * The two-output deposit of [quote], which sells with an exact input only: its value to the deposit address and
-     * a zero-valued note carrying the deposit memo to [memoAddress].
+     * a zero-valued note carrying the deposit memo to [memoAddress]. A Ledger never shows that note, so a
+     * [LedgerAccount] is refused with [LedgerMemoNoteDepositException] before anything is proposed, and [build] falls
+     * back to the next quote.
      */
+    @Suppress("ThrowsCount")
     private suspend fun createMemoNoteProposal(account: WalletAccount, quote: SwapQuote, memoAddress: SwapAddress) {
         if (quote.mode != EXACT_INPUT) {
             throw UnsupportedOperationException("A memo note deposit pays an exact input only, not ${quote.mode}")
@@ -250,8 +255,7 @@ class CreateSwapProposalUseCase(
             }
 
             is LedgerAccount -> {
-                ledgerProposalPipeline.createExactInputMemoNoteSwapProposal(zip321Uri, quote)
-                ledgerProposalPipeline.createPCZTFromProposal()
+                throw LedgerMemoNoteDepositException()
             }
 
             is ViewOnlyAccount -> {
@@ -322,10 +326,15 @@ private fun TransactionProposal?.isDepositOf(quote: SwapQuote): Boolean =
 
 /**
  * The failure to show when no quote of a round could be built, as on iOS: a deposit needing too many notes ahead of
- * insufficient funds, insufficient funds ahead of any other failure, else the last one.
+ * insufficient funds, insufficient funds ahead of any other failure, else the last one. A Ledger's refusal of a memo
+ * note deposit ([LedgerMemoNoteDepositException], thrown itself or as the cause) shows only when every quote failed
+ * with it, since another quote's failure says more about why the swap cannot go ahead.
  */
 private fun List<Exception>.shownFailure(): Exception =
-    firstOrNull { it.isProposalTooLarge() } ?: firstOrNull { it is InsufficientFundsException } ?: last()
+    firstOrNull { it.isProposalTooLarge() }
+        ?: firstOrNull { it is InsufficientFundsException }
+        ?: lastOrNull { !it.isLedgerMemoNoteDepositRefusal() }
+        ?: last()
 
 /** The best quote of [round] left once [failed]'s is dropped; null when it cannot be dropped or none is left. */
 private suspend fun SwapAggregatorRepository.nextQuoteAfter(failed: SwapQuote, round: Long): SwapQuote? =
