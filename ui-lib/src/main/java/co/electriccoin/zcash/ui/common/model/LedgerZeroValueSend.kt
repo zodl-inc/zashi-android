@@ -17,9 +17,9 @@ fun WalletAccount.isZeroValueSendBlocked(amount: Zatoshi): Boolean = this is Led
 class LedgerZeroValueSendException : IllegalArgumentException("A Ledger account cannot send 0 ZEC.")
 
 /**
- * A swap deposit paid with a zero-valued memo note (Maya's two-output deposit) was requested from a
- * Ledger account. The note's memo carries where the swap pays out, and a Ledger never shows a
- * zero-value output, so the user could not review that destination on the device; the deposit is
+ * A swap deposit paid with a zero-valued memo note (the two-output deposit of every SwapKit ZEC-out quote: Maya, and
+ * Flashnet once enabled) was requested from a Ledger account. The note's memo carries where the swap pays out, and a
+ * Ledger never shows a zero-value output, so the user could not review that destination on the device; the deposit is
  * refused and the swap falls back to another provider's quote.
  */
 class LedgerMemoNoteDepositException :

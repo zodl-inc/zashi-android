@@ -236,7 +236,8 @@ class CreateSwapProposalUseCase(
      * [LedgerAccount] is refused with [LedgerMemoNoteDepositException] before anything is proposed, and [build] falls
      * back to the next quote.
      *
-     * MOB-2996: re-enable Maya for Ledger accounts once the Zcash app displays zero-valued memo outputs.
+     * MOB-2996: re-enable SwapKit memo-note deposits (Maya, and Flashnet once enabled) for Ledger accounts once the
+     * Zcash app displays zero-valued memo outputs.
      */
     @Suppress("ThrowsCount")
     private suspend fun createMemoNoteProposal(account: WalletAccount, quote: SwapQuote, memoAddress: SwapAddress) {
