@@ -30,6 +30,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- [MOB-2998] Ledger: the Advanced options card when pairing a Ledger now says, under the account index hint, that the
+  Ledger counts accounts from 1, so index 0 shows on it as "1st Account" and index 1 as "2nd Account".
 - Ledger: the Zcash app on the Ledger must be 3.12.0 or later, the version for NU8. Connecting a Ledger or signing with
   an older app shows "Update the Zcash app on your Ledger to version 3.12.0 or later in Ledger Live", with Try again.
 - Ledger: a transaction the Ledger can't sign now says that nothing was sent, the funds didn't move, and trying again

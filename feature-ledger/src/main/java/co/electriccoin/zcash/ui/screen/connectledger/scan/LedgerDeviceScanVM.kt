@@ -256,6 +256,7 @@ class LedgerDeviceScanVM(
                     onValueChange = ::onAccountIndexChange,
                 ),
             hint = stringRes(R.string.ledger_scan_accountIndex_hint, MIN_ACCOUNT_INDEX, MAX_ACCOUNT_INDEX),
+            accountNumbering = stringRes(R.string.ledger_scan_accountIndex_numbering),
             onToggle = ::onAdvancedOptionsToggle,
         )
     }

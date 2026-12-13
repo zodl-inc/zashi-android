@@ -47,6 +47,8 @@
     <string name="ledger_scan_advanced_message">Déjalo en 0 a menos que hayas usado otro número de cuenta de este Ledger en otra billetera.</string>
     <string name="ledger_scan_accountIndex_label">Índice de cuenta</string>
     <string name="ledger_scan_accountIndex_hint">Introduce un número del %1$d al %2$d</string>
+    <!-- MOB-2998: needs translation review. The device labels stay in English: the Ledger app shows them in English. -->
+    <string name="ledger_scan_accountIndex_numbering">Tu Ledger numera las cuentas a partir de 1: el índice 0 aparece en él como “1st Account” y el índice 1 como “2nd Account”.</string>
 
     <!-- Approve on device -->
     <string name="ledger_handshake_waiting_title">Esperando la aprobación</string>
