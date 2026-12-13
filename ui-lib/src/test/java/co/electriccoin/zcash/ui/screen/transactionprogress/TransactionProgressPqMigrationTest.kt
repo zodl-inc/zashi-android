@@ -12,6 +12,7 @@ import co.electriccoin.zcash.ui.common.repository.SubmitProposalState
 import co.electriccoin.zcash.ui.common.usecase.GetProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveTransactionSubmitStateUseCase
+import co.electriccoin.zcash.ui.common.usecase.ViewTransactionsAfterSuccessfulProposalUseCase
 import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -19,6 +20,7 @@ import co.electriccoin.zcash.ui.design.util.withStyle
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,8 +35,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The receipt and the medallion are optional: only the Quantum Safe migration sets them, every other progress state
@@ -95,10 +99,25 @@ class TransactionProgressPqMigrationTest {
         }
 
     @Test
+    fun theMovingScreenHasAVisibleCloseThatLeavesTheMoveRunning() =
+        runTest(UnconfinedTestDispatcher()) {
+            val view = mockk<ViewTransactionsAfterSuccessfulProposalUseCase>(relaxed = true)
+            val moving = progressOf(pqProposal(), submitState = null, viewTransactions = view)
+
+            assertTrue(moving.showAppBar)
+            moving.onBack()
+
+            verify(exactly = 1) { view.closeWhileSubmitting() }
+            verify(exactly = 0) { view() }
+        }
+
+    @Test
     fun otherProposalsShowNoMedallionWhileTheyAreSent() =
         runTest(UnconfinedTestDispatcher()) {
             otherProposals().forEach { proposal ->
-                assertNull(progressOf(proposal, submitState = null).medallion, proposal.toString())
+                val sending = progressOf(proposal, submitState = null)
+                assertNull(sending.medallion, proposal.toString())
+                assertFalse(sending.showAppBar, proposal.toString())
             }
         }
 
@@ -129,7 +148,8 @@ class TransactionProgressPqMigrationTest {
 
     private fun TestScope.progressOf(
         proposal: TransactionProposal,
-        submitState: SubmitProposalState?
+        submitState: SubmitProposalState?,
+        viewTransactions: ViewTransactionsAfterSuccessfulProposalUseCase = mockk(relaxed = true)
     ): TransactionProgressState {
         val observeProposal = mockk<ObserveProposalUseCase>()
         every { observeProposal() } returns MutableStateFlow(proposal)
@@ -142,7 +162,7 @@ class TransactionProgressPqMigrationTest {
                 observeTransactionProposal = observeProposal,
                 observeTransactionSubmitState = observeSubmitState,
                 getTransactionProposal = getProposal,
-                viewTransactionsAfterSuccessfulProposal = mockk(relaxed = true),
+                viewTransactionsAfterSuccessfulProposal = viewTransactions,
                 viewTransactionDetailAfterSuccessfulProposal = mockk(relaxed = true),
                 sendEmail = mockk(relaxed = true),
                 copyToClipboard = mockk(relaxed = true)

@@ -196,6 +196,7 @@ class TransactionProgressVM(
             background = null,
             image = loadingImageRes(),
             isContentCentered = proposal is PqMigrationTransactionProposal,
+            showAppBar = proposal is PqMigrationTransactionProposal,
             medallion = QuantumSafeMedallionStyle.MOVING.takeIf { proposal is PqMigrationTransactionProposal }
         )
 
