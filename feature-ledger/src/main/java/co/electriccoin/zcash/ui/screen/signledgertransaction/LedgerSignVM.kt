@@ -53,11 +53,8 @@ import kotlinx.coroutines.launch
  * While the device reviews a payment, the sheet shows the complete recipient address the user entered, so
  * it can be compared with the one on the device.
  *
- * While the device reviews a shielding, which has no external recipient, the sheet explains that the address
- * the device shows is one of the user's own; it shows no address and no update suggestion with it.
- *
- * While the connected Zcash app is older than the one that shows the whole recipient address, every
- * waiting phase carries a suggestion to update it; it never blocks signing.
+ * While the device reviews a shielding, which has no external recipient, the sheet explains that the device
+ * shows the funds going to the user's own account; it shows no address with it.
  *
  * Cancel is disabled once the device has signed, as submission is then under way. System back
  * cancels the transaction only once an issue is shown; while the session is under way it does
