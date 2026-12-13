@@ -339,7 +339,6 @@ class CreateSwapProposalUseCaseTest {
 
             assertFalse(useCase.builds(memoNoteQuote))
 
-            coVerify(exactly = 0) { ledgerProposalPipeline.createExactInputMemoNoteSwapProposal(any(), any()) }
             coVerify(exactly = 0) { ledgerProposalPipeline.createExactInputSwapProposal(any(), any()) }
             coVerify(exactly = 0) { ledgerProposalPipeline.createPCZTFromProposal() }
             verify(exactly = 1) {

@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapMode
 import co.electriccoin.zcash.ui.common.model.errorCopy
+import co.electriccoin.zcash.ui.common.model.isLedgerMemoNoteDepositRefusal
 import co.electriccoin.zcash.ui.common.usecase.SendEmailUseCase
 import co.electriccoin.zcash.ui.common.viewmodel.STACKTRACE_LIMIT
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
@@ -235,7 +236,7 @@ class ErrorVM(
                 else -> null
             }
         return when {
-            exception is LedgerMemoNoteDepositException || exception.cause is LedgerMemoNoteDepositException -> {
+            exception.isLedgerMemoNoteDepositRefusal() -> {
                 stringRes(R.string.swap_error_ledgerMemoNoteDeposit)
             }
 

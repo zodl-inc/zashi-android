@@ -24,3 +24,7 @@ class LedgerZeroValueSendException : IllegalArgumentException("A Ledger account 
  */
 class LedgerMemoNoteDepositException :
     IllegalArgumentException("A Ledger account cannot pay a swap deposit with a zero-valued memo note.")
+
+/** Whether this is a [LedgerMemoNoteDepositException], thrown itself or carried as the cause of another failure. */
+fun Throwable.isLedgerMemoNoteDepositRefusal(): Boolean =
+    this is LedgerMemoNoteDepositException || cause is LedgerMemoNoteDepositException

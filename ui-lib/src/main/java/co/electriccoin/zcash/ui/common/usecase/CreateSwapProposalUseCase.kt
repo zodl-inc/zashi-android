@@ -27,6 +27,7 @@ import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.isLedgerMemoNoteDepositRefusal
 import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
 import co.electriccoin.zcash.ui.common.model.requireSpendable
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -326,13 +327,13 @@ private fun TransactionProposal?.isDepositOf(quote: SwapQuote): Boolean =
 /**
  * The failure to show when no quote of a round could be built, as on iOS: a deposit needing too many notes ahead of
  * insufficient funds, insufficient funds ahead of any other failure, else the last one. A Ledger's refusal of a memo
- * note deposit ([LedgerMemoNoteDepositException]) shows only when every quote failed with it, since another quote's
- * failure says more about why the swap cannot go ahead.
+ * note deposit ([LedgerMemoNoteDepositException], thrown itself or as the cause) shows only when every quote failed
+ * with it, since another quote's failure says more about why the swap cannot go ahead.
  */
 private fun List<Exception>.shownFailure(): Exception =
     firstOrNull { it.isProposalTooLarge() }
         ?: firstOrNull { it is InsufficientFundsException }
-        ?: lastOrNull { it !is LedgerMemoNoteDepositException }
+        ?: lastOrNull { !it.isLedgerMemoNoteDepositRefusal() }
         ?: last()
 
 /** The best quote of [round] left once [failed]'s is dropped; null when it cannot be dropped or none is left. */

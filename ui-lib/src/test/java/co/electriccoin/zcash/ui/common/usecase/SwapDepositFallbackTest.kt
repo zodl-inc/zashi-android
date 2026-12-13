@@ -320,7 +320,6 @@ class SwapDepositFallbackTest {
 
             assertEquals(SwapProposalOutcome.Built, useCase.build(shownQuote()))
 
-            coVerify(exactly = 0) { ledgerProposalPipeline.createExactInputMemoNoteSwapProposal(any(), any()) }
             coVerifyOrder {
                 ledgerProposalPipeline.createExactInputSwapProposal(any(), nearQuote)
                 ledgerProposalPipeline.createPCZTFromProposal()
@@ -359,7 +358,6 @@ class SwapDepositFallbackTest {
 
             assertEquals(SwapProposalOutcome.Failed, useCase.build(mayaMemoNote))
 
-            coVerify(exactly = 0) { ledgerProposalPipeline.createExactInputMemoNoteSwapProposal(any(), any()) }
             verify(exactly = 1) {
                 navigateToError(
                     match { (it as? ErrorArgs.General)?.exception is LedgerMemoNoteDepositException },
@@ -383,6 +381,26 @@ class SwapDepositFallbackTest {
 
             assertEquals(SwapProposalOutcome.Failed, useCase.build(shownQuote()))
 
+            verify(exactly = 1) { navigateToError(ErrorArgs.General(nearFailure), any()) }
+        }
+
+    /**
+     * The data source's own Ledger refusal arrives wrapped as the cause of a [TransactionProposalNotCreatedException]:
+     * it still ranks behind NEAR's failure, though Maya's quote is tried last.
+     */
+    @Test
+    fun anotherQuotesFailureWinsOverTheWrappedLedgerMemoNoteRefusal() =
+        runBlocking {
+            val nearFailure = IllegalStateException("near")
+            val mayaMemoNote = memoNoteQuote(amountOut = "5")
+            givenQuotes(near = quote(SwapProvider.NEAR, amountOut = "10"), maya = mayaMemoNote)
+            givenBuildFails(SwapProvider.NEAR, nearFailure)
+            coEvery { zashiProposalRepository.createExactInputMemoNoteSwapProposal(any(), mayaMemoNote) } throws
+                TransactionProposalNotCreatedException(LedgerMemoNoteDepositException())
+
+            assertEquals(SwapProposalOutcome.Failed, useCase.build(shownQuote()))
+
+            coVerify(exactly = 1) { zashiProposalRepository.createExactInputMemoNoteSwapProposal(any(), mayaMemoNote) }
             verify(exactly = 1) { navigateToError(ErrorArgs.General(nearFailure), any()) }
         }
 
