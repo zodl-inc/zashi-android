@@ -124,6 +124,17 @@ class TransactionProgressPqMigrationTest {
         }
 
     @Test
+    fun theFailedMoveKeepsItsClose() =
+        runTest(UnconfinedTestDispatcher()) {
+            val view = mockk<ViewTransactionsAfterSuccessfulProposalUseCase>(relaxed = true)
+            val failed = progressOf(pqProposal(), failure(), viewTransactions = view)
+
+            failed.onBack()
+
+            verify(exactly = 1) { view() }
+        }
+
+    @Test
     fun otherProposalsShowNoMedallionWhileTheyAreSent() =
         runTest(UnconfinedTestDispatcher()) {
             otherProposals().forEach { proposal ->
@@ -160,6 +171,9 @@ class TransactionProgressPqMigrationTest {
         )
 
     private fun success() = SubmitProposalState.Result(SubmitResult.Success(txIds = listOf("txid")))
+
+    private fun failure() =
+        SubmitProposalState.Result(SubmitResult.Failure(txIds = listOf("txid"), code = 1, description = null))
 
     private fun TestScope.progressOf(
         proposal: TransactionProposal,

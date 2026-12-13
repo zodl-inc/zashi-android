@@ -356,14 +356,10 @@ class ActivityMapper {
             .none { output -> output.pool == TransactionPool.TRANSPARENT } &&
             data.transaction !is ShieldTransaction
 
-    private fun getTransactionValue(data: ActivityData.ByTransaction): StyledStringResource? {
-        val pqTransparentReceived = data.pqTransparentReceived()
-        return if (pqTransparentReceived != null) {
-            stringRes(pqTransparentReceived).withStyle(StyledStringStyle(color = StringResourceColor.PRIMARY))
-        } else {
-            getRegularTransactionValue(data)
-        }
-    }
+    private fun getTransactionValue(data: ActivityData.ByTransaction): StyledStringResource? =
+        data.pqTransparentReceived()?.let {
+            stringRes(it).withStyle(StyledStringStyle(color = StringResourceColor.PRIMARY))
+        } ?: getRegularTransactionValue(data)
 
     private fun getRegularTransactionValue(data: ActivityData.ByTransaction): StyledStringResource? {
         val swapStatus = data.metadata.swapMetadata?.status
@@ -414,10 +410,6 @@ private fun ActivityData.ByTransaction.isPqMove() = pqTransparentReceived() != n
  * included; null when this row is not a PQ move.
  */
 private fun ActivityData.ByTransaction.pqTransparentReceived() =
-    if (metadata.swapMetadata == null) {
-        (transaction as? SendTransaction)?.overview?.pqTransparentReceived
-    } else {
-        null
-    }
+    (transaction as? SendTransaction)?.overview?.pqTransparentReceived?.takeIf { metadata.swapMetadata == null }
 
 private const val MONTH_THRESHOLD = 30

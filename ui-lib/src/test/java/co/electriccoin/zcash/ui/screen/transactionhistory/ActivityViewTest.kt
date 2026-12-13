@@ -81,8 +81,6 @@ class ActivityViewTest {
     private fun node(text: String) = composeTestRule.onNode(hasText(text, substring = true))
 
     private fun hidden() = RuntimeEnvironment.getApplication().getString(R.string.general_hideBalancesMost)
-
-    private companion object {
-        const val AMOUNT = "4.5228"
-    }
 }
+
+private const val AMOUNT = "4.5228"
