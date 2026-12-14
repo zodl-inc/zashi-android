@@ -6,6 +6,7 @@ import cash.z.ecc.android.sdk.ledger.LedgerApduTransport
 import cash.z.ecc.android.sdk.ledger.LedgerBluetoothDevice
 import cash.z.ecc.android.sdk.ledger.LedgerDevice
 import cash.z.ecc.android.sdk.ledger.LedgerZcashApp
+import cash.z.ecc.android.sdk.model.UnifiedFullViewingKey
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.model.LedgerPairingTimedOutException
@@ -72,6 +73,39 @@ interface LedgerDeviceDataSource {
         device: LedgerBluetoothDevice,
         zip32AccountIndex: Zip32AccountIndex
     ): LedgerAccountPairing
+
+    /**
+     * The address a Ledger shows for the account whose viewing key is [ufvk]: its Orchard receiver
+     * at diversifier index 0, alone in a unified address. This is the address the user compares with
+     * the device's screen. Uses no device.
+     *
+     * @throws LedgerException.InvalidInput if [ufvk] does not decode for the app's network.
+     */
+    suspend fun expectedAddress(ufvk: UnifiedFullViewingKey): String
+
+    /**
+     * The account's external transparent address at index 0, which the Ledger shows next to
+     * [expectedAddress], or null when it cannot be derived on the phone. Uses no device.
+     */
+    suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String?
+
+    /**
+     * Connects to [device], opens the Zcash app on it if it is elsewhere, asks it to show the
+     * address of [pairing]'s account (the user compares it and approves on the device) and closes
+     * every transport it opened. Returns only once the device approved an address equal to
+     * [expectedAddress]; the address the device replied with is never returned, since a
+     * compromised link can replace the reply but not the device's screen.
+     *
+     * @throws LedgerException.DeviceMismatch if the device replied with another address.
+     * @throws LedgerException.UserRejected if the user rejected the address on the device.
+     * @throws LedgerPairingTimedOutException if the request, the user's approval included, takes
+     *         longer than enrollment allows.
+     * @throws LedgerException for any other failure reaching or talking to the device.
+     */
+    suspend fun displayAddress(
+        device: LedgerBluetoothDevice,
+        pairing: LedgerAccountPairing
+    )
 }
 
 class LedgerDeviceDataSourceImpl(
@@ -157,6 +191,49 @@ class LedgerDeviceDataSourceImpl(
             }
         } catch (e: TimeoutCancellationException) {
             Twig.warn { "Ledger pairing: timed out" }
+            throw LedgerPairingTimedOutException(e)
+        } finally {
+            withContext(NonCancellable) { opened.distinct().forEach { closeQuietly(it) } }
+        }
+    }
+
+    override suspend fun expectedAddress(ufvk: UnifiedFullViewingKey): String =
+        LedgerDevice.expectedUnifiedAddress(ufvk, VersionInfo.NETWORK)
+
+    /**
+     * Null for now (MOB-3000): the SDK offers no public way to read a transparent receiver from a
+     * key that is not imported yet, so the check shows only the shielded address, which is the one
+     * the SDK compares with the device's reply.
+     */
+    override suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String? = null
+
+    /**
+     * Every transport opened here is closed on the way out, as in [pair]. The device shows the
+     * account's external transparent address 0 next to the unified address; the SDK compares only
+     * the unified address, which is the one the user is asked to check.
+     */
+    override suspend fun displayAddress(
+        device: LedgerBluetoothDevice,
+        pairing: LedgerAccountPairing
+    ) {
+        val opened = mutableListOf<LedgerApduTransport>()
+        val reconnect: suspend () -> LedgerApduTransport = {
+            ledgerScannerProvider.connect(device).also { opened += it }
+        }
+        try {
+            withTimeout(PAIRING_TIMEOUT) {
+                val connected = reconnect()
+                val appTransport = LedgerZcashApp.ensureZcashAppOpen(connected, reconnect).also { opened += it }
+                LedgerDevice
+                    .new(appTransport, VersionInfo.NETWORK)
+                    .displayUnifiedAddress(
+                        ufvk = pairing.ufvk,
+                        zip32AccountIndex = pairing.binding.zip32AccountIndex,
+                        transparentAddressIndex = 0,
+                    )
+            }
+        } catch (e: TimeoutCancellationException) {
+            Twig.warn { "Ledger address check: timed out" }
             throw LedgerPairingTimedOutException(e)
         } finally {
             withContext(NonCancellable) { opened.distinct().forEach { closeQuietly(it) } }

@@ -53,6 +53,21 @@
     <string name="ledger_handshake_waiting_subtitle">Revisa la pantalla de tu Ledger.</string>
     <string name="ledger_handshake_retry">Reintentar</string>
 
+    <!-- MOB-3000: needs translation review -->
+    <string name="ledger_verify_title">Comprueba las direcciones en tu Ledger</string>
+    <string name="ledger_verify_message">Tu Ledger muestra las direcciones de abajo. Comprueba cada carácter y apruébalas en tu Ledger.</string>
+    <string name="ledger_verify_address_label">Dirección blindada</string>
+    <string name="ledger_verify_transparent_label">Dirección transparente</string>
+    <string name="ledger_verify_confirm_message">Continúa solo si estas mismas direcciones aparecieron en la pantalla de tu Ledger. Si tu Ledger no mostró nada, o algo distinto, toca No coinciden.</string>
+    <string name="ledger_verify_confirm_cta">Las direcciones coinciden</string>
+    <string name="ledger_verify_mismatch_cta">No coinciden</string>
+    <string name="ledger_verify_callout_title">Confía solo en la pantalla de tu Ledger</string>
+    <string name="ledger_verify_callout_message">Zodl añade esta cuenta solo si las direcciones de tu Ledger coinciden con las de aquí. Así, solo tu Ledger puede gastar lo que recibas.</string>
+    <string name="ledger_verify_error_mismatch_title">Las direcciones no coinciden</string>
+    <string name="ledger_verify_error_mismatch_message">Zodl no añadió este Ledger. Asegúrate de conectar tu propio Ledger e inténtalo de nuevo.</string>
+    <string name="ledger_verify_error_rejected_title">Direcciones rechazadas</string>
+    <string name="ledger_verify_error_rejected_message">Rechazaste las direcciones en tu Ledger, así que Zodl no lo añadió. Inténtalo de nuevo para conectarlo y comprobarlas.</string>
+
     <!-- Error sheets -->
     <string name="ledger_error_tryAgain">Intentar de nuevo</string>
     <string name="ledger_error_noDevices_title">No se encontraron dispositivos</string>

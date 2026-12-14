@@ -1,6 +1,7 @@
 package co.electriccoin.zcash.ui.common.datasource
 
 import cash.z.ecc.android.sdk.exception.LedgerException
+import cash.z.ecc.android.sdk.ledger.LedgerAccountBinding
 import cash.z.ecc.android.sdk.ledger.LedgerAccountPairing
 import cash.z.ecc.android.sdk.ledger.LedgerApduTransport
 import cash.z.ecc.android.sdk.ledger.LedgerBluetoothDevice
@@ -9,6 +10,7 @@ import cash.z.ecc.android.sdk.ledger.LedgerDevice
 import cash.z.ecc.android.sdk.ledger.LedgerDeviceModel
 import cash.z.ecc.android.sdk.ledger.LedgerRunningApp
 import cash.z.ecc.android.sdk.ledger.LedgerZcashApp
+import cash.z.ecc.android.sdk.model.UnifiedFullViewingKey
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.common.model.LedgerPairingTimedOutException
 import co.electriccoin.zcash.ui.common.provider.LedgerScannerProvider
@@ -357,6 +359,79 @@ class LedgerDeviceDataSourceTest {
             coVerify(exactly = 1) { connected.close() }
             coVerify(exactly = 1) { reconnected.close() }
         }
+
+    /**
+     * The address check (MOB-3000) opens its own connection, brings the device to the Zcash app like
+     * pairing, asks for the pairing's own account at transparent index 0, and closes every transport.
+     */
+    @Test
+    fun theAddressCheckShowsThePairingsAccountAtTransparentIndexZeroAndClosesEveryTransport() =
+        runTest {
+            val connected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            val reconnected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            val ufvk = UnifiedFullViewingKey("ufvk")
+            val checked = checkedPairing(ufvk, index = 1L)
+            coEvery { ledgerScannerProvider.connect(any()) } returnsMany listOf(connected, reconnected)
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(connected, any()) } coAnswers {
+                secondArg<suspend () -> LedgerApduTransport>().invoke()
+            }
+            coEvery { ledgerDevice.displayUnifiedAddress(any(), any(), any()) } returns "u1"
+
+            dataSource.displayAddress(device(), checked)
+
+            coVerifyOrder {
+                ledgerScannerProvider.connect(any())
+                LedgerZcashApp.ensureZcashAppOpen(connected, any())
+                LedgerDevice.new(reconnected, any())
+                ledgerDevice.displayUnifiedAddress(ufvk, Zip32AccountIndex.new(1), 0L)
+            }
+            coVerify(exactly = 1) { connected.close() }
+            coVerify(exactly = 1) { reconnected.close() }
+        }
+
+    @Test
+    fun aFailedAddressCheckSurfacesAsItIsAndClosesTheTransport() =
+        runTest {
+            val connected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns connected
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(connected, any()) } returns connected
+            coEvery {
+                ledgerDevice.displayUnifiedAddress(any(), any(), any())
+            } throws mockk<LedgerException.DeviceMismatch>(relaxed = true)
+
+            assertFailsWith<LedgerException.DeviceMismatch> {
+                dataSource.displayAddress(device(), checkedPairing(UnifiedFullViewingKey("ufvk"), index = 0L))
+            }
+
+            coVerify(exactly = 1) { connected.close() }
+        }
+
+    @Test
+    fun anAddressCheckStillWaitingAfterFiveMinutesTimesOutAndClosesTheTransport() =
+        runTest {
+            val connected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns connected
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(connected, any()) } returns connected
+            coEvery { ledgerDevice.displayUnifiedAddress(any(), any(), any()) } coAnswers { awaitCancellation() }
+
+            assertFailsWith<LedgerPairingTimedOutException> {
+                dataSource.displayAddress(device(), checkedPairing(UnifiedFullViewingKey("ufvk"), index = 0L))
+            }
+
+            assertEquals(5.minutes.inWholeMilliseconds, currentTime)
+            coVerify(exactly = 1) { connected.close() }
+        }
+
+    private fun checkedPairing(
+        ufvk: UnifiedFullViewingKey,
+        index: Long,
+    ) = mockk<LedgerAccountPairing> {
+        every { this@mockk.ufvk } returns ufvk
+        every { binding } returns
+            mockk<LedgerAccountBinding> {
+                every { zip32AccountIndex } returns Zip32AccountIndex.new(index)
+            }
+    }
 
     private fun runningApp(isZcash: Boolean) =
         mockk<LedgerRunningApp> {

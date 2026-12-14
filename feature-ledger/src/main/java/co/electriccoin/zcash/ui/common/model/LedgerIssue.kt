@@ -181,6 +181,31 @@ data class LedgerIssue(
             )
 
         /**
+         * The address check of a pairing found that the device does not hold the exported viewing
+         * key, or the user said the Ledger's screen did not show the expected address (MOB-3000).
+         * Nothing was stored; trying again pairs the device from the start.
+         */
+        val addressMismatch: LedgerIssue =
+            issue(
+                LedgerIssueKind.WRONG_DEVICE,
+                LedgerIssueRetry.RECONNECT,
+                R.string.ledger_verify_error_mismatch_title,
+                R.string.ledger_verify_error_mismatch_message
+            )
+
+        /**
+         * The user rejected the account's address on the device during the address check of a
+         * pairing. Nothing was stored; trying again asks the device to show it again.
+         */
+        val addressRejected: LedgerIssue =
+            issue(
+                LedgerIssueKind.REJECTED,
+                LedgerIssueRetry.RECONNECT,
+                R.string.ledger_verify_error_rejected_title,
+                R.string.ledger_verify_error_rejected_message
+            )
+
+        /**
          * The link to the device was lost while a transaction was being signed.
          */
         val disconnectedWhileSigning: LedgerIssue =
