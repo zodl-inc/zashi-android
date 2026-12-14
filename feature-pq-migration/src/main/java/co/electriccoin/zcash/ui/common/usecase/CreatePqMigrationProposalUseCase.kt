@@ -1,6 +1,7 @@
 package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.Account
+import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.AccountOperationUnsupportedException
@@ -18,12 +19,14 @@ import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Builds the migration proposal for the current selection, adopts it as the wallet's current transaction and opens the
  * shared review screen, or shows the generic error sheet. Only a wallet with its own spending key can migrate for now.
- * A ticked total that the live balances put below the movable threshold proposes nothing: Select Funds recomputes from
- * the same balances and disables Review.
+ * A ticked total that the live balances put below the minimum of exactly these sources (the PQ coin spend fee plus the
+ * SDK's move fee), or that the SDK cannot price, proposes nothing: Select Funds recomputes from the same balances and
+ * disables Review.
  */
 class CreatePqMigrationProposalUseCase(
     private val synchronizerProvider: SynchronizerProvider,
@@ -65,9 +68,17 @@ class CreatePqMigrationProposalUseCase(
         try {
             val balances = spendablePools.observe().filterNotNull().first()
             val selection = selectionRepository.selection.value
-            val minMovable = getPqMinMovable.get()
-            if (!selection.total(balances, minMovable).isMovable(minMovable)) return
-            val sources = selection.toSources(balances, minMovable)
+            val fees = getPqMinMovable.observeFees().first()
+            val sources = selection.toSources(balances, fees.minMovable)
+            val minimum = getPqMinMovable.observe(sources, flowOf(fees)).first()
+            if (minimum == null) {
+                if (sources.isNotEmpty()) Twig.warn { "PQ migration not proposed: the move cannot be priced" }
+                return
+            }
+            if (!selection.total(balances, fees.minMovable).isMovable(minimum)) {
+                Twig.warn { "PQ migration not proposed: the selected total is below the minimum" }
+                return
+            }
             val synchronizer = synchronizerProvider.getSynchronizer()
             zashiProposalRepository.setPqMigrationProposal(synchronizer.proposePqMigration(account, sources))
             navigationRouter.forward(ReviewTransactionArgs)

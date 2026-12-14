@@ -5,9 +5,11 @@ import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.minMovableFrom
 import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
@@ -27,6 +29,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
@@ -43,7 +46,8 @@ class PqMigrationUseCasesTest {
 
     private fun create(
         account: WalletAccount = zodl(),
-        pools: BalancePools = testPools()
+        pools: BalancePools = testPools(),
+        getPqMinMovable: GetPqMinMovableUseCase = minMovableOf()
     ) = CreatePqMigrationProposalUseCase(
         synchronizerProvider = mockk<SynchronizerProvider> { coEvery { getSynchronizer() } returns fakeSynchronizer },
         spendablePools = spendablePoolsOf(pools),
@@ -52,7 +56,7 @@ class PqMigrationUseCasesTest {
         accountDataSource = mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns account },
         navigationRouter = router,
         navigateToError = navigateToError,
-        getPqMinMovable = minMovableOf()
+        getPqMinMovable = getPqMinMovable
     )
 
     @Test
@@ -123,5 +127,28 @@ class PqMigrationUseCasesTest {
             verify(exactly = 3) { navigateToError(ofType<ErrorArgs.General>(), any()) }
             verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
             coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+        }
+
+    @Test
+    fun aTotalBelowTheMinimumOfItsSourcesProposesNothing() =
+        runBlocking<Unit> {
+            val pools = testPools()
+            val getPqMinMovable =
+                minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(Zatoshi(pools.transparent.value + 1)) }
+
+            create(pools = pools, getPqMinMovable = getPqMinMovable)()
+
+            verify(exactly = 1) { getPqMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 0) { navigateToError(any(), any()) }
+        }
+
+    @Test
+    fun aMoveTheSdkCannotPriceProposesNothing() =
+        runBlocking<Unit> {
+            create(getPqMinMovable = minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(null) })()
+
+            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 0) { router.forward(*anyVararg()) }
         }
 }
