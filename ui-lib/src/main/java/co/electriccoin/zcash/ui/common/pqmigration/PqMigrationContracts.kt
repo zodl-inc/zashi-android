@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.Flow
 val PQ_MIGRATION_ENABLED: Boolean = BuildConfig.DEBUG
 
 /**
- * Whether the synchronizer is wrapped in the PQ mock. While it is, PQ counts as active without waiting for NU8, so
- * testers see the flow.
+ * Whether the synchronizer is wrapped in the PQ mock. While it is, PQ counts as active without waiting for NU8 on
+ * every network but mainnet, so testers see the flow; mainnet has no NU8, so there PQ stays unavailable.
  *
  * RUST-PQ(mock): false once `SdkSynchronizer` is Rust-backed; then `ObserveIsPqAvailableUseCase` waits for the NU8
  * height.
