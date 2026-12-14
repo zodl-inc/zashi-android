@@ -606,4 +606,20 @@ class PqEditAmountVMTest {
             assertFalse(vm.current().doneButton.isEnabled)
             assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
         }
+
+    @Test
+    fun anInvalidAmountBehindAnotherChipDoesNotHideTheMinimum() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            vm.pool().zecField.onValueChange(zec("0.0001"))
+            vm.pool().zecField.onValueChange(zec("5"))
+            assertTrue(vm.pool().isError)
+
+            vm.current().pools[1].onClick()
+            vm.pool().zecField.onValueChange(zec("0.0001"))
+
+            assertFalse(vm.pool().isError)
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
+        }
 }
