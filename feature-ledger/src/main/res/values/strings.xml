@@ -65,7 +65,7 @@
     <string name="ledger_verify_confirm_cta">The Addresses Match</string>
     <string name="ledger_verify_mismatch_cta">They Don\'t Match</string>
     <string name="ledger_verify_error_mismatch_title">Addresses Don\'t Match</string>
-    <string name="ledger_verify_error_mismatch_message">Nothing was added. The addresses on your Ledger didn\'t match the ones Zodl showed, so the device you connected may not be your Ledger. Make sure you\'re connecting your own Ledger, then try again.</string>
+    <string name="ledger_verify_error_mismatch_message">Nothing was added. The addresses on your Ledger didn\'t match the ones Zodl showed, so the device you connected may not be your Ledger. If your Ledger still shows the addresses, reject them there. Then make sure you\'re connecting your own Ledger and try again.</string>
     <string name="ledger_verify_error_rejected_title">Addresses Not Confirmed</string>
     <string name="ledger_verify_error_rejected_message">Nothing was added. You rejected the addresses on your Ledger. Try again, and approve them only if they match the ones Zodl shows.</string>
 
