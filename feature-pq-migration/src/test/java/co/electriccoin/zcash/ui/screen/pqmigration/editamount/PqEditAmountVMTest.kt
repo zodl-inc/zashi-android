@@ -585,6 +585,20 @@ class PqEditAmountVMTest {
         }
 
     @Test
+    fun aTickedPoolTypedDownToZeroShowsTheThresholdAndKeepsDoneDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE))
+            val vm = vm(balances(orchard = 310_000_000L), getPqMinMovable = getPqMinMovable)
+
+            vm.pool().zecField.onValueChange(zec("0"))
+
+            assertTrue(vm.pool().isIncluded)
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
+            verify(exactly = 0) { getPqMinMovable.observe(emptyMap()) }
+        }
+
+    @Test
     fun noTickedPoolShowsNoMinimumAndKeepsDoneDisabled() =
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm(balances(orchard = 310_000_000L))

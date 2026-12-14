@@ -44,9 +44,14 @@ class GetPqMinMovableUseCaseTest {
     private fun synchronizerOf(
         tip: BlockHeight?,
         network: ZcashNetwork = this.network
+    ) = synchronizerOf(MutableStateFlow(tip), network)
+
+    private fun synchronizerOf(
+        tips: MutableStateFlow<BlockHeight?>,
+        network: ZcashNetwork = this.network
     ) = mockk<Synchronizer> {
         every { this@mockk.network } returns network
-        every { networkHeight } returns MutableStateFlow(tip)
+        every { networkHeight } returns tips
     }
 
     private fun useCase(
@@ -285,6 +290,92 @@ class GetPqMinMovableUseCaseTest {
 
             assertTrue(isFirstCancelled)
             assertEquals(listOf(null, PqMoveMinimum(orchardOnly, Zatoshi(60_000L))), seen)
+        }
+
+    @Test
+    fun aMoveTheSdkCouldNotPriceIsAskedAgainOnTheNextTip() =
+        runTest {
+            val tips = MutableStateFlow<BlockHeight?>(BlockHeight.new(REDUCTION_HEIGHT + 10))
+            val synchronizer = synchronizerOf(tips)
+            var calls = 0
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } coAnswers {
+                calls++
+                if (calls == 1) throw TransactionEncoderException.PqMigrationNothingSelectedException
+                Zatoshi(7_000L)
+            }
+            val seen = mutableListOf<Zatoshi?>()
+            val job =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    useCase(synchronizer).observe(transparentOnly).toList(seen)
+                }
+            assertEquals(listOf<Zatoshi?>(null), seen)
+
+            tips.value = BlockHeight.new(REDUCTION_HEIGHT + 11)
+            job.cancel()
+
+            coVerify(exactly = 2) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            assertEquals(listOf(null, Zatoshi(60_000L)), seen)
+        }
+
+    @Test
+    fun aFallbackMinimumIsAskedAgainOnTheNextTip() =
+        runTest {
+            val tips = MutableStateFlow<BlockHeight?>(BlockHeight.new(REDUCTION_HEIGHT + 10))
+            val synchronizer = synchronizerOf(tips)
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } throws
+                TransactionEncoderException.PqMigrationNotActiveException andThen Zatoshi(7_000L)
+            val seen = mutableListOf<Zatoshi?>()
+            val job =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    useCase(synchronizer).observe(transparentOnly).toList(seen)
+                }
+
+            tips.value = BlockHeight.new(REDUCTION_HEIGHT + 11)
+            job.cancel()
+
+            assertEquals(listOf<Zatoshi?>(Zatoshi(55_000L), Zatoshi(60_000L)), seen)
+        }
+
+    @Test
+    fun aSettledMinimumIsNotAskedAgainOnANewTip() =
+        runTest {
+            val tips = MutableStateFlow<BlockHeight?>(BlockHeight.new(REDUCTION_HEIGHT + 10))
+            val synchronizer = synchronizerOf(tips)
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } returns Zatoshi(7_000L)
+            val seen = mutableListOf<Zatoshi?>()
+            val job =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    useCase(synchronizer).observe(transparentOnly).toList(seen)
+                }
+
+            tips.value = BlockHeight.new(REDUCTION_HEIGHT + 11)
+            tips.value = BlockHeight.new(REDUCTION_HEIGHT + 12)
+            job.cancel()
+
+            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            assertEquals(listOf<Zatoshi?>(Zatoshi(60_000L)), seen)
+        }
+
+    @Test
+    fun aMinimumPricedWithoutATipAfterARebuildIsAskedAgainOnceTheTipReturns() =
+        runTest {
+            val synchronizer = MutableStateFlow<Synchronizer?>(tipSynchronizer())
+            val useCase = useCase(synchronizer)
+            assertEquals(Zatoshi(55_000L), useCase.observe().first())
+            val tips = MutableStateFlow<BlockHeight?>(null)
+            val rebuilt = synchronizerOf(tips)
+            coEvery { rebuilt.getPqMoveFee(any(), any()) } returnsMany listOf(Zatoshi(20_000L), Zatoshi(7_000L))
+            synchronizer.value = rebuilt
+            val seen = mutableListOf<Zatoshi?>()
+            val job = launch(UnconfinedTestDispatcher(testScheduler)) { useCase.observe(transparentOnly).toList(seen) }
+            assertEquals(listOf<Zatoshi?>(Zatoshi(73_000L)), seen)
+
+            tips.value = BlockHeight.new(REDUCTION_HEIGHT + 11)
+            tips.value = BlockHeight.new(REDUCTION_HEIGHT + 12)
+            job.cancel()
+
+            coVerify(exactly = 2) { rebuilt.getPqMoveFee(sdkAccount, transparentOnly) }
+            assertEquals(listOf<Zatoshi?>(Zatoshi(73_000L), Zatoshi(60_000L)), seen)
         }
 }
 

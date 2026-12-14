@@ -15,10 +15,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformWhile
 
 /**
  * Before the network is known: the fees from before ZIP 2009, a PQ coin spend of 265,000 zatoshi (53 logical actions
@@ -34,6 +38,15 @@ data class PqFees(
 ) {
     val minMovable get() = pqMinMovable(coinSpendFee, moveFee)
 }
+
+/**
+ * One answer for the minimum of exact sources. [isSettled] when the SDK priced the move while the chain tip was known;
+ * an answer that is null, the fallback, or priced without a tip is asked again on the next tip.
+ */
+private data class PricedMove(
+    val minimum: Zatoshi?,
+    val isSettled: Boolean
+)
 
 /** The fees last computed from a known chain tip, and the network they belong to. */
 private data class KnownFees(
@@ -84,7 +97,12 @@ class GetPqMinMovableUseCase(
      */
     fun observe(sources: Map<TransactionPool, PqDraw>): Flow<Zatoshi?> = observe(sources, observeFees())
 
-    /** [observe] of [sources] that follows [fees], a collection of [observeFees] the caller shares. */
+    /**
+     * [observe] of [sources] that follows [fees], a collection of [observeFees] the caller shares. An unsettled answer
+     * (null, the fallback, or priced while the chain tip was unknown) is asked again on each new chain tip until the
+     * SDK answers at a known tip; a settled one is not asked again per tip. So the SDK is called once per fees change,
+     * plus once per new tip while the answer is unsettled.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(
         sources: Map<TransactionPool, PqDraw>,
@@ -94,29 +112,51 @@ class GetPqMinMovableUseCase(
             flowOf(null)
         } else {
             fees
-                .mapLatest { fee -> moveFeeOf(sources, fee.moveFee)?.let { pqMinMovable(fee.coinSpendFee, it) } }
-                .distinctUntilChanged()
+                .flatMapLatest { fee ->
+                    retryTokens()
+                        .mapLatest { priced(sources, fee) }
+                        .transformWhile { priced ->
+                            emit(priced.minimum)
+                            !priced.isSettled
+                        }
+                }.distinctUntilChanged()
         }
 
-    /** Any other failure leaves the move unpriced, so it stays disabled instead of crashing. */
+    /** Once at the start, then on every new known chain tip, including the same height after a synchronizer rebuild. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun retryTokens(): Flow<Unit> =
+        synchronizerProvider.synchronizer
+            .flatMapLatest { synchronizer -> synchronizer?.networkHeight ?: flowOf(null) }
+            .distinctUntilChanged()
+            .drop(1)
+            .filterNotNull()
+            .map { }
+            .onStart { emit(Unit) }
+
+    /**
+     * The minimum of [sources] at [fees]. While the move is not active or the wallet must sync first, the move fee is
+     * the ZIP 317 minimum fee, as for [observe]. Any other failure leaves the move unpriced, so it stays disabled
+     * instead of crashing.
+     */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun moveFeeOf(
+    private suspend fun priced(
         sources: Map<TransactionPool, PqDraw>,
-        fallback: Zatoshi
-    ): Zatoshi? =
+        fees: PqFees
+    ): PricedMove =
         try {
-            synchronizerProvider
-                .getSynchronizer()
-                .getPqMoveFee(accountDataSource.getSelectedAccount().sdkAccount, sources)
+            val synchronizer = synchronizerProvider.getSynchronizer()
+            val isTipKnown = synchronizer.networkHeight.value != null
+            val moveFee = synchronizer.getPqMoveFee(accountDataSource.getSelectedAccount().sdkAccount, sources)
+            PricedMove(pqMinMovable(fees.coinSpendFee, moveFee), isSettled = isTipKnown)
         } catch (e: CancellationException) {
             throw e
         } catch (_: TransactionEncoderException.PqMigrationNotActiveException) {
-            fallback
+            PricedMove(fees.minMovable, isSettled = false)
         } catch (_: TransactionEncoderException.ProposalSyncRequiredException) {
-            fallback
+            PricedMove(fees.minMovable, isSettled = false)
         } catch (e: Exception) {
             Twig.warn { "getPqMoveFee failed, the move stays unpriced: ${e::class.simpleName}: ${e.message}" }
-            null
+            PricedMove(null, isSettled = false)
         }
 
     private suspend fun feesAtTip(

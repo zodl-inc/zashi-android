@@ -60,7 +60,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * must reach the minimum of exactly the amounts being moved on its own (Transparent does not count): the PQ coin
  * spend fee plus the SDK's move fee for them, see [GetPqMinMovableUseCase]. Done stays disabled until that minimum is
  * known for the current amounts and reached; below it the minimum is shown as [PqEditAmountState.minimumError]
- * describes, and the last one stays shown while the minimum of new amounts is looked up.
+ * describes, and the last one stays shown while the minimum of new amounts is looked up. When the ticked amounts are
+ * all zero there is no move to price, so the minimum shown is the movable threshold and Done stays disabled.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -95,7 +96,9 @@ class PqEditAmountVM(
                 combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
                 combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
                     PqMoveRequest(pools.drawsOf(movingAmountsOf(edits, selection, pools)), pools)
-                }.moveMinimums(getPqMinMovable::observe),
+                }.moveMinimums { sources ->
+                    if (sources.isEmpty()) getPqMinMovable.observe() else getPqMinMovable.observe(sources)
+                },
                 ::createState
             ),
             isHidden
