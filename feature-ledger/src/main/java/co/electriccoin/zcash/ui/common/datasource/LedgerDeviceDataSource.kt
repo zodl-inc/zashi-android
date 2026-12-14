@@ -15,10 +15,12 @@ import co.electriccoin.zcash.ui.common.provider.LedgerScannerProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 interface LedgerDeviceDataSource {
     fun observeDevices(): Flow<List<LedgerBluetoothDevice>>
@@ -226,13 +228,14 @@ class LedgerDeviceDataSourceImpl(
             withTimeout(PAIRING_TIMEOUT) {
                 val connected = reconnect()
                 val appTransport = LedgerZcashApp.ensureZcashAppOpen(connected, reconnect).also { opened += it }
-                LedgerDevice
-                    .new(appTransport, VersionInfo.NETWORK)
-                    .displayUnifiedAddress(
+                val ledger = LedgerDevice.new(appTransport, VersionInfo.NETWORK)
+                whileTheDeviceIsBusy {
+                    ledger.displayUnifiedAddress(
                         ufvk = pairing.ufvk,
                         zip32AccountIndex = pairing.binding.zip32AccountIndex,
                         transparentAddressIndex = 0,
                     )
+                }
             }
         } catch (e: TimeoutCancellationException) {
             Twig.warn { "Ledger address check: timed out" }
@@ -269,3 +272,36 @@ class LedgerDeviceDataSourceImpl(
         const val LOCKED_STATUS_WORD = 0x5515
     }
 }
+
+/**
+ * Runs [block] again while the device answers "command not accepted" (`0x6901`), pausing
+ * [BUSY_RETRY_INTERVAL] between attempts, until the caller's timeout ends it.
+ *
+ * The address check opens its connection right after pairing closed its own, and the device can
+ * refuse commands for several seconds while it finishes the export. The SDK's own resends for
+ * that refusal give up after a few seconds, which surfaced as a locked device (MOB-3000). Nothing
+ * reaches the Zcash app on a `0x6901`, so asking again is safe; every other refusal surfaces as
+ * it is.
+ */
+private suspend fun <T> whileTheDeviceIsBusy(block: suspend () -> T): T {
+    while (true) {
+        try {
+            return block()
+        } catch (e: LedgerException.DeviceRefused) {
+            if (e.statusWord != CMD_NOT_ACCEPTED_STATUS_WORD) throw e
+            Twig.debug { "Ledger address check: the device is busy; asking again" }
+            delay(BUSY_RETRY_INTERVAL)
+        }
+    }
+}
+
+/**
+ * The status word the device's own system answers with while it can't take a command yet,
+ * before the Zcash app sees it.
+ */
+private const val CMD_NOT_ACCEPTED_STATUS_WORD = 0x6901
+
+/**
+ * The pause between two address-check attempts while the device is busy.
+ */
+private val BUSY_RETRY_INTERVAL = 1.seconds

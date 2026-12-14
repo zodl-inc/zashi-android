@@ -408,6 +408,66 @@ class LedgerDeviceDataSourceTest {
             coVerify(exactly = 1) { connected.close() }
         }
 
+    /**
+     * Right after pairing, the device can answer "command not accepted" for longer than the SDK's own
+     * resends last (MOB-3000): the address check keeps asking on the same connection.
+     */
+    @Test
+    fun aBusyDeviceIsAskedAgainUntilItShowsTheAddresses() =
+        runTest {
+            val connected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns connected
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(connected, any()) } returns connected
+            coEvery { ledgerDevice.displayUnifiedAddress(any(), any(), any()) } throws
+                refused(0x6901) andThenThrows refused(0x6901) andThen "u1"
+
+            dataSource.displayAddress(device(), checkedPairing(UnifiedFullViewingKey("ufvk"), index = 0L))
+
+            coVerify(exactly = 3) { ledgerDevice.displayUnifiedAddress(any(), any(), any()) }
+            coVerify(exactly = 1) { ledgerScannerProvider.connect(any()) }
+            coVerify(exactly = 1) { connected.close() }
+        }
+
+    @Test
+    fun aDeviceBusyForFiveMinutesTimesOutAndClosesTheTransport() =
+        runTest {
+            val connected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            coEvery { ledgerScannerProvider.connect(any()) } returns connected
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(connected, any()) } returns connected
+            coEvery { ledgerDevice.displayUnifiedAddress(any(), any(), any()) } throws refused(0x6901)
+
+            assertFailsWith<LedgerPairingTimedOutException> {
+                dataSource.displayAddress(device(), checkedPairing(UnifiedFullViewingKey("ufvk"), index = 0L))
+            }
+
+            assertEquals(5.minutes.inWholeMilliseconds, currentTime)
+            coVerify(exactly = 1) { connected.close() }
+        }
+
+    @Test
+    fun anyOtherRefusalDuringTheAddressCheckSurfacesWithoutAskingAgain() =
+        runTest {
+            val connected = mockk<LedgerBluetoothTransport>(relaxed = true)
+            val locked = refused(0x5515)
+            coEvery { ledgerScannerProvider.connect(any()) } returns connected
+            coEvery { LedgerZcashApp.ensureZcashAppOpen(connected, any()) } returns connected
+            coEvery { ledgerDevice.displayUnifiedAddress(any(), any(), any()) } throws locked
+
+            val thrown =
+                assertFailsWith<LedgerException.DeviceRefused> {
+                    dataSource.displayAddress(device(), checkedPairing(UnifiedFullViewingKey("ufvk"), index = 0L))
+                }
+
+            assertEquals(locked, thrown)
+            coVerify(exactly = 1) { ledgerDevice.displayUnifiedAddress(any(), any(), any()) }
+            coVerify(exactly = 1) { connected.close() }
+        }
+
+    private fun refused(statusWord: Int) =
+        mockk<LedgerException.DeviceRefused>(relaxed = true) {
+            every { this@mockk.statusWord } returns statusWord
+        }
+
     @Test
     fun anAddressCheckStillWaitingAfterFiveMinutesTimesOutAndClosesTheTransport() =
         runTest {
