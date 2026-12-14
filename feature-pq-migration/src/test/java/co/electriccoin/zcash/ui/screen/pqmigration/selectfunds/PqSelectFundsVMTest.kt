@@ -22,6 +22,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
@@ -392,7 +393,7 @@ class PqSelectFundsVMTest {
 
             assertTrue(state.transparent().isChecked)
             assertFalse(state.reviewButton.isEnabled)
-            verify { getPqMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All)) }
+            verify { getPqMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
         }
 
     @Test
@@ -411,5 +412,29 @@ class PqSelectFundsVMTest {
 
             assertTrue(state.transparent().isChecked)
             assertFalse(state.reviewButton.isEnabled)
+        }
+
+    @Test
+    fun anAnswerForTheOldSourcesIsIgnoredOnceTheSelectionChanges() =
+        runTest(UnconfinedTestDispatcher()) {
+            val transparentOnly = mapOf(TransactionPool.TRANSPARENT to PqDraw.All)
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(),
+                    createProposal,
+                    minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { sources ->
+                        if (sources == transparentOnly) flowOf(TEST_MIN_MOVABLE) else MutableSharedFlow()
+                    }
+                )
+            val before = stateOf(vm)
+            assertTrue(before.reviewButton.isEnabled)
+
+            before.shielded().onClick()
+
+            val after = assertNotNull(vm.state.value)
+            assertTrue(after.shielded().isChecked)
+            assertFalse(after.reviewButton.isEnabled)
         }
 }

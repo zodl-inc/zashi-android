@@ -1,6 +1,7 @@
 package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.Account
+import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.AccountOperationUnsupportedException
@@ -68,8 +69,15 @@ class CreatePqMigrationProposalUseCase(
             val selection = selectionRepository.selection.value
             val minMovable = getPqMinMovable.get()
             val sources = selection.toSources(balances, minMovable)
-            val minimum = getPqMinMovable.get(sources) ?: return
-            if (!selection.total(balances, minMovable).isMovable(minimum)) return
+            val minimum = getPqMinMovable.get(sources)
+            if (minimum == null) {
+                Twig.warn { "PQ migration not proposed: the move cannot be priced" }
+                return
+            }
+            if (!selection.total(balances, minMovable).isMovable(minimum)) {
+                Twig.warn { "PQ migration not proposed: the selected total is below the minimum" }
+                return
+            }
             val synchronizer = synchronizerProvider.getSynchronizer()
             zashiProposalRepository.setPqMigrationProposal(synchronizer.proposePqMigration(account, sources))
             navigationRouter.forward(ReviewTransactionArgs)

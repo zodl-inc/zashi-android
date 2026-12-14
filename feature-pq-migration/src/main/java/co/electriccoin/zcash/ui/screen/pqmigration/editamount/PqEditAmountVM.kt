@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.PqMoveMinimum
+import co.electriccoin.zcash.ui.common.repository.PqMoveRequest
 import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
@@ -42,12 +43,10 @@ import co.electriccoin.zcash.ui.screen.pqmigration.common.label
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -82,7 +81,7 @@ class PqEditAmountVM(
 
     // One held copy shared by the drawer and Done, so a sync's brief zero cannot make Done see other balances.
     private val balances: StateFlow<BalancePools?> =
-        spendablePools.observe().heldWhileEmpty().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        spendablePools.observe().heldWhileEmpty().stateIn(this)
 
     /** Set while the drawer animates out before Move to Ironwood opens the Orchard migration. */
     private val isHidden = MutableStateFlow(false)
@@ -95,8 +94,8 @@ class PqEditAmountVM(
                 balances.filterNotNull(),
                 combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
                 combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
-                    pools.drawsOf(movingAmountsOf(edits, selection, pools))
-                }.moveMinimums(getPqMinMovable),
+                    PqMoveRequest(pools.drawsOf(movingAmountsOf(edits, selection, pools)), pools)
+                }.moveMinimums(getPqMinMovable::observe),
                 ::createState
             ),
             isHidden

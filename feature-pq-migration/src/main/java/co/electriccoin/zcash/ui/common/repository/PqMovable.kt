@@ -51,6 +51,15 @@ fun Flow<BalancePools?>.heldWhileEmpty(): Flow<BalancePools> =
             if (previous != null && previous.total.value > 0 && new.total.value == 0L) previous else new
         }.filterNotNull()
 
+/**
+ * One minimum lookup: the [sources] to price and the spendable [balances] they draw from. The balances are part of the
+ * request because a source drawn as [PqDraw.All] selects other notes once they change, so the move fee is asked again.
+ */
+data class PqMoveRequest(
+    val sources: Map<TransactionPool, PqDraw>,
+    val balances: BalancePools
+)
+
 /** The minimum [GetPqMinMovableUseCase] answered for exactly [sources]; null when the move cannot be priced. */
 data class PqMoveMinimum(
     val sources: Map<TransactionPool, PqDraw>,
@@ -58,13 +67,14 @@ data class PqMoveMinimum(
 )
 
 /**
- * The minimum of each distinct request, null until the first answer. A new request stops the lookup of the previous
- * one, and the previous answer stays until the new one arrives, so a shown minimum does not flicker.
+ * The minimum [lookup] answers for each distinct request, null until the first answer. A new request (other sources,
+ * or the same sources over changed balances) stops the lookup of the previous one, and the previous answer stays until
+ * the new one arrives, so a shown minimum does not flicker.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun Flow<Map<TransactionPool, PqDraw>>.moveMinimums(getPqMinMovable: GetPqMinMovableUseCase): Flow<PqMoveMinimum?> =
+fun Flow<PqMoveRequest>.moveMinimums(lookup: (Map<TransactionPool, PqDraw>) -> Flow<Zatoshi?>): Flow<PqMoveMinimum?> =
     distinctUntilChanged()
-        .flatMapLatest { sources -> getPqMinMovable.observe(sources).map { PqMoveMinimum(sources, it) } }
+        .flatMapLatest { request -> lookup(request.sources).map { PqMoveMinimum(request.sources, it) } }
         .onStart<PqMoveMinimum?> { emit(null) }
 
 /** The minimum of [sources] once it is answered for exactly them; null while it is looked up or cannot be priced. */

@@ -11,12 +11,18 @@ import cash.z.ecc.android.sdk.model.ZcashNetwork
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
+import co.electriccoin.zcash.ui.common.repository.PqMoveMinimum
+import co.electriccoin.zcash.ui.common.repository.PqMoveRequest
+import co.electriccoin.zcash.ui.common.repository.moveMinimums
+import co.electriccoin.zcash.ui.common.testPools
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -27,6 +33,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetPqMinMovableUseCaseTest {
@@ -208,16 +215,76 @@ class GetPqMinMovableUseCaseTest {
     fun aCancelledMoveFeeLookupIsNotTurnedIntoAMinimum() =
         runTest {
             val synchronizer = tipSynchronizer()
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } throws CancellationException("left the screen")
+            val answer = CompletableDeferred<Zatoshi>()
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } coAnswers { answer.await() }
             val seen = mutableListOf<Zatoshi?>()
-
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
                     useCase(synchronizer).observe(transparentOnly).toList(seen)
                 }
+            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+
+            job.cancel()
+            answer.complete(Zatoshi(7_000L))
+
+            assertTrue(job.isCancelled)
+            assertEquals(emptyList(), seen)
+        }
+
+    @Test
+    fun aBalanceChangeAsksTheSdkAgainForTheSameSources() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } returnsMany listOf(Zatoshi(7_000L), Zatoshi(9_000L))
+            val useCase = useCase(synchronizer)
+            val requests = MutableSharedFlow<PqMoveRequest>()
+            val seen = mutableListOf<PqMoveMinimum?>()
+            val job =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    requests.moveMinimums(useCase::observe).toList(seen)
+                }
+
+            requests.emit(PqMoveRequest(transparentOnly, testPools()))
+            requests.emit(PqMoveRequest(transparentOnly, testPools()))
+            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            assertEquals(PqMoveMinimum(transparentOnly, Zatoshi(60_000L)), seen.last())
+
+            requests.emit(PqMoveRequest(transparentOnly, testPools(transparent = 20_000_000L)))
             job.cancel()
 
-            assertEquals(emptyList(), seen)
+            coVerify(exactly = 2) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            assertEquals(PqMoveMinimum(transparentOnly, Zatoshi(62_000L)), seen.last())
+        }
+
+    @Test
+    fun aNewRequestCancelsTheLookupInFlight() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            val orchardOnly = mapOf(TransactionPool.ORCHARD to PqDraw.All)
+            var isFirstCancelled = false
+            coEvery { synchronizer.getPqMoveFee(any(), transparentOnly) } coAnswers {
+                try {
+                    awaitCancellation()
+                } finally {
+                    isFirstCancelled = true
+                }
+            }
+            coEvery { synchronizer.getPqMoveFee(any(), orchardOnly) } returns Zatoshi(7_000L)
+            val useCase = useCase(synchronizer)
+            val requests = MutableSharedFlow<PqMoveRequest>()
+            val seen = mutableListOf<PqMoveMinimum?>()
+            val job =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    requests.moveMinimums(useCase::observe).toList(seen)
+                }
+
+            requests.emit(PqMoveRequest(transparentOnly, testPools()))
+            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            requests.emit(PqMoveRequest(orchardOnly, testPools()))
+            job.cancel()
+
+            assertTrue(isFirstCancelled)
+            assertEquals(listOf(null, PqMoveMinimum(orchardOnly, Zatoshi(60_000L))), seen)
         }
 }
 

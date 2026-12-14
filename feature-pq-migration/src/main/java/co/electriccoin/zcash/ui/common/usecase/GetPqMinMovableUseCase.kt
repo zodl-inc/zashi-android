@@ -7,6 +7,7 @@ import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZcashNetwork
 import cash.z.ecc.android.sdk.model.Zip317
+import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.pqMinMovable
@@ -28,7 +29,7 @@ private const val UNKNOWN_NETWORK_PQ_COIN_SPEND_FEE_ZATOSHI = 265_000L
 private const val UNKNOWN_NETWORK_MOVE_FEE_ZATOSHI = 10_000L
 
 /** The ZIP 317 fees at one height: spending one PQ coin later, and the smallest move. */
-private data class PqFees(
+data class PqFees(
     val coinSpendFee: Zatoshi,
     val moveFee: Zatoshi
 ) {
@@ -62,27 +63,12 @@ class GetPqMinMovableUseCase(
 
     fun observe(): Flow<Zatoshi> = observeFees().map { it.minMovable }.distinctUntilChanged()
 
-    suspend fun get(): Zatoshi = observe().first()
-
     /**
-     * The least [sources] must move: the PQ coin spend fee plus the SDK's move fee of exactly these sources. While
-     * the move is not active or the wallet must sync first, the move fee is the ZIP 317 minimum fee, as for [observe].
-     * Null when there is nothing to move or the SDK cannot price the move, which keeps the move disabled.
+     * The ZIP 317 fees at the chain tip, one networkHeight collection per collector. A screen that needs both the
+     * threshold and the minimum of exact sources shares one collection and passes it to [observe] with fees.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(sources: Map<TransactionPool, PqDraw>): Flow<Zatoshi?> =
-        if (sources.isEmpty()) {
-            flowOf(null)
-        } else {
-            observeFees()
-                .mapLatest { fees -> moveFeeOf(sources, fees.moveFee)?.let { pqMinMovable(fees.coinSpendFee, it) } }
-                .distinctUntilChanged()
-        }
-
-    suspend fun get(sources: Map<TransactionPool, PqDraw>): Zatoshi? = observe(sources).first()
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeFees(): Flow<PqFees> =
+    fun observeFees(): Flow<PqFees> =
         synchronizerProvider.synchronizer
             .flatMapLatest { synchronizer ->
                 if (synchronizer == null) {
@@ -91,6 +77,31 @@ class GetPqMinMovableUseCase(
                     synchronizer.networkHeight.map { tip -> feesAtTip(synchronizer.network, tip) }
                 }
             }.distinctUntilChanged()
+
+    suspend fun get(): Zatoshi = observe().first()
+
+    /**
+     * The least [sources] must move: the PQ coin spend fee plus the SDK's move fee of exactly these sources. While
+     * the move is not active or the wallet must sync first, the move fee is the ZIP 317 minimum fee, as for [observe].
+     * Null when there is nothing to move or the SDK cannot price the move, which keeps the move disabled.
+     */
+    fun observe(sources: Map<TransactionPool, PqDraw>): Flow<Zatoshi?> = observe(sources, observeFees())
+
+    /** [observe] of [sources] that follows [fees], a collection of [observeFees] the caller shares. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observe(
+        sources: Map<TransactionPool, PqDraw>,
+        fees: Flow<PqFees>
+    ): Flow<Zatoshi?> =
+        if (sources.isEmpty()) {
+            flowOf(null)
+        } else {
+            fees
+                .mapLatest { fee -> moveFeeOf(sources, fee.moveFee)?.let { pqMinMovable(fee.coinSpendFee, it) } }
+                .distinctUntilChanged()
+        }
+
+    suspend fun get(sources: Map<TransactionPool, PqDraw>): Zatoshi? = observe(sources).first()
 
     /** Any other failure leaves the move unpriced, so it stays disabled instead of crashing. */
     @Suppress("TooGenericExceptionCaught")
@@ -108,7 +119,8 @@ class GetPqMinMovableUseCase(
             fallback
         } catch (_: TransactionEncoderException.ProposalSyncRequiredException) {
             fallback
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Twig.warn { "getPqMoveFee failed, the move stays unpriced: ${e::class.simpleName}: ${e.message}" }
             null
         }
 
