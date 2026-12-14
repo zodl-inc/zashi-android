@@ -2,11 +2,13 @@ package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
 import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
+import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
+import co.electriccoin.zcash.ui.common.minMovableFrom
 import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
@@ -32,8 +34,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -97,7 +101,8 @@ class PqEditAmountVMTest {
         sdk: GetSpendableBalancePoolsUseCase = spendablePoolsOf(),
         price: Double? = 250.0,
         swapPrice: Double? = null,
-        minMovable: Flow<Zatoshi> = MutableStateFlow(TEST_MIN_MOVABLE)
+        minMovable: Flow<Zatoshi> = MutableStateFlow(TEST_MIN_MOVABLE),
+        getPqMinMovable: GetPqMinMovableUseCase = minMovableFrom(minMovable)
     ): PqEditAmountVM {
         val vm =
             PqEditAmountVM(
@@ -107,10 +112,7 @@ class PqEditAmountVMTest {
                 rate(price),
                 swap(swapPrice),
                 migrationNavigator,
-                mockk<GetPqMinMovableUseCase> {
-                    every { observe() } returns minMovable
-                    coEvery { get() } returns TEST_MIN_MOVABLE
-                }
+                getPqMinMovable
             )
         backgroundScope.launch { vm.state.collect() }
         return vm
@@ -583,6 +585,20 @@ class PqEditAmountVMTest {
         }
 
     @Test
+    fun aTickedPoolTypedDownToZeroShowsTheThresholdAndKeepsDoneDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE))
+            val vm = vm(balances(orchard = 310_000_000L), getPqMinMovable = getPqMinMovable)
+
+            vm.pool().zecField.onValueChange(zec("0"))
+
+            assertTrue(vm.pool().isIncluded)
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
+            verify(exactly = 0) { getPqMinMovable.observe(emptyMap()) }
+        }
+
+    @Test
     fun noTickedPoolShowsNoMinimumAndKeepsDoneDisabled() =
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm(balances(orchard = 310_000_000L))
@@ -621,5 +637,80 @@ class PqEditAmountVMTest {
             assertFalse(vm.pool().isError)
             assertFalse(vm.current().doneButton.isEnabled)
             assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
+        }
+
+    @Test
+    fun theMinimumIsAskedForExactlyTheShieldedAmountsBeingMoved() =
+        runTest(UnconfinedTestDispatcher()) {
+            val getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE))
+            val vm = vm(getPqMinMovable = getPqMinMovable)
+
+            vm.pool().zecField.onValueChange(zec("0.001"))
+
+            verify {
+                getPqMinMovable.observe(
+                    mapOf(
+                        TransactionPool.ORCHARD to PqDraw.Amount(Zatoshi(100_000L)),
+                        TransactionPool.SAPLING to PqDraw.All
+                    )
+                )
+            }
+        }
+
+    @Test
+    fun theMinimumComesFromTheMoveFeeOfTheAmounts() =
+        runTest(UnconfinedTestDispatcher()) {
+            val minimum = Zatoshi(60_000L)
+            val vm =
+                vm(
+                    balances(orchard = 310_000_000L),
+                    getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE)) { MutableStateFlow(minimum) }
+                )
+
+            vm.pool().zecField.onValueChange(zec("0.00055"))
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertEquals(minimumOf(minimum), vm.current().minimumError)
+
+            vm.pool().zecField.onValueChange(zec("0.0006"))
+            assertTrue(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun aMoveTheSdkCannotPriceKeepsDoneDisabledWithoutAMinimum() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm =
+                vm(
+                    balances(orchard = 310_000_000L),
+                    getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE)) { MutableStateFlow(null) }
+                )
+
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun doneWaitsForTheMinimumOfTheNewAmounts() =
+        runTest(UnconfinedTestDispatcher()) {
+            val pending = MutableSharedFlow<Zatoshi?>()
+            val getPqMinMovable =
+                mockk<GetPqMinMovableUseCase> {
+                    every { observe(any()) } answers {
+                        if (firstArg<Map<TransactionPool, PqDraw>>()[TransactionPool.ORCHARD] == PqDraw.All) {
+                            flowOf(TEST_MIN_MOVABLE)
+                        } else {
+                            pending
+                        }
+                    }
+                }
+            val vm = vm(balances(orchard = 310_000_000L), getPqMinMovable = getPqMinMovable)
+            assertTrue(vm.current().doneButton.isEnabled)
+
+            vm.pool().zecField.onValueChange(zec("0.0006"))
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+
+            pending.emit(TEST_MIN_MOVABLE)
+            assertTrue(vm.current().doneButton.isEnabled)
         }
 }

@@ -1,13 +1,17 @@
 package co.electriccoin.zcash.ui.common
 
+import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
-import io.mockk.coEvery
+import co.electriccoin.zcash.ui.common.usecase.PqFees
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** Spendable pools for tests. The defaults are those of the former fake SDK: Orchard 3.1 ZEC, Sapling 2.813 ZEC. */
 fun testPools(
@@ -32,8 +36,26 @@ fun spendablePoolsOf(pools: BalancePools? = testPools()) =
  */
 val TEST_MIN_MOVABLE = Zatoshi(55_000L)
 
-fun minMovableOf(min: Zatoshi = TEST_MIN_MOVABLE) =
-    mockk<GetPqMinMovableUseCase> {
-        every { observe() } returns flowOf(min)
-        coEvery { get() } returns min
-    }
+fun minMovableOf(min: Zatoshi = TEST_MIN_MOVABLE) = minMovableFrom(flowOf(min))
+
+/**
+ * [minMovable] is the movable threshold (also as fees whose sum it is), [moveMinimumOf] what the minimum of each exact
+ * request answers (the SDK's move fee plus the coin spend fee), by default the threshold; an empty request has no
+ * minimum, as in the use case.
+ */
+fun minMovableFrom(
+    minMovable: Flow<Zatoshi>,
+    moveMinimumOf: (Sources) -> Flow<Zatoshi?> = { minMovable }
+) = mockk<GetPqMinMovableUseCase>().also { useCase ->
+    every { useCase.observe() } returns minMovable
+    every { useCase.observeFees() } returns minMovable.map { PqFees(coinSpendFee = it, moveFee = Zatoshi(0L)) }
+    every { useCase.observe(any()) } answers { moveMinimumFor(firstArg(), moveMinimumOf) }
+    every { useCase.observe(any(), any()) } answers { moveMinimumFor(firstArg(), moveMinimumOf) }
+}
+
+private fun moveMinimumFor(
+    sources: Sources,
+    moveMinimumOf: (Sources) -> Flow<Zatoshi?>
+) = if (sources.isEmpty()) flowOf(null) else moveMinimumOf(sources)
+
+private typealias Sources = Map<TransactionPool, PqDraw>

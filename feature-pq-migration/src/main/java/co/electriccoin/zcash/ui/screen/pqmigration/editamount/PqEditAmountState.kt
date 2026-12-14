@@ -25,8 +25,9 @@ data class PqEditAmountState(
     val useFullBalanceButton: ButtonState?,
     /**
      * "Minimum to move is X ZEC", in the error colour above the buttons: shown while the shielded amount is below the
-     * movable threshold, which also disables Done. Hidden while the visible pool's amount is invalid (above its balance
-     * or empty: its own error already shows) and while no pool is ticked (iOS parity); Done stays disabled either way.
+     * minimum of the amounts being moved, which also disables Done. Hidden while that minimum is unknown, while the
+     * visible pool's amount is invalid (above its balance or empty: its own error already shows) and while no pool is
+     * ticked (iOS parity); Done stays disabled either way.
      * An invalid amount on a pool behind another chip has no marker on screen, so it does not hide the minimum; it
      * still disables Done.
      */

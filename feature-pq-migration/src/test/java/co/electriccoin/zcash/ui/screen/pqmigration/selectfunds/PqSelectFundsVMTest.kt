@@ -5,26 +5,27 @@ import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
+import co.electriccoin.zcash.ui.common.minMovableFrom
 import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
-import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
-import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -259,10 +260,7 @@ class PqSelectFundsVMTest {
                     repository,
                     spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value)),
                     createProposal,
-                    mockk<GetPqMinMovableUseCase> {
-                        every { observe() } returns minMovable
-                        coEvery { get() } returns TEST_MIN_MOVABLE
-                    }
+                    minMovableFrom(minMovable)
                 )
             assertNotNull(stateOf(vm).transparent)
 
@@ -302,10 +300,7 @@ class PqSelectFundsVMTest {
                     repository,
                     spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value, orchard = 100_000_000L)),
                     createProposal,
-                    mockk<GetPqMinMovableUseCase> {
-                        every { observe() } returns minMovable
-                        coEvery { get() } returns minMovable.value
-                    }
+                    minMovableFrom(minMovable)
                 )
             val before = stateOf(vm)
             assertNull(before.transparent)
@@ -378,5 +373,68 @@ class PqSelectFundsVMTest {
                 shielded.caption
             )
             assertEquals(stringRes(Zatoshi(210_000_000L)), state.total)
+        }
+
+    @Test
+    fun reviewNeedsTheMinimumOfExactlyTheTickedSources() =
+        runTest(UnconfinedTestDispatcher()) {
+            val getPqMinMovable =
+                minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(Zatoshi(TEST_MIN_MOVABLE.value + 1)) }
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value, orchard = 0L, sapling = 0L)),
+                    createProposal,
+                    getPqMinMovable
+                )
+
+            val state = stateOf(vm)
+
+            assertTrue(state.transparent().isChecked)
+            assertFalse(state.reviewButton.isEnabled)
+            verify { getPqMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
+        }
+
+    @Test
+    fun aMoveTheSdkCannotPriceKeepsReviewDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(),
+                    createProposal,
+                    minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(null) }
+                )
+
+            val state = stateOf(vm)
+
+            assertTrue(state.transparent().isChecked)
+            assertFalse(state.reviewButton.isEnabled)
+        }
+
+    @Test
+    fun anAnswerForTheOldSourcesIsIgnoredOnceTheSelectionChanges() =
+        runTest(UnconfinedTestDispatcher()) {
+            val transparentOnly = mapOf(TransactionPool.TRANSPARENT to PqDraw.All)
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(),
+                    createProposal,
+                    minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { sources ->
+                        if (sources == transparentOnly) flowOf(TEST_MIN_MOVABLE) else MutableSharedFlow()
+                    }
+                )
+            val before = stateOf(vm)
+            assertTrue(before.reviewButton.isEnabled)
+
+            before.shielded().onClick()
+
+            val after = assertNotNull(vm.state.value)
+            assertTrue(after.shielded().isChecked)
+            assertFalse(after.reviewButton.isEnabled)
         }
 }
