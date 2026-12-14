@@ -237,6 +237,8 @@ val viewModelModule =
                 navigateToSwapRefundWarning = get(),
                 getMaxSendAmount = get(),
                 navigateToTooManyNotes = get(),
+                pqTestTools = get(),
+                pqSpendWarnings = get(),
             )
         }
         viewModel {
@@ -258,6 +260,8 @@ val viewModelModule =
                 navigateToSwapAssetPicker = get(),
                 navigateToSwapRefundWarning = get(),
                 getMaxSendAmount = get(),
+                pqTestTools = get(),
+                pqSpendWarnings = get(),
             )
         }
         viewModel {
@@ -273,7 +277,7 @@ val viewModelModule =
                 selectSwapProvider = get(),
                 createSwapProposal = get(),
                 navigationRouter = get(),
-                pqTestTools = get(),
+                pqSpendWarnings = get(),
             )
         }
         viewModelOf(::ScanGenericAddressVM)

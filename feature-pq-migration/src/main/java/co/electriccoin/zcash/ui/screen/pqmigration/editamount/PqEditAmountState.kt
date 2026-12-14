@@ -23,6 +23,14 @@ data class PqEditAmountState(
     val moving: StringResource,
     /** "Use Full Balance": shown while less than the whole shielded balance moves. */
     val useFullBalanceButton: ButtonState?,
+    /**
+     * "Minimum to move is X ZEC", in the error colour above the buttons: shown while the shielded amount is below the
+     * movable threshold, which also disables Done. Hidden while the visible pool's amount is invalid (above its balance
+     * or empty: its own error already shows) and while no pool is ticked (iOS parity); Done stays disabled either way.
+     * An invalid amount on a pool behind another chip has no marker on screen, so it does not hide the minimum; it
+     * still disables Done.
+     */
+    val minimumError: StringResource?,
     /** What moving this pool does to its privacy, in red above the buttons; Orchard adds a Move to Ironwood button. */
     val warning: WarningState?,
     val doneButton: ButtonState,
@@ -64,6 +72,9 @@ data class PqEditAmountState(
         /** The amount is above the spendable balance: red outline and spendable line, Done disabled. */
         val previewError = preview(isTwoPools = true, isError = true)
 
+        /** The shielded amount is below the movable threshold: the minimum line shows and Done is disabled. */
+        val previewBelowMinimum = preview(isTwoPools = false, isBelowMinimum = true)
+
         @Suppress("LongParameterList")
         fun create(
             isSinglePool: Boolean,
@@ -71,6 +82,7 @@ data class PqEditAmountState(
             pool: PoolCardState?,
             moving: StringResource,
             useFullBalanceButton: ButtonState?,
+            minimumError: StringResource?,
             warning: WarningState?,
             isDoneEnabled: Boolean,
             onDoneClick: () -> Unit,
@@ -89,6 +101,7 @@ data class PqEditAmountState(
             pool = pool,
             moving = moving,
             useFullBalanceButton = useFullBalanceButton,
+            minimumError = minimumError,
             warning = warning,
             doneButton =
                 ButtonState(
@@ -102,7 +115,8 @@ data class PqEditAmountState(
 
         private fun preview(
             isTwoPools: Boolean,
-            isError: Boolean = false
+            isError: Boolean = false,
+            isBelowMinimum: Boolean = false
         ) =
             create(
                 isSinglePool = !isTwoPools,
@@ -133,14 +147,16 @@ data class PqEditAmountState(
                         fiatField = NumberTextFieldState(innerState = NumberTextFieldInnerState(), onValueChange = {}),
                         fiatSymbol = stringRes("$")
                     ),
-                moving = stringRes("Moving 4.500 of 8.000 ZEC"),
-                useFullBalanceButton = ButtonState(stringRes("Use Full Balance")).takeIf { isTwoPools },
+                moving = stringRes(if (isBelowMinimum) "Moving 0.0001 of 3.100 ZEC" else "Moving 4.500 of 8.000 ZEC"),
+                useFullBalanceButton =
+                    ButtonState(stringRes("Use Full Balance")).takeIf { isTwoPools || isBelowMinimum },
+                minimumError = stringRes("Minimum to move is 0.00055 ZEC").takeIf { isBelowMinimum },
                 warning =
                     WarningState(
                         text = stringRes("Orchard funds aren't quantum recoverable. Migrate to Ironwood instead."),
-                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.TERTIARY, onClick = {})
+                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.SECONDARY, onClick = {})
                     ),
-                isDoneEnabled = !isError,
+                isDoneEnabled = !isError && !isBelowMinimum,
                 onDoneClick = {},
                 onBack = {}
             )

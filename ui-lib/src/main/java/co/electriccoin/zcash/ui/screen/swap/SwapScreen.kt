@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.electriccoin.zcash.ui.common.appbar.ZashiTopAppBarVM
+import co.electriccoin.zcash.ui.design.component.ZashiConfirmationBottomSheet
 import co.electriccoin.zcash.ui.design.component.ZashiMaxTooManyNotesSheet
 import co.electriccoin.zcash.ui.design.util.LocalNavController
 import co.electriccoin.zcash.ui.design.util.tryRequestFocus
@@ -23,6 +24,7 @@ fun SwapScreen() {
     val state by vm.state.collectAsStateWithLifecycle()
     val cancelState by vm.cancelState.collectAsStateWithLifecycle()
     val maxSheetState by vm.maxSheetState.collectAsStateWithLifecycle()
+    val pqSpendingWarning by vm.pqSpendingWarning.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
     var hasBeenAutofocused by rememberSaveable {
         val isSwapFirstScreen =
@@ -53,6 +55,7 @@ fun SwapScreen() {
         focusRequests = vm.amountFocusRequests,
         focusRequester = amountFocusRequester
     )
+    ZashiConfirmationBottomSheet(pqSpendingWarning)
 }
 
 @Serializable

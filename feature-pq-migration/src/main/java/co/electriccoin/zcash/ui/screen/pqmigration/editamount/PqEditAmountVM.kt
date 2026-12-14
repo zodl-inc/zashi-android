@@ -17,8 +17,10 @@ import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.repository.get
 import co.electriccoin.zcash.ui.common.repository.heldWhileEmpty
+import co.electriccoin.zcash.ui.common.repository.isMovable
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
@@ -29,10 +31,12 @@ import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
 import co.electriccoin.zcash.ui.design.component.SendMaxChipState
 import co.electriccoin.zcash.ui.design.component.TextSelection
 import co.electriccoin.zcash.ui.design.util.StringResource
+import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.pqmigration.common.label
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,10 +49,13 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
- * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing.
+ * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing. The shielded amount
+ * must reach the movable threshold on its own (Transparent does not count): below it Done is disabled and the
+ * minimum, which follows the current SDK threshold, is shown as [PqEditAmountState.minimumError] describes.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -57,6 +64,7 @@ class PqEditAmountVM(
     exchangeRateRepository: ExchangeRateRepository,
     private val swapRepository: SwapRepository,
     private val migrationNavigator: MigrationNavigator,
+    getPqMinMovable: GetPqMinMovableUseCase,
 ) : ViewModel() {
     private val draft = MutableStateFlow(Draft())
 
@@ -70,24 +78,29 @@ class PqEditAmountVM(
     private val balances: StateFlow<BalancePools?> =
         spendablePools.observe().heldWhileEmpty().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Set while the drawer animates out before Move to Ironwood opens the Orchard migration. */
+    private val isHidden = MutableStateFlow(false)
+
     val state: StateFlow<PqEditAmountState?> =
         combine(
-            draft,
-            selectionRepository.selection,
-            balances.filterNotNull(),
-            exchangeRateRepository.state,
-            swapRepository.assets,
-            ::createState
-        ).stateIn(this)
+            combine(
+                draft,
+                selectionRepository.selection,
+                balances.filterNotNull(),
+                combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
+                getPqMinMovable.observe(),
+                ::createState
+            ),
+            isHidden
+        ) { state, isHidden -> state.takeUnless { isHidden } }.stateIn(this)
 
     private fun createState(
         draft: Draft,
         selection: PqSelection,
         balances: BalancePools,
-        exchangeRate: ExchangeRateState,
-        swapAssets: SwapAssetsData
+        rate: Rate?,
+        minMovable: Zatoshi
     ): PqEditAmountState {
-        val rate = rateOf(swapAssets, exchangeRate)
         val withFunds = PqSelection.shieldedPools.filter { balances[it].value > 0 }
         val edited = draft.editedPool?.takeIf { it in withFunds } ?: withFunds.firstOrNull()
         val amounts = withFunds.associateWith { amountOf(it, draft, selection, balances) }
@@ -99,6 +112,9 @@ class PqEditAmountVM(
                 }
             )
         val isFull = moving == balances.shielded
+        val isBelowMinimum = !moving.isMovable(minMovable)
+        val isMinimumHidden =
+            edited == null || amounts[edited] == null || withFunds.none { isIncluded(it, draft, selection) }
         return PqEditAmountState.create(
             isSinglePool = withFunds.size < 2,
             pools =
@@ -106,7 +122,7 @@ class PqEditAmountVM(
                     PqEditAmountState.ChipPoolState(
                         name = pool.label(),
                         isSelected = pool == edited,
-                        onClick = { onPoolClick(pool) }
+                        onClick = { this.draft.update { it.copy(editedPool = pool) } }
                     )
                 },
             pool =
@@ -114,7 +130,7 @@ class PqEditAmountVM(
             moving =
                 stringRes(
                     R.string.pqMigration_editAmount_moving,
-                    stringRes(moving),
+                    stringRes(moving, TickerLocation.HIDDEN),
                     stringRes(balances.shielded)
                 ),
             useFullBalanceButton =
@@ -122,8 +138,12 @@ class PqEditAmountVM(
                     text = stringRes(R.string.pqMigration_editAmount_useFullBalance),
                     onClick = ::onUseFullBalanceClick
                 ).takeIf { !isFull },
-            warning = edited?.let { warningOf(it, migrationNavigator::forwardToOrchardMigration) },
-            isDoneEnabled = amounts.values.all { it != null } && moving.value > 0,
+            minimumError =
+                stringRes(R.string.pqMigration_editAmount_minimum, stringRes(minMovable)).takeIf {
+                    isBelowMinimum && !isMinimumHidden
+                },
+            warning = edited?.let { warningOf(it, ::onMoveToIronwoodClick) },
+            isDoneEnabled = amounts.values.all { it != null } && !isBelowMinimum,
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
         )
@@ -183,8 +203,6 @@ class PqEditAmountVM(
             fiatSymbol = rate?.symbol ?: stringRes(USD_SYMBOL)
         )
     }
-
-    private fun onPoolClick(pool: TransactionPool) = draft.update { it.copy(editedPool = pool) }
 
     private fun onIncludedClick(
         pool: TransactionPool,
@@ -286,7 +304,25 @@ class PqEditAmountVM(
             }
     }
 
+    private var navigateJob: Job? = null
+
+    /**
+     * Hides the drawer and opens the Orchard migration where the Home banner would, so a wallet already mid-migration
+     * lands on its progress, once the drawer has animated out and the destination is known. The drawer is popped by
+     * that navigation.
+     */
+    private fun onMoveToIronwoodClick() {
+        if (navigateJob?.isActive == true) return
+        doneJob?.cancel()
+        isHidden.update { true }
+        navigateJob =
+            viewModelScope.launch {
+                migrationNavigator.forwardToOrchardMigration { delay(SHEET_HIDE_DELAY_MS.milliseconds) }
+            }
+    }
+
     private fun onBack() {
+        if (navigateJob?.isActive == true) return
         doneJob?.cancel()
         navigationRouter.back()
     }
@@ -404,16 +440,13 @@ private fun fiatInner(
     base: NumberTextFieldInnerState
 ) = innerOf(base, zec?.multiply(rate.price, MathContext.DECIMAL128)?.setScale(FIAT_SCALE, RoundingMode.HALF_UP))
 
+/** How long the drawer gets to animate out before Move to Ironwood navigates. */
+private const val SHEET_HIDE_DELAY_MS = 350L
+
 private const val FIAT_SCALE = 2
 private const val ZEC_SCALE = 8
 
-/**
- * What moving [pool] does to its privacy, with the exact Figma text. Orchard also offers [onMigrateOrchard].
- *
- * The link opens the start of the Orchard migration. The Home banner of that migration routes by its state (setup,
- * progress, complete) inside feature-migration, with no seam to reuse, so a wallet already mid-migration lands on the
- * setup screen here; routing by state is a follow-up once the migration exposes its entry.
- */
+/** What moving [pool] does to its privacy, with the exact Figma text. Orchard also offers [onMigrateOrchard]. */
 private fun warningOf(
     pool: TransactionPool,
     onMigrateOrchard: () -> Unit
@@ -425,7 +458,7 @@ private fun warningOf(
                 button =
                     ButtonState(
                         text = stringRes(R.string.pqMigration_editAmount_moveToIronwood),
-                        style = ButtonStyle.TERTIARY,
+                        style = ButtonStyle.SECONDARY,
                         onClick = onMigrateOrchard
                     )
             )

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
 import androidx.compose.foundation.BorderStroke
@@ -117,6 +119,15 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                         .padding(bottom = contentPadding.calculateBottomPadding())
             ) {
                 Spacer(8.dp)
+                innerState.minimumError?.let {
+                    Text(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        text = it.getValue(),
+                        style = ZashiTypography.textXs,
+                        color = ZashiColors.Inputs.ErrorDefault.hint,
+                    )
+                    Spacer(12.dp)
+                }
                 innerState.warning?.let {
                     Warning(it)
                     Spacer(24.dp)
@@ -225,7 +236,7 @@ private fun PoolCard(
                         style = ZashiTypography.textXs,
                         color =
                             if (state.isError) {
-                                ZashiColors.Utility.WarningYellow.utilityOrange700
+                                ZashiColors.Inputs.ErrorDefault.hint
                             } else {
                                 ZashiColors.Text.textTertiary
                             },
@@ -352,4 +363,11 @@ private fun PqEditAmountSinglePoolPreview() =
 private fun PqEditAmountErrorPreview() =
     ZcashTheme {
         PqEditAmountView(PqEditAmountState.previewError)
+    }
+
+@PreviewScreens
+@Composable
+private fun PqEditAmountBelowMinimumPreview() =
+    ZcashTheme {
+        PqEditAmountView(PqEditAmountState.previewBelowMinimum)
     }

@@ -170,6 +170,7 @@
     <string name="authentication_use_case_export_data">Export Private Data feature</string>
     <string name="authentication_use_case_seed_recovery">Seed Recovery feature</string>
     <string name="authentication_use_case_send_funds">Send Funds feature</string>
+    <string name="authentication_use_case_move_funds">Move Funds feature</string>
     <string name="authentication_use_case_vote_submission">Vote submission</string>
     <string name="authentication_use_case_adress_book">Address Book feature</string>
     <string name="authentication_use_case_tax_export">Tax export</string>
@@ -201,7 +202,6 @@
     <string name="balance_breakdown_pool_sapling">Sapling</string>
     <string name="balance_breakdown_pool_transparent">Transparent</string>
     <string name="balance_breakdown_pool_ironwood">Ironwood</string>
-    <string name="balance_breakdown_got_it">Got it</string>
 
     <!-- ===== choose_server ===== -->
     <string name="serverSetup_title">Server</string>
@@ -1473,7 +1473,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_balances_pool">PQ Transparent</string>
     <string name="pqMigration_balances_moveHere">Move Funds</string>
     <string name="pqMigration_selectFunds_title">Select Funds to Move</string>
-    <string name="pqMigration_selectFunds_subtitle">Each balance you select moves in full to your Post Quantum transparent address.</string>
+    <string name="pqMigration_selectFunds_subtitle">Each balance you select moves in full. Edit the amount to move less.</string>
     <string name="pqMigration_selectFunds_shielded">Shielded</string>
     <string name="pqMigration_selectFunds_transparent">Transparent</string>
     <string name="pqMigration_selectFunds_editAmount">Edit Amount</string>
@@ -1488,7 +1488,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_selectFunds_ofTotal">of %1$s</string>
     <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">in %1$d pools</string>
-    <string name="pqMigration_selectFunds_infoNote">Sending from a Post Quantum (PQ) transparent address, including back to Shielded, costs significantly more than a normal transaction. Many exchanges don\'t support PQ addresses yet.</string>
+    <string name="pqMigration_selectFunds_infoNote">Sending from a Post Quantum (PQ) transparent address, including back to Shielded, costs significantly more than a normal transaction. Many exchanges don’t support PQ addresses yet.</string>
     <string name="pqMigration_editAmount_title">Shielded Amount</string>
     <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
     <string name="pqMigration_editAmount_spendable">%1$s spendable</string>
@@ -1502,6 +1502,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_useFullBalance">Use Full Balance</string>
     <string name="pqMigration_editAmount_ironwoodNote">Ironwood funds are shielded and designed to be quantum-recoverable, without needing to move. Moving them to a PQ address makes them transparent and public.</string>
     <string name="pqMigration_editAmount_done">Done</string>
+    <string name="pqMigration_editAmount_minimum">Minimum to move is %1$s</string>
     <string name="pqMigration_review_title">Review</string>
     <string name="pqMigration_review_subtitle">Check the details below before you move your funds.</string>
     <string name="pqMigration_review_yourAddress">PQ Transparent Address</string>
@@ -1516,7 +1517,6 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_success_viewBalances">View Balances</string>
     <string name="pqMigration_success_to">To</string>
     <string name="pqMigration_success_time">Time</string>
-    <string name="pqMigration_progress_subtitle">You can close this screen. Progress shows on Home.</string>
     <string name="pqMigration_success_title">Successfully moved</string>
     <string name="pqMigration_success_subtitle">Your funds are now at your PQ transparent address.</string>
     <string name="pqMigration_progress_done">Done</string>

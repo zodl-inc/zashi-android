@@ -29,6 +29,7 @@ import co.electriccoin.zcash.ui.common.usecase.ViewTransactionsAfterSuccessfulPr
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.MaxTooManyNotesSheetState
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
 import co.electriccoin.zcash.ui.design.util.StyledStringResource
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
@@ -150,11 +151,7 @@ class TransactionProgressVM(
 
     private suspend fun createSendingState(proposal: TransactionProposal?) =
         TransactionProgressState(
-            onBack = {
-                if (proposal is PqMigrationTransactionProposal) {
-                    viewTransactionsAfterSuccessfulProposal.closeWhileSubmitting()
-                }
-            },
+            onBack = {},
             subtitle =
                 when (proposal) {
                     is ShieldTransactionProposal -> {
@@ -193,14 +190,9 @@ class TransactionProgressVM(
             primaryButton = null,
             secondaryButton = null,
             background = null,
-            image =
-                if (proposal is PqMigrationTransactionProposal) {
-                    imageRes(R.drawable.pq_moving_medallion)
-                } else {
-                    loadingImageRes()
-                },
+            image = loadingImageRes(),
             isContentCentered = proposal is PqMigrationTransactionProposal,
-            isImagePulsing = proposal is PqMigrationTransactionProposal
+            medallion = QuantumSafeMedallionStyle.MOVING.takeIf { proposal is PqMigrationTransactionProposal }
         )
 
     private val pqMigrationSuccessTime: ZonedDateTime by lazy { ZonedDateTime.now() }

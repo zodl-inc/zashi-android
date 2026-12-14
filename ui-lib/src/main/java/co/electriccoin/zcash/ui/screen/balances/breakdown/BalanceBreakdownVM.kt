@@ -14,6 +14,7 @@ import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -76,6 +77,7 @@ class BalanceBreakdownVM(
                         title = stringRes(R.string.pqMigration_balances_pool),
                         amount = it.pqBalance,
                         fiat = fiatOf(it.pqBalance, exchangeRate),
+                        isAmountDimmed = it.pqBalance.value == 0L,
                         // Own Move Funds button while anything is left to move; none once all funds are in PQ.
                         action =
                             ButtonState(
@@ -86,7 +88,8 @@ class BalanceBreakdownVM(
                 },
             positive =
                 ButtonState(
-                    text = stringRes(R.string.balance_breakdown_got_it),
+                    text = stringRes(co.electriccoin.zcash.ui.design.R.string.general_dismiss),
+                    style = ButtonStyle.SECONDARY,
                     onClick = ::onBack
                 ),
             onBack = ::onBack,
@@ -100,7 +103,8 @@ class BalanceBreakdownVM(
     ) = BalanceBreakdownItemState(
         title = stringRes(titleRes),
         amount = amount,
-        fiat = fiatOf(amount, exchangeRate)
+        fiat = fiatOf(amount, exchangeRate),
+        isAmountDimmed = amount.value == 0L
     )
 
     private fun fiatOf(amount: Zatoshi, exchangeRate: ExchangeRateState): StringResource? {

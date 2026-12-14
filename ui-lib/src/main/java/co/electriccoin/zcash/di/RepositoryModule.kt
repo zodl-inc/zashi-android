@@ -39,6 +39,8 @@ import co.electriccoin.zcash.ui.common.repository.KeystoneProposalRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.MINIMUM_EVALUATION_INTERVAL
 import co.electriccoin.zcash.ui.common.repository.MockOrchardBalanceRepository
 import co.electriccoin.zcash.ui.common.repository.MockOrchardBalanceRepositoryImpl
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
@@ -87,6 +89,7 @@ val repositoryModule =
         singleOf(::ZashiProposalRepositoryImpl) bind ZashiProposalRepository::class
         // Explicit: singleOf would try to inject the defaulted Boolean ctor param (crashed Review in 4547/4548).
         single<PqTestToolsRepository> { PqTestToolsRepositoryImpl(get(), get(), get()) }
+        singleOf(::PqSpendWarningRepositoryImpl) bind PqSpendWarningRepository::class
         singleOf(::HomeMessageCacheRepositoryImpl) bind HomeMessageCacheRepository::class
         singleOf(::WalletSnapshotRepositoryImpl) bind WalletSnapshotRepository::class
         singleOf(::ApplicationStateRepositoryImpl) bind ApplicationStateRepository::class

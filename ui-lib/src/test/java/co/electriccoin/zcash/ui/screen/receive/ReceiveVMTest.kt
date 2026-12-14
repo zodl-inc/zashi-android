@@ -9,12 +9,14 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressState.ColorMode
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +43,8 @@ import kotlin.test.assertNotNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReceiveVMTest {
     private val allMetadata = MutableStateFlow<Map<AccountUuid, MetadataV3>>(emptyMap())
+
+    private lateinit var pqMigrationEntry: PqMigrationEntry
 
     @BeforeTest
     fun setUp() {
@@ -96,6 +100,20 @@ class ReceiveVMTest {
         }
 
     @Test
+    fun noQuantumSafeCardWhilePqIsNotAvailable() =
+        runTest {
+            assertEquals(2, items(EditAccountFixtures.zodl(), pqAddress = "t1pqaddress", isPqAvailable = false).size)
+        }
+
+    @Test
+    fun thePqAddressIsNotRequestedWhilePqIsNotAvailable() =
+        runTest {
+            items(EditAccountFixtures.zodl(), pqAddress = "t1pqaddress", isPqAvailable = false)
+
+            coVerify(exactly = 0) { pqMigrationEntry.getPqAddress() }
+        }
+
+    @Test
     fun noQuantumSafeCardWithoutAPqAddress() =
         runTest {
             assertEquals(2, items(EditAccountFixtures.zodl()).size)
@@ -103,8 +121,14 @@ class ReceiveVMTest {
 
     private fun TestScope.items(
         account: WalletAccount,
-        pqAddress: String? = null
+        pqAddress: String? = null,
+        isPqAvailable: Boolean = true
     ): List<ReceiveAddressState> {
+        pqMigrationEntry =
+            mockk {
+                every { isEnabled } returns (pqAddress != null)
+                coEvery { getPqAddress() } returns pqAddress
+            }
         val vm =
             ReceiveVM(
                 observeSelectedWalletAccount =
@@ -120,10 +144,10 @@ class ReceiveVMTest {
                         every { receiveTransparentTitle } returns VIEW_ONLY_TRANSPARENT
                     },
                 observeAccountIcon = AccountIconFixtures.useCase(allMetadata),
-                pqMigrationEntry =
-                    mockk<PqMigrationEntry> {
-                        every { isEnabled } returns (pqAddress != null)
-                        coEvery { getPqAddress() } returns pqAddress
+                pqMigrationEntry = pqMigrationEntry,
+                isPqAvailable =
+                    mockk<ObserveIsPqAvailableUseCase> {
+                        every { observe() } returns flowOf(isPqAvailable)
                     },
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }

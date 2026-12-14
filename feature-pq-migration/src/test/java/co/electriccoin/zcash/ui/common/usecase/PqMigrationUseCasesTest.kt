@@ -6,6 +6,7 @@ import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
@@ -81,6 +82,34 @@ class PqMigrationUseCasesTest {
             verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
             verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
             verify(exactly = 1) { navigateToError(ofType<ErrorArgs.General>(), any()) }
+        }
+
+    @Test
+    fun aLiveTotalBelowTheMovableThresholdProposesNothing() =
+        runBlocking<Unit> {
+            val dust = testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 0L, sapling = 0L, ironwood = 0L)
+
+            create(pools = dust)()
+
+            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
+            verify(exactly = 0) { router.forward(*anyVararg()) }
+            verify(exactly = 0) { navigateToError(any(), any()) }
+        }
+
+    @Test
+    fun aDustTransparentBalanceIsNotSweptIntoAShieldedMove() =
+        runBlocking<Unit> {
+            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } returns proposal
+            selection.onShieldedToggled()
+            val dustTransparent =
+                testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L, sapling = 0L)
+
+            create(pools = dustTransparent)()
+
+            coVerify(exactly = 1) {
+                fakeSynchronizer.proposePqMigration(sdkAccount, mapOf(TransactionPool.ORCHARD to PqDraw.All))
+            }
         }
 
     // Defensive only: no entry point is shown for these accounts, so the user cannot reach the use case from the UI.

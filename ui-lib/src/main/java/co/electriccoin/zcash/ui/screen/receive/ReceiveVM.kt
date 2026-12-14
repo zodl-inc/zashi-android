@@ -15,6 +15,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToRequestZecUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.component.IconButtonState
@@ -32,11 +33,14 @@ import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Transparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Unified
 import co.electriccoin.zcash.ui.screen.receive.info.ShieldedAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.receive.info.TransparentAddressInfoArgs
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -48,15 +52,27 @@ class ReceiveVM(
     private val viewOnlyContent: ViewOnlyContent,
     private val observeAccountIcon: ObserveAccountIconUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
+    isPqAvailable: ObserveIsPqAvailableUseCase,
 ) : ViewModel() {
     private val expandedIndex = MutableStateFlow(0)
+
+    /** The PQ address, requested only while PQ is available ([ObserveIsPqAvailableUseCase]); null otherwise. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val pqAddress =
+        isPqAvailable.observe().flatMapLatest { isAvailable ->
+            if (isAvailable) {
+                flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
+            } else {
+                flowOf<String?>(null)
+            }
+        }
 
     internal val state =
         combine(
             expandedIndex,
             observeSelectedWalletAccount.require(),
             observeAccountIcon.observeAll(),
-            flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
+            pqAddress,
         ) { expandedIndex, account, colors, pqAddress ->
             val icon =
                 if (account is ZodlAccount) {

@@ -22,7 +22,8 @@ import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
 import co.electriccoin.zcash.ui.common.provider.NEAR_GENERIC_QUOTE_ERROR
 import co.electriccoin.zcash.ui.common.provider.OhttpNearErrorException
 import co.electriccoin.zcash.ui.common.provider.ResponseWithNearErrorException
-import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapQuoteUseCase
@@ -78,16 +79,16 @@ internal class SwapQuoteVM(
     private val selectSwapProvider: SelectSwapProviderUseCase,
     private val createSwapProposal: CreateSwapProposalUseCase,
     private val navigationRouter: NavigationRouter,
-    private val pqTestTools: PqTestToolsRepository,
+    private val pqSpendWarnings: PqSpendWarningRepository,
 ) : ViewModel() {
     private var selectProviderJob: Job? = null
 
     private val pqSpendingWarningSheet = MutableStateFlow<ZashiConfirmationState?>(null)
 
     /**
-     * The warning before a Pay or Swap that uses PQ transparent funds (MOB-2986), shown over the quote when the user
-     * taps Confirm. `null` today: the proposal reports no PQ inputs until core can spend them (RUST-PQ(spend-input)).
-     * The ticket wants it at the Review tap on the input screen, but the proposal only exists once the quote does.
+     * The PQ spending warning (MOB-2986) over the quote at Confirm, or null. The input screen asks first, from the
+     * amount alone; this one shows only when the real proposal spends PQ transparent funds the amount did not reveal
+     * (fees, slippage, provider costs, unusable prices) and the input screen did not warn for this transaction.
      */
     val pqSpendingWarning: StateFlow<ZashiConfirmationState?> = pqSpendingWarningSheet.asStateFlow()
 
@@ -321,33 +322,34 @@ internal class SwapQuoteVM(
 
     private fun onSubmitQuoteClick() =
         confirm {
-            val quote = (swapRepository.quote.first() as? SwapQuoteData.Success)?.quote
-            val use =
-                (observeProposal.observeNullable().first() as? SwapTransactionProposal)
-                    ?.proposal
-                    ?.pqSpendUse(pqTestTools.spendSimulation.value)
-            val warning =
-                pqSpendingWarningSheetState(
-                    flow = if (quote?.mode == EXACT_OUTPUT) PqSpendFlow.PAYMENT else PqSpendFlow.SWAP,
-                    use = use,
-                    onContinue = ::onPqWarningContinue,
-                    onCancel = ::onPqWarningCancel,
-                )
-            if (warning != null) {
-                pqSpendingWarningSheet.value = warning
-            } else {
-                submitProposal()
-            }
+            val warning = createPqSpendingWarning()
+            if (warning == null) submitProposal() else pqSpendingWarningSheet.update { warning }
         }
 
-    private fun onPqWarningContinue() {
-        pqSpendingWarningSheet.value = null
-        confirm { submitProposal() }
+    /**
+     * The warning only from the real proposal, never the debug simulation: a simulated spend already warned on the
+     * input screen. Null once the input screen or an earlier Confirm warned for this transaction. Cancel sends nothing
+     * and keeps the quote, with the user's values, as it is.
+     */
+    private suspend fun createPqSpendingWarning(): ZashiConfirmationState? {
+        if (pqSpendWarnings.isWarned.value) return null
+        val quote = (swapRepository.quote.first() as? SwapQuoteData.Success)?.quote
+        val use =
+            (observeProposal.observeNullable().first() as? SwapTransactionProposal)
+                ?.proposal
+                ?.pqSpendUse(PqSpendSimulation.OFF)
+        return pqSpendingWarningSheetState(
+            flow = if (quote?.mode == EXACT_OUTPUT) PqSpendFlow.PAYMENT else PqSpendFlow.SWAP,
+            use = use,
+            onContinue = ::onPqWarningContinue,
+            onCancel = { pqSpendingWarningSheet.update { null } },
+        )
     }
 
-    // Cancel sends nothing and keeps the quote (and the user's values) as they are.
-    private fun onPqWarningCancel() {
-        pqSpendingWarningSheet.value = null
+    private fun onPqWarningContinue() {
+        pqSpendingWarningSheet.update { null }
+        pqSpendWarnings.setWarned(true)
+        confirm { submitProposal() }
     }
 
     private fun onCancelPaymentClick() = cancelSwap()
