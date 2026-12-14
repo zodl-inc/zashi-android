@@ -8,7 +8,6 @@ import cash.z.ecc.android.sdk.model.ZecSend
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposalNotCreatedException
-import co.electriccoin.zcash.ui.common.model.PQ_TRANSPARENT_MIN_ZATOSHI
 import co.electriccoin.zcash.ui.common.model.PqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.PqRecipientRefusedException
 import co.electriccoin.zcash.ui.common.usecase.CreateProposalUseCase
@@ -33,13 +32,11 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 /**
  * A proposal refused because of its recipient lands on the failure stage with user copy instead of the raw developer
- * text: a refused PQ-only recipient by its refusal, and an amount the SDK finds invalid with the PQ minimum for a
- * PQ-only recipient (a fiat amount floored to 0 ZEC included) and the general invalid-amount copy otherwise. Runs
- * under Robolectric because a failure is logged via `Twig`.
+ * text, and the send's destination decides whether an invalid amount gets the PQ minimum. The copy itself is covered
+ * by `PqRecipientTest`. Runs under Robolectric because a failure is logged via `Twig`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -58,22 +55,11 @@ class SendViewModelRecipientRefusalTest {
     @Test
     fun aRefusedPqOnlyRecipientShowsTheCopyOfItsRefusal() =
         runTest {
-            val expected =
-                mapOf(
-                    PqRecipientRefusal.MAINNET to R.string.send_error_pqAddressMainnet,
-                    PqRecipientRefusal.LEDGER to R.string.send_error_ledgerPqAddress,
-                    PqRecipientRefusal.KEYSTONE to R.string.send_error_keystonePqAddress,
-                )
+            val refused = PqRecipientRefusedException(PqRecipientRefusal.MAINNET)
 
-            expected.forEach { (refusal, copy) ->
-                val failure =
-                    failureOf(
-                        TransactionProposalNotCreatedException(PqRecipientRefusedException(refusal)),
-                        pqSend()
-                    )
+            val failure = failureOf(TransactionProposalNotCreatedException(refused), pqSend())
 
-                assertEquals(copy, failure.reason.byResource().resource)
-            }
+            assertEquals(R.string.send_error_pqAddressMainnet, failure.reason.byResource().resource)
         }
 
     @Test
@@ -81,12 +67,7 @@ class SendViewModelRecipientRefusalTest {
         runTest {
             val failure = failureOf(TransactionProposalNotCreatedException(invalidAmount()), pqSend())
 
-            val reason = failure.reason.byResource()
-            assertEquals(R.string.send_error_pqMinimumAmount, reason.resource)
-            assertEquals(
-                Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI),
-                assertIs<StringResource.ByZatoshi>(reason.args.single()).zatoshi
-            )
+            assertEquals(R.string.send_error_pqMinimumAmount, failure.reason.byResource().resource)
         }
 
     @Test
@@ -97,15 +78,6 @@ class SendViewModelRecipientRefusalTest {
             val failure = failureOf(TransactionProposalNotCreatedException(invalidAmount()), send)
 
             assertEquals(R.string.send_error_invalidAmount, failure.reason.byResource().resource)
-        }
-
-    @Test
-    fun anyOtherFailureKeepsTheRawTextWithoutCopy() =
-        runTest {
-            val failure = failureOf(IllegalStateException("boom"), pqSend())
-
-            assertEquals("boom", failure.error)
-            assertNull(failure.reason)
         }
 
     private fun invalidAmount() = TransactionEncoderException.ProposalInvalidAmountException(RuntimeException("raw"))

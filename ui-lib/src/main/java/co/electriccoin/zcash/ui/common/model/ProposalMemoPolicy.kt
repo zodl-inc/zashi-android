@@ -22,13 +22,12 @@ fun AddressType?.isTransparentLike(isPqTransparent: Boolean): Boolean = isPqTran
  */
 object ProposalMemoPolicy {
     /**
-     * @return the memo to propose with, or null when there must be none: the recipient is transparent, TEX or PQ-only
-     * (a memo would be rejected as `TransparentMemo`, or as `ProposalRecipientCannotReceiveMemoException` for a PQ-only
-     * one), or the text is empty.
+     * @return the memo to propose with, or null when there must be none: the recipient is transparent-like
+     * ([isTransparentLikeRecipient], see [isTransparentLike]; a memo would be rejected as `TransparentMemo`, or as
+     * `ProposalRecipientCannotReceiveMemoException` for a PQ-only one), or the text is empty.
      */
     fun memoFor(
-        recipientType: AddressType?,
-        memoText: String,
-        isPqTransparent: Boolean = false
-    ): String? = memoText.takeUnless { recipientType.isTransparentLike(isPqTransparent) || it.isEmpty() }
+        isTransparentLikeRecipient: Boolean,
+        memoText: String
+    ): String? = memoText.takeUnless { isTransparentLikeRecipient || it.isEmpty() }
 }

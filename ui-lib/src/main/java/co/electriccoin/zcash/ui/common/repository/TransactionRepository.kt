@@ -386,10 +386,8 @@ class TransactionRepositoryImpl(
 
     override suspend fun getTransactions(): List<Transaction> = transactions.filterNotNull().first()
 
-    override suspend fun resolveWalletAddress(address: String): WalletAddress? {
-        val synchronizer = synchronizerProvider.getSynchronizer()
-        return synchronizer.walletAddressOf(address, synchronizer.validateAddress(address))
-    }
+    override suspend fun resolveWalletAddress(address: String): WalletAddress? =
+        synchronizerProvider.getSynchronizer().walletAddressOf(address)
 
     /**
      * Resolves the wallet's own unified address for [uuid] — the display recipient of a

@@ -170,7 +170,8 @@ class ProposalDataSourceImpl(
                         ?: throw TransactionProposalNotCreatedException(IllegalArgumentException("Null amount"))
                 account.requireZeroValueSendAllowed(amount)
 
-                val destination = synchronizer.validWalletAddressOf(payment.recipientAddress.value)
+                val destination =
+                    synchronizer.walletAddressOf(payment.recipientAddress.value) ?: error("Invalid address type")
                 synchronizer.requirePqRecipientAllowed(account, destination)
 
                 val proposal =
@@ -274,7 +275,7 @@ class ProposalDataSourceImpl(
                 require(payments.size == 2) { "A memo note deposit has two payments, not ${payments.size}" }
                 val (value, memoNote) = payments
                 require(value.memo == null) { "The value payment of a memo note deposit carries no memo" }
-                val destination = synchronizer.validWalletAddressOf(value.address)
+                val destination = synchronizer.walletAddressOf(value.address) ?: error("Invalid address type")
                 synchronizer.requirePqRecipientAllowed(account, destination)
                 val proposal =
                     synchronizer.proposeFulfillingPaymentUri(
@@ -494,23 +495,14 @@ class ProposalDataSourceImpl(
     }
 
     /**
-     * Refused before the SDK is asked, as [requireZeroValueSendAllowed] is: a PQ-only [destination] cannot be paid on
-     * mainnet for now, nor from a Ledger or Keystone account yet ([pqRecipientRefusal]). It is PQ-only when it is a
-     * [WalletAddress.PqTransparent] or when the SDK says its address is ([Synchronizer.isPqTransparentAddress]),
-     * whatever subtype the caller built, so a swap deposit or a Flexa payment typed as a plain unified address is
-     * refused too. The send form already refuses it; this covers every other path to a proposal.
+     * Refuses a PQ-only [destination] the account cannot pay ([pqRecipientRefusal]). No [WalletAddress] constructor
+     * validates its string, so the SDK is asked whatever the subtype ([Synchronizer.isPqTransparentAddress]).
      */
     private suspend fun Synchronizer.requirePqRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
         if (destination is WalletAddress.PqTransparent || isPqTransparentAddress(destination.address)) {
             pqRecipientRefusal(account, network.isMainnet())?.let { throw PqRecipientRefusedException(it) }
         }
     }
-
-    /**
-     * The typed [WalletAddress] of [value] ([walletAddressOf]); an invalid address is refused.
-     */
-    private suspend fun Synchronizer.validWalletAddressOf(value: String): WalletAddress =
-        walletAddressOf(value, validateAddress(value)) ?: error("Invalid address type")
 
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun <T : Any> getOrThrow(block: (Synchronizer) -> T): T =

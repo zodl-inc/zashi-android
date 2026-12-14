@@ -60,11 +60,9 @@ class CreateFlexaTransactionUseCase(
         requireNotNull(transaction)
         val locale = context.resources.configuration.getPreferredLocale()
         val address = transaction.destinationAddress.split(":").last()
-        val synchronizer = synchronizerProvider.getSynchronizer()
-
         return ZecSend(
             destination =
-                synchronizer.walletAddressOf(address, synchronizer.validateAddress(address))
+                synchronizerProvider.getSynchronizer().walletAddressOf(address)
                     ?: WalletAddress.Unified.new(address),
             amount =
                 Zatoshi.fromZecString(transaction.amount, locale)

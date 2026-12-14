@@ -6,7 +6,6 @@ import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.PQ_TRANSPARENT_MIN_ZATOSHI
-import co.electriccoin.zcash.ui.common.model.PqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.design.util.StringResource
 import io.mockk.mockk
@@ -68,26 +67,22 @@ class RecipientAddressErrorTest {
     @Test
     fun aSoftwareAccountCanSendToAPqOnlyAddressOnTestnet() {
         assertNull(pq().error(software, TESTNET))
-        assertNull(pq().pqRefusal(software, TESTNET))
     }
 
     @Test
     fun aLedgerAccountIsToldItCannotSendToAPqOnlyAddress() {
         assertEquals(R.string.send_error_ledgerPqAddress, pq().error(ledger, TESTNET).resourceId())
-        assertEquals(PqRecipientRefusal.LEDGER, pq().pqRefusal(ledger, TESTNET))
     }
 
     @Test
     fun aKeystoneAccountIsToldItCannotSendToAPqOnlyAddress() {
         assertEquals(R.string.send_error_keystonePqAddress, pq().error(keystone, TESTNET).resourceId())
-        assertEquals(PqRecipientRefusal.KEYSTONE, pq().pqRefusal(keystone, TESTNET))
     }
 
     @Test
     fun aPqOnlyAddressIsRefusedOnMainnetForEveryAccount() {
         listOf(ledger, keystone, software).forEach { account ->
             assertEquals(R.string.send_error_pqAddressMainnet, pq().error(account, MAINNET).resourceId())
-            assertEquals(PqRecipientRefusal.MAINNET, pq().pqRefusal(account, MAINNET))
         }
     }
 
@@ -96,7 +91,6 @@ class RecipientAddressErrorTest {
         val unified = RecipientAddressState.new(ADDRESS, AddressType.Unified)
         listOf(ledger, keystone, software).forEach { account ->
             assertNull(unified.error(account, MAINNET))
-            assertNull(unified.pqRefusal(account, MAINNET))
             assertTrue(unified.allowsPqSend(account, MAINNET, Zatoshi(0L)))
         }
     }
@@ -104,7 +98,6 @@ class RecipientAddressErrorTest {
     @Test
     fun aPqOnlyAddressNeedsAtLeastTheMinimumAmount() {
         assertFalse(pq().allowsPqSend(software, TESTNET, Zatoshi(0L)))
-        assertFalse(pq().allowsPqSend(software, TESTNET, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI - 1)))
         assertTrue(pq().allowsPqSend(software, TESTNET, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
     }
 

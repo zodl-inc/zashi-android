@@ -426,7 +426,7 @@ fun SendButton(
                     !selectedAccount.isZeroValueSendBlocked(amountState.zatoshi) &&
                     selectedAccount.canSpend(amountState.zatoshi) == true &&
                     recipientAddressState.allowsPqSend(selectedAccount, isMainnetBuild(), amountState.zatoshi) &&
-                    memoState.allowsSendTo(recipientAddressState.type, recipientAddressState.isPqTransparent)
+                    memoState.allowsSendTo(recipientAddressState)
         )
 
     ZashiButton(
@@ -438,8 +438,7 @@ fun SendButton(
                         locale = NUMBER_FORMAT_LOCALE,
                         destinationString = recipientAddressState.address,
                         zecString = amountState.value.getString(context),
-                        memoString =
-                            memoState.textToSend(recipientAddressState.type, recipientAddressState.isPqTransparent),
+                        memoString = memoState.textToSend(recipientAddressState),
                     )
 
                 when (zecSendValidation) {

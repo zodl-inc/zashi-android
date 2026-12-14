@@ -239,7 +239,7 @@ class TransactionDetailVM(
                         )
                     }
 
-                    transaction.recipient != null && transaction.recipient.isTransparentLike() -> {
+                    transaction.recipient?.isTransparentLike() == true -> {
                         SendTransparentState(
                             contact = transaction.contact?.let { stringRes(it.name) },
                             address = stringRes(transaction.recipient.address),

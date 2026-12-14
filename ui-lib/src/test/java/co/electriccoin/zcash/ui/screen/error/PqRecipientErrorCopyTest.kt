@@ -18,24 +18,12 @@ import kotlin.test.assertEquals
 class PqRecipientErrorCopyTest {
     @Test
     fun theErrorDialogShowsTheCopyOfARefusedPqOnlyRecipient() {
-        val expected =
-            mapOf(
-                PqRecipientRefusal.MAINNET to R.string.send_error_pqAddressMainnet,
-                PqRecipientRefusal.LEDGER to R.string.send_error_ledgerPqAddress,
-                PqRecipientRefusal.KEYSTONE to R.string.send_error_keystonePqAddress,
-            )
+        val exception = TransactionProposalNotCreatedException(PqRecipientRefusedException(PqRecipientRefusal.LEDGER))
 
-        expected.forEach { (refusal, copy) ->
-            listOf(
-                PqRecipientRefusedException(refusal),
-                TransactionProposalNotCreatedException(PqRecipientRefusedException(refusal)),
-            ).forEach { exception ->
-                val state = vm(exception).state.value
+        val state = vm(exception).state.value
 
-                assertEquals(R.string.error_general_title, state.title.resourceId())
-                assertEquals(copy, state.message.resourceId())
-            }
-        }
+        assertEquals(R.string.error_general_title, state.title.resourceId())
+        assertEquals(R.string.send_error_ledgerPqAddress, state.message.resourceId())
     }
 
     @Test

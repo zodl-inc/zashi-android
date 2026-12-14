@@ -95,6 +95,12 @@ suspend fun Synchronizer.walletAddressOf(address: String, type: AddressType): Wa
         is AddressType.Invalid -> null
     }
 
+/**
+ * The typed [WalletAddress] of [address] after validating it, or null for an invalid one.
+ */
+suspend fun Synchronizer.walletAddressOf(address: String): WalletAddress? =
+    walletAddressOf(address, validateAddress(address))
+
 private suspend fun Synchronizer.unifiedOrPqTransparent(address: String): WalletAddress =
     if (isPqTransparentAddress(address)) {
         WalletAddress.PqTransparent.new(address)
@@ -110,8 +116,7 @@ private suspend fun Synchronizer.unifiedOrPqTransparent(address: String): Wallet
  * ends the walk.
  */
 fun Throwable.recipientRefusalMessage(isPqRecipient: Boolean): StringResource? {
-    val seen = mutableSetOf<Throwable>()
-    val chain = generateSequence(this) { it.cause }.takeWhile { seen.add(it) }.toList()
+    val chain = causeChain().toList()
     val refusal = chain.firstNotNullOfOrNull { (it as? PqRecipientRefusedException)?.refusal }
     return when {
         refusal != null -> refusal.errorMessage()

@@ -1,10 +1,14 @@
 package co.electriccoin.zcash.ui.common.model
 
 import cash.z.ecc.android.sdk.Synchronizer
+import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.type.AddressType
+import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.common.datasource.TransactionProposalNotCreatedException
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
+import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.screen.send.model.AmountState
 import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 import io.mockk.coEvery
@@ -85,6 +89,60 @@ class PqRecipientTest {
             assertIs<WalletAddress.Tex>(synchronizer.walletAddressOf(ADDRESS, AddressType.Tex))
             assertNull(synchronizer.walletAddressOf(ADDRESS, AddressType.Invalid("bad")))
         }
+
+    @Test
+    fun eachRefusalHasItsOwnCopy() {
+        assertEquals(R.string.send_error_pqAddressMainnet, PqRecipientRefusal.MAINNET.errorMessage().resourceId())
+        assertEquals(R.string.send_error_ledgerPqAddress, PqRecipientRefusal.LEDGER.errorMessage().resourceId())
+        assertEquals(R.string.send_error_keystonePqAddress, PqRecipientRefusal.KEYSTONE.errorMessage().resourceId())
+    }
+
+    @Test
+    fun aRefusalGetsItsCopyHoweverDeeplyItIsWrapped() {
+        PqRecipientRefusal.entries.forEach { refusal ->
+            val expected = refusal.errorMessage().resourceId()
+            val refused = PqRecipientRefusedException(refusal)
+
+            assertEquals(expected, refused.recipientRefusalMessage(isPqRecipient = false).resourceId())
+            assertEquals(
+                expected,
+                TransactionProposalNotCreatedException(IllegalStateException(refused))
+                    .recipientRefusalMessage(isPqRecipient = true)
+                    .resourceId()
+            )
+        }
+    }
+
+    @Test
+    fun anInvalidAmountToAPqOnlyRecipientGetsTheMinimumAmount() {
+        val message = assertIs<StringResource.ByResource>(invalidAmount().recipientRefusalMessage(isPqRecipient = true))
+
+        assertEquals(R.string.send_error_pqMinimumAmount, message.resource)
+        assertEquals(
+            Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI),
+            assertIs<StringResource.ByZatoshi>(message.args.single()).zatoshi
+        )
+    }
+
+    @Test
+    fun anInvalidAmountToAnyOtherRecipientGetsTheGeneralInvalidAmountCopy() {
+        assertEquals(
+            R.string.send_error_invalidAmount,
+            invalidAmount().recipientRefusalMessage(isPqRecipient = false).resourceId()
+        )
+    }
+
+    @Test
+    fun anUnrelatedFailureGetsNoRecipientCopy() {
+        assertNull(IllegalStateException("boom").recipientRefusalMessage(isPqRecipient = true))
+    }
+
+    private fun invalidAmount() =
+        TransactionProposalNotCreatedException(
+            TransactionEncoderException.ProposalInvalidAmountException(RuntimeException("raw"))
+        )
+
+    private fun StringResource?.resourceId(): Int = assertIs<StringResource.ByResource>(this).resource
 
     private fun zeroAmountFor(recipient: RecipientAddressState) =
         AmountState.newFromZec(

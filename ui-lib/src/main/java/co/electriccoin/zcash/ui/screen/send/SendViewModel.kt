@@ -35,6 +35,7 @@ import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 import co.electriccoin.zcash.ui.screen.send.model.ResolvedMaxAmount
 import co.electriccoin.zcash.ui.screen.send.model.SendAddressBookState
 import co.electriccoin.zcash.ui.screen.send.model.SendStage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -357,6 +358,8 @@ class SendViewModel(
             viewModelScope.launch {
                 try {
                     createProposal(newZecSend, amountState.lastFieldChangedByUser == AmountField.FIAT)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     setSendStage(
                         if (e.isProposalTooLarge()) {

@@ -29,9 +29,4 @@ class LedgerMemoNoteDepositException :
  * Whether this is a [LedgerMemoNoteDepositException], thrown itself or carried anywhere in its chain of causes, however
  * deeply the layers between the refusal and the caller wrapped it. A chain that loops back on itself ends the walk.
  */
-fun Throwable.isLedgerMemoNoteDepositRefusal(): Boolean {
-    val seen = mutableSetOf<Throwable>()
-    return generateSequence(this) { it.cause }
-        .takeWhile { seen.add(it) }
-        .any { it is LedgerMemoNoteDepositException }
-}
+fun Throwable.isLedgerMemoNoteDepositRefusal(): Boolean = causeChain().any { it is LedgerMemoNoteDepositException }

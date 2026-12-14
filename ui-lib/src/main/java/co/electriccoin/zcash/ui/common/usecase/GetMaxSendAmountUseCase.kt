@@ -16,6 +16,7 @@ import co.electriccoin.zcash.ui.common.datasource.MaxSendAmountFailure
 import co.electriccoin.zcash.ui.common.datasource.MaxSendAmountUnavailableException
 import co.electriccoin.zcash.ui.common.model.ProposalMemoPolicy
 import co.electriccoin.zcash.ui.common.model.WalletAccount
+import co.electriccoin.zcash.ui.common.model.isTransparentLike
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import kotlinx.coroutines.CancellationException
@@ -32,7 +33,7 @@ sealed interface MaxSendTarget {
         val address: String,
         val type: AddressType,
         val memoText: String,
-        val isPqTransparent: Boolean = false
+        val isPqTransparent: Boolean
     ) : MaxSendTarget
 
     /**
@@ -132,7 +133,7 @@ class GetMaxSendAmountUseCase(
             is MaxSendTarget.Recipient -> {
                 try {
                     ProposalMemoPolicy
-                        .memoFor(target.type, target.memoText, target.isPqTransparent)
+                        .memoFor(target.type.isTransparentLike(target.isPqTransparent), target.memoText)
                         ?.let { MemoContent.fromString(it) }
                 } catch (e: MemoException) {
                     // a memo over 512 bytes is the recipient's data being wrong, not an unknown failure
