@@ -275,7 +275,7 @@ internal class PayVM(
      * Fills the token amount (and its USD mirror) with everything the account can spend towards its own transparent
      * receiver, as no deposit address exists before the quote. The SDK result (already minus two ZIP-317 marginal
      * fees) becomes the Max intent's baseline; see [observeMaxRefreshes] for how the fill follows later changes.
-     * A tap while a request is in flight is ignored by [MaxAmountRequester].
+     * A tap while a request is in flight is ignored and changes nothing (Review ceiling and failure line included).
      *
      * An accepted tap ends the previous Max intent first, as Swap does: if this request then fails or is cancelled
      * (Review cancels it), no older baseline is left to drive the refreshes and the Review revision.
@@ -286,10 +286,11 @@ internal class PayVM(
                 !internalState.value.isRequestingQuote &&
                 PayMax.hasUsablePrices(currentZecUsdPrice(), internalState.value.asset?.usdPrice)
         if (!isAvailable) return
-        // A retap clears the failure line before the new request can set it again.
+        // A tap ignored because a request is running changes nothing: the Review ceiling and the failure line stay.
+        if (maxAmountRequester.isInFlight.value) return
+        // An accepted retap clears the failure line before the new request can set it again.
         reviewCeiling = null
         maxFeedback.clearError()
-        if (maxAmountRequester.isInFlight.value) return
         maxAmountRequester.clearIntent()
         maxAmountRequester.request(target = MaxSendTarget.OwnTransparentReceiver) {
             if (!applyMax(it.amount)) {

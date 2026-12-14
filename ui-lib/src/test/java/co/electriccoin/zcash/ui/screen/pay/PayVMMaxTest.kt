@@ -14,6 +14,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.near.NearSwapAsset
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.usecase.MaxSendTarget
+import co.electriccoin.zcash.ui.common.viewmodel.MaxFeedbackController
 import co.electriccoin.zcash.ui.design.component.MaxFeedback
 import co.electriccoin.zcash.ui.design.component.MaxVariant
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
@@ -249,6 +250,51 @@ class PayVMMaxTest {
             gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
 
             coVerify(exactly = 1) { harness.getMaxSendAmount(any()) }
+            assertEquals(expectedToken, harness.capturedState.amount.amount)
+        }
+
+    /**
+     * Through the callbacks, a request is only in flight after an accepted tap that already cleared the Review ceiling
+     * and the failure line, so both are put back by hand here to check that the ignored tap leaves them alone.
+     */
+    @Test
+    fun aTapIgnoredWhileMaxIsInFlightKeepsTheReviewCeilingAndTheFailureLine() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            val gate = CompletableDeferred<MaxSendAmount>()
+            coEvery { harness.getMaxSendAmount(any()) } coAnswers { gate.await() }
+            harness.onMaxClick()
+            val ceiling = Zatoshi(100_000_000)
+            harness.setReviewCeiling(ceiling)
+            harness.showMaxFailureLine()
+            assertTrue(harness.isMaxBannerVisible)
+
+            harness.onMaxClick()
+
+            assertEquals(ceiling, harness.reviewCeiling())
+            assertTrue(harness.isMaxBannerVisible)
+            coVerify(exactly = 1) { harness.getMaxSendAmount(any()) }
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
+        }
+
+    @Test
+    fun anAcceptedRetapClearsTheReviewCeilingAndTheFailureLine() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000)
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+            assertNotNull(harness.reviewCeiling())
+            harness.showMaxFailureLine()
+            assertTrue(harness.isMaxBannerVisible)
+
+            harness.onMaxClick()
+
+            assertNull(harness.reviewCeiling())
+            assertFalse(harness.isMaxBannerVisible)
+            // Nothing caps the new fill: it is the full baseline again
             assertEquals(expectedToken, harness.capturedState.amount.amount)
         }
 
@@ -1138,6 +1184,20 @@ class PayVMMaxTest {
 
             assertTrue(harness.isMaxBannerVisible)
         }
+
+    // The Review ceiling and the failure line are private to the VM; see
+    // aTapIgnoredWhileMaxIsInFlightKeepsTheReviewCeilingAndTheFailureLine for why they are reached directly
+    private fun PayVmHarness.reviewCeilingField() =
+        PayVM::class.java.getDeclaredField("reviewCeiling").apply { isAccessible = true }
+
+    private fun PayVmHarness.reviewCeiling(): Zatoshi? = reviewCeilingField().get(vm) as Zatoshi?
+
+    private fun PayVmHarness.setReviewCeiling(ceiling: Zatoshi) = reviewCeilingField().set(vm, ceiling)
+
+    private fun PayVmHarness.showMaxFailureLine() {
+        val field = PayVM::class.java.getDeclaredField("maxFeedback").apply { isAccessible = true }
+        (field.get(vm) as MaxFeedbackController).onFailed(MaxSendAmountFailure.OTHER)
+    }
 
     private fun account(spendable: Long?, pending: Long?) =
         mockk<WalletAccount> {
