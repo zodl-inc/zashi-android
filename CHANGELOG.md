@@ -14,10 +14,33 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 - On the transaction failure screen, OK on the "Too many notes to send at once" sheet now only closes the sheet, as
   back does, whether the network refused the transaction or it was never created.
 
+### Removed:
+
+- [MOB-1396] Swap from ZEC no longer offers Maya DEX and goes through NEAR Intents only. Maya swaps made before this
+  change still show their saved amounts and status.
+
 ### Fixed:
 
 - [MOB-1988] Pay Max no longer accepts a re-quote at Review that is still above what the wallet can spend; it shows
   the Max failure line instead of ending on the Insufficient Funds screen.
+
+## [3.23.0 (4116)] - 2026-12-08
+
+### Added:
+
+- [MOB-1396] Swap from ZEC now also offers Maya DEX (through SwapKit) next to NEAR Intents. When both return a quote,
+  the one that gives more is selected; the provider can be switched before confirming. Maya swaps are mainnet only.
+
+### Changed:
+
+- [#236] Each new shielded address the wallet gives you (on Receive, in Swap and Pay, and when you request ZEC) now
+  has only an Orchard receiver, so it is shorter. ZEC sent to it lands in the Ironwood pool. A wallet or exchange that
+  can only send to Sapling can no longer pay these new addresses. Addresses you shared before keep working.
+- [MOB-1396] Swap and Pay: "Slippage" is now called "Price tolerance", with an updated explanation sheet.
+
+### Fixed:
+
+- [MOB-1396] An older quote no longer comes back while a new swap or payment quote is loading.
 
 ## [3.22.0 (4021)] - 2026-11-30
 
