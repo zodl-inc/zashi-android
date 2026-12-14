@@ -1,7 +1,6 @@
 package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.BlockHeight
-import cash.z.ecc.android.sdk.model.ZcashNetwork
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -18,8 +17,9 @@ import kotlinx.coroutines.flow.map
  * The SDK reads [cash.z.ecc.android.sdk.model.ZcashNetwork.nu8ActivationHeight] from the linked librustzcash: testnet
  * has NU8 at 4,726,000, mainnet has no height yet, so there this stays false until NU8 is scheduled and the chain tip
  * reaches it. While the PQ mock is on ([PQ_MOCK_ENABLED], debug builds) PQ counts as active without waiting for NU8,
- * so testers see the whole flow, but only off mainnet ([isPqMockAvailable]): mainnet has no NU8, so a mainnet debug
- * build shows no PQ entry point either. The network is the synchronizer's, so this stays false until it exists.
+ * so testers see the whole flow, but only off mainnet: mainnet has no NU8 (iOS parity, "No NU8 on mainnet"), so a
+ * mainnet debug build shows no PQ entry point either. The network is the synchronizer's, so this stays false until it
+ * exists.
  */
 class ObserveIsPqAvailableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
@@ -35,7 +35,7 @@ class ObserveIsPqAvailableUseCase(
                         }
 
                         PQ_MOCK_ENABLED -> {
-                            flowOf(isPqMockAvailable(synchronizer.network))
+                            flowOf(!synchronizer.network.isMainnet())
                         }
 
                         else -> {
@@ -55,9 +55,3 @@ fun isNu8Reached(
     activationHeight: BlockHeight?,
     tip: BlockHeight?
 ) = activationHeight != null && tip != null && tip.value >= activationHeight.value
-
-/**
- * Whether the PQ mock may count PQ as active on [network]: everywhere but mainnet, which has no NU8 (iOS parity, "No
- * NU8 on mainnet").
- */
-fun isPqMockAvailable(network: ZcashNetwork) = !network.isMainnet()

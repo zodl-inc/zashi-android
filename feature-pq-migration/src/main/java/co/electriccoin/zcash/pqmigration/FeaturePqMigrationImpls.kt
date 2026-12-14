@@ -55,10 +55,10 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
 }
 
 /**
- * Entry points of the PQ migration. They are hidden until PQ is available ([ObserveIsPqAvailableUseCase]: the build
- * enables it and NU8 is active, or the PQ mock is on and the network is not mainnet) and for every account but a
- * [ZodlAccount]: Keystone, Ledger and view-only accounts do not get the migration (no PCZT or hardware-wallet path), so
- * for them the address is never requested, the move state is null and the Home prompt stays hidden.
+ * Entry points of the PQ migration. They are hidden until PQ is available ([ObserveIsPqAvailableUseCase]) and for
+ * every account but a [ZodlAccount]: Keystone, Ledger and view-only accounts do not get the migration (no PCZT or
+ * hardware-wallet path), so for them the address is never requested, the move state is null and the Home prompt stays
+ * hidden.
  */
 @Suppress("TooManyFunctions")
 class PqMigrationEntryImpl(

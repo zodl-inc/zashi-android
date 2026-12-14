@@ -34,16 +34,6 @@ class ObserveIsPqAvailableUseCaseTest {
     }
 
     @Test
-    fun theMockNeverMakesPqAvailableOnMainnet() {
-        assertEquals(false, isPqMockAvailable(ZcashNetwork.Mainnet))
-    }
-
-    @Test
-    fun theMockMakesPqAvailableOnTestnet() {
-        assertEquals(true, isPqMockAvailable(ZcashNetwork.Testnet))
-    }
-
-    @Test
     fun aMainnetSynchronizerNeverHasPq() =
         runTest {
             assertEquals(false, useCaseOn(ZcashNetwork.Mainnet).observe().first())
@@ -58,18 +48,20 @@ class ObserveIsPqAvailableUseCaseTest {
     @Test
     fun noSynchronizerMeansNoPq() =
         runTest {
-            val provider = mockk<SynchronizerProvider> { every { synchronizer } returns MutableStateFlow(null) }
-            assertEquals(false, ObserveIsPqAvailableUseCase(provider).observe().first())
+            assertEquals(false, useCaseOn(null).observe().first())
         }
 
-    private fun useCaseOn(network: ZcashNetwork): ObserveIsPqAvailableUseCase {
+    /** A use case whose synchronizer runs on [network]; null means no synchronizer exists yet. */
+    private fun useCaseOn(network: ZcashNetwork?): ObserveIsPqAvailableUseCase {
         val synchronizer =
-            mockk<Synchronizer> {
-                every { this@mockk.network } returns network
-                every { networkHeight } returns MutableStateFlow(null)
+            network?.let {
+                mockk<Synchronizer> {
+                    every { this@mockk.network } returns it
+                    every { networkHeight } returns MutableStateFlow(null)
+                }
             }
-        val provider = mockk<SynchronizerProvider>()
-        every { provider.synchronizer } returns MutableStateFlow(synchronizer)
+        val provider =
+            mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) }
         return ObserveIsPqAvailableUseCase(provider)
     }
 }
