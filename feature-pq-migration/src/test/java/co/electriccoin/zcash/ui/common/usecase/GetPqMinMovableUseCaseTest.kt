@@ -1,14 +1,24 @@
 package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.Synchronizer
+import cash.z.ecc.android.sdk.exception.TransactionEncoderException
+import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.BlockHeight
+import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZcashNetwork
+import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -16,10 +26,13 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetPqMinMovableUseCaseTest {
     private val network = ZcashNetwork.Testnet
+    private val sdkAccount = mockk<Account>()
+    private val transparentOnly = mapOf(TransactionPool.TRANSPARENT to PqDraw.All)
 
     private fun synchronizerOf(
         tip: BlockHeight?,
@@ -38,7 +51,16 @@ class GetPqMinMovableUseCaseTest {
         synchronizer: MutableStateFlow<Synchronizer?>,
         heights: MutableList<BlockHeight> = mutableListOf()
     ) = GetPqMinMovableUseCase(
-        synchronizerProvider = mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns synchronizer },
+        synchronizerProvider =
+            mockk<SynchronizerProvider> {
+                every { this@mockk.synchronizer } returns synchronizer
+                coEvery { getSynchronizer() } coAnswers { synchronizer.filterNotNull().first() }
+            },
+        accountDataSource =
+            mockk<AccountDataSource> {
+                coEvery { getSelectedAccount() } returns
+                    mockk<ZodlAccount> { every { sdkAccount } returns this@GetPqMinMovableUseCaseTest.sdkAccount }
+            },
         pqCoinSpendFee = { _, height ->
             heights += height
             Zatoshi(PQ_SPEND_ACTIONS * marginalFeeAt(height))
@@ -124,6 +146,78 @@ class GetPqMinMovableUseCaseTest {
             synchronizer.value = synchronizerOf(tip = null, network = ZcashNetwork.Mainnet)
 
             assertEquals(Zatoshi(275_000L), useCase.get())
+        }
+
+    private fun tipSynchronizer() = synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT + 10))
+
+    @Test
+    fun theMinimumOfExactSourcesIsTheCoinSpendFeePlusTheSdkMoveFee() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } returns Zatoshi(7_000L)
+
+            val min = useCase(synchronizer).get(transparentOnly)
+
+            assertEquals(Zatoshi(60_000L), min)
+            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+        }
+
+    @Test
+    fun whileTheMoveIsNotActiveTheMoveFeeIsTheZip317MinimumFee() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            coEvery {
+                synchronizer.getPqMoveFee(any(), any())
+            } throws TransactionEncoderException.PqMigrationNotActiveException
+
+            assertEquals(Zatoshi(55_000L), useCase(synchronizer).get(transparentOnly))
+        }
+
+    @Test
+    fun whileTheWalletMustSyncTheMoveFeeIsTheZip317MinimumFee() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            coEvery {
+                synchronizer.getPqMoveFee(any(), any())
+            } throws TransactionEncoderException.ProposalSyncRequiredException(IllegalStateException("sync"))
+
+            assertEquals(Zatoshi(55_000L), useCase(synchronizer).get(transparentOnly))
+        }
+
+    @Test
+    fun aMoveTheSdkCannotPriceHasNoMinimum() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            coEvery {
+                synchronizer.getPqMoveFee(any(), any())
+            } throws TransactionEncoderException.PqMigrationNothingSelectedException
+
+            assertNull(useCase(synchronizer).get(transparentOnly))
+        }
+
+    @Test
+    fun nothingToMoveHasNoMinimumAndAsksTheSdkNothing() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+
+            assertNull(useCase(synchronizer).get(emptyMap()))
+            coVerify(exactly = 0) { synchronizer.getPqMoveFee(any(), any()) }
+        }
+
+    @Test
+    fun aCancelledMoveFeeLookupIsNotTurnedIntoAMinimum() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } throws CancellationException("left the screen")
+            val seen = mutableListOf<Zatoshi?>()
+
+            val job =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    useCase(synchronizer).observe(transparentOnly).toList(seen)
+                }
+            job.cancel()
+
+            assertEquals(emptyList(), seen)
         }
 }
 

@@ -1,9 +1,17 @@
 package co.electriccoin.zcash.ui.common.repository
 
+import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.runningFold
 
 /**
@@ -42,3 +50,23 @@ fun Flow<BalancePools?>.heldWhileEmpty(): Flow<BalancePools> =
         .runningFold<BalancePools, BalancePools?>(null) { previous, new ->
             if (previous != null && previous.total.value > 0 && new.total.value == 0L) previous else new
         }.filterNotNull()
+
+/** The minimum [GetPqMinMovableUseCase] answered for exactly [sources]; null when the move cannot be priced. */
+data class PqMoveMinimum(
+    val sources: Map<TransactionPool, PqDraw>,
+    val minimum: Zatoshi?
+)
+
+/**
+ * The minimum of each distinct request, null until the first answer. A new request stops the lookup of the previous
+ * one, and the previous answer stays until the new one arrives, so a shown minimum does not flicker.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun Flow<Map<TransactionPool, PqDraw>>.moveMinimums(getPqMinMovable: GetPqMinMovableUseCase): Flow<PqMoveMinimum?> =
+    distinctUntilChanged()
+        .flatMapLatest { sources -> getPqMinMovable.observe(sources).map { PqMoveMinimum(sources, it) } }
+        .onStart<PqMoveMinimum?> { emit(null) }
+
+/** The minimum of [sources] once it is answered for exactly them; null while it is looked up or cannot be priced. */
+fun PqMoveMinimum?.minimumOf(sources: Map<TransactionPool, PqDraw>): Zatoshi? =
+    this?.takeIf { it.sources == sources }?.minimum

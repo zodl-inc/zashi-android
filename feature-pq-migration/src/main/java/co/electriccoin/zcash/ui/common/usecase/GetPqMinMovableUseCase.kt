@@ -1,11 +1,16 @@
 package co.electriccoin.zcash.ui.common.usecase
 
+import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.BlockHeight
+import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZcashNetwork
 import cash.z.ecc.android.sdk.model.Zip317
+import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.pqMinMovable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -13,60 +18,116 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 
 /**
- * Before the network is known: [pqMinMovable] of the fees from before ZIP 2009, a PQ coin spend of 265,000 zatoshi
- * (53 logical actions at 5,000) plus a move of 10,000. It equals what the SDK fees give at the first block of Sapling.
+ * Before the network is known: the fees from before ZIP 2009, a PQ coin spend of 265,000 zatoshi (53 logical actions
+ * at 5,000) and a move of 10,000. Their [pqMinMovable] equals what the SDK fees give at the first block of Sapling.
  */
-private const val UNKNOWN_NETWORK_MIN_MOVABLE_ZATOSHI = 275_000L
+private const val UNKNOWN_NETWORK_PQ_COIN_SPEND_FEE_ZATOSHI = 265_000L
+private const val UNKNOWN_NETWORK_MOVE_FEE_ZATOSHI = 10_000L
 
-/** The threshold last computed from a known chain tip, and the network it belongs to. */
-private data class KnownMinMovable(
+/** The ZIP 317 fees at one height: spending one PQ coin later, and the smallest move. */
+private data class PqFees(
+    val coinSpendFee: Zatoshi,
+    val moveFee: Zatoshi
+) {
+    val minMovable get() = pqMinMovable(coinSpendFee, moveFee)
+}
+
+/** The fees last computed from a known chain tip, and the network they belong to. */
+private data class KnownFees(
     val network: ZcashNetwork,
-    val amount: Zatoshi
+    val fees: PqFees
 )
 
 /**
  * The smallest balance worth moving to PQ transparent, from the SDK's height-based ZIP 317 fees at the block after the
  * chain tip (see [pqMinMovable]). While no height is known (a cold start, or a synchronizer rebuild such as a server
- * switch) it keeps the threshold last computed from a tip of the same network, so rows and minimums do not jump to the
+ * switch) it keeps the fees last computed from a tip of the same network, so rows and minimums do not jump to the
  * fallback and back. Only when no tip was ever seen it uses the first block of Sapling, which gives the higher fee from
  * before ZIP 2009, so Review is held disabled rather than enabled and then taken away.
+ *
+ * [observe] with sources is the minimum of one exact move: the PQ coin spend fee plus the SDK's
+ * [getPqMoveFee][cash.z.ecc.android.sdk.Synchronizer.getPqMoveFee] for those sources.
  */
 class GetPqMinMovableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
+    private val accountDataSource: AccountDataSource,
     private val pqCoinSpendFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::pqCoinSpendFee,
     private val minimumFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::minimumFee,
 ) {
     @Volatile
-    private var lastKnown: KnownMinMovable? = null
+    private var lastKnown: KnownFees? = null
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<Zatoshi> =
-        synchronizerProvider.synchronizer
-            .flatMapLatest { synchronizer ->
-                if (synchronizer == null) {
-                    flowOf(lastKnown?.amount ?: Zatoshi(UNKNOWN_NETWORK_MIN_MOVABLE_ZATOSHI))
-                } else {
-                    synchronizer.networkHeight.map { tip -> minMovableAt(synchronizer.network, tip) }
-                }
-            }.distinctUntilChanged()
+    fun observe(): Flow<Zatoshi> = observeFees().map { it.minMovable }.distinctUntilChanged()
 
     suspend fun get(): Zatoshi = observe().first()
 
-    private suspend fun minMovableAt(
+    /**
+     * The least [sources] must move: the PQ coin spend fee plus the SDK's move fee of exactly these sources. While
+     * the move is not active or the wallet must sync first, the move fee is the ZIP 317 minimum fee, as for [observe].
+     * Null when there is nothing to move or the SDK cannot price the move, which keeps the move disabled.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observe(sources: Map<TransactionPool, PqDraw>): Flow<Zatoshi?> =
+        if (sources.isEmpty()) {
+            flowOf(null)
+        } else {
+            observeFees()
+                .mapLatest { fees -> moveFeeOf(sources, fees.moveFee)?.let { pqMinMovable(fees.coinSpendFee, it) } }
+                .distinctUntilChanged()
+        }
+
+    suspend fun get(sources: Map<TransactionPool, PqDraw>): Zatoshi? = observe(sources).first()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeFees(): Flow<PqFees> =
+        synchronizerProvider.synchronizer
+            .flatMapLatest { synchronizer ->
+                if (synchronizer == null) {
+                    flowOf(lastKnown?.fees ?: unknownNetworkFees())
+                } else {
+                    synchronizer.networkHeight.map { tip -> feesAtTip(synchronizer.network, tip) }
+                }
+            }.distinctUntilChanged()
+
+    /** Any other failure leaves the move unpriced, so it stays disabled instead of crashing. */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun moveFeeOf(
+        sources: Map<TransactionPool, PqDraw>,
+        fallback: Zatoshi
+    ): Zatoshi? =
+        try {
+            synchronizerProvider
+                .getSynchronizer()
+                .getPqMoveFee(accountDataSource.getSelectedAccount().sdkAccount, sources)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: TransactionEncoderException.PqMigrationNotActiveException) {
+            fallback
+        } catch (_: TransactionEncoderException.ProposalSyncRequiredException) {
+            fallback
+        } catch (_: Exception) {
+            null
+        }
+
+    private suspend fun feesAtTip(
         network: ZcashNetwork,
         tip: BlockHeight?
-    ): Zatoshi =
+    ): PqFees =
         if (tip == null) {
-            lastKnown?.takeIf { it.network == network }?.amount
+            lastKnown?.takeIf { it.network == network }?.fees
                 ?: feesAt(network, network.saplingActivationHeight)
         } else {
-            feesAt(network, BlockHeight.new(tip.value + 1)).also { lastKnown = KnownMinMovable(network, it) }
+            feesAt(network, BlockHeight.new(tip.value + 1)).also { lastKnown = KnownFees(network, it) }
         }
 
     private suspend fun feesAt(
         network: ZcashNetwork,
         target: BlockHeight
-    ) = pqMinMovable(pqCoinSpendFee(network, target), minimumFee(network, target))
+    ) = PqFees(pqCoinSpendFee(network, target), minimumFee(network, target))
 }
+
+private fun unknownNetworkFees() =
+    PqFees(Zatoshi(UNKNOWN_NETWORK_PQ_COIN_SPEND_FEE_ZATOSHI), Zatoshi(UNKNOWN_NETWORK_MOVE_FEE_ZATOSHI))

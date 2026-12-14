@@ -28,7 +28,7 @@ val featurePqMigrationModule =
         singleOf(::PqMigrationSelectionRepositoryImpl) bind PqMigrationSelectionRepository::class
 
         // Explicit: the fee lookups have defaults, which Koin's constructor reference would try to resolve.
-        single { GetPqMinMovableUseCase(get()) }
+        single { GetPqMinMovableUseCase(get(), get()) }
         factoryOf(::CreatePqMigrationProposalUseCase)
 
         viewModelOf(::PqSelectFundsVM)

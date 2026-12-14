@@ -12,12 +12,16 @@ import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
 import co.electriccoin.zcash.ui.common.model.stateIn
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
+import co.electriccoin.zcash.ui.common.repository.PqMoveMinimum
 import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
+import co.electriccoin.zcash.ui.common.repository.drawsOf
 import co.electriccoin.zcash.ui.common.repository.get
 import co.electriccoin.zcash.ui.common.repository.heldWhileEmpty
 import co.electriccoin.zcash.ui.common.repository.isMovable
+import co.electriccoin.zcash.ui.common.repository.minimumOf
+import co.electriccoin.zcash.ui.common.repository.moveMinimums
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
@@ -54,8 +58,10 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
  * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing. The shielded amount
- * must reach the movable threshold on its own (Transparent does not count): below it Done is disabled and the
- * minimum, which follows the current SDK threshold, is shown as [PqEditAmountState.minimumError] describes.
+ * must reach the minimum of exactly the amounts being moved on its own (Transparent does not count): the PQ coin
+ * spend fee plus the SDK's move fee for them, see [GetPqMinMovableUseCase]. Done stays disabled until that minimum is
+ * known for the current amounts and reached; below it the minimum is shown as [PqEditAmountState.minimumError]
+ * describes, and the last one stays shown while the minimum of new amounts is looked up.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -88,7 +94,9 @@ class PqEditAmountVM(
                 selectionRepository.selection,
                 balances.filterNotNull(),
                 combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
-                getPqMinMovable.observe(),
+                combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
+                    pools.drawsOf(movingAmountsOf(edits, selection, pools))
+                }.moveMinimums(getPqMinMovable),
                 ::createState
             ),
             isHidden
@@ -99,20 +107,17 @@ class PqEditAmountVM(
         selection: PqSelection,
         balances: BalancePools,
         rate: Rate?,
-        minMovable: Zatoshi
+        moveMinimum: PqMoveMinimum?
     ): PqEditAmountState {
         val withFunds = PqSelection.shieldedPools.filter { balances[it].value > 0 }
         val edited = draft.editedPool?.takeIf { it in withFunds } ?: withFunds.firstOrNull()
         val amounts = withFunds.associateWith { amountOf(it, draft, selection, balances) }
-        // A pool with an invalid amount (above its balance) keeps its last valid amount in the total.
-        val moving =
-            Zatoshi(
-                amounts.entries.sumOf { (pool, amount) ->
-                    (amount ?: lastValidOf(pool, draft, selection, balances)).value
-                }
-            )
+        val movingAmounts = movingAmountsOf(draft, selection, balances)
+        val moving = Zatoshi(movingAmounts.values.sumOf { it.value })
         val isFull = moving == balances.shielded
-        val isBelowMinimum = !moving.isMovable(minMovable)
+        val shownMinimum = moveMinimum?.minimum
+        val currentMinimum = moveMinimum.minimumOf(balances.drawsOf(movingAmounts))
+        val isBelowMinimum = shownMinimum != null && !moving.isMovable(shownMinimum)
         val isMinimumHidden =
             edited == null || amounts[edited] == null || withFunds.none { isIncluded(it, draft, selection) }
         return PqEditAmountState.create(
@@ -139,11 +144,12 @@ class PqEditAmountVM(
                     onClick = ::onUseFullBalanceClick
                 ).takeIf { !isFull },
             minimumError =
-                stringRes(R.string.pqMigration_editAmount_minimum, stringRes(minMovable)).takeIf {
+                shownMinimum?.let { stringRes(R.string.pqMigration_editAmount_minimum, stringRes(it)) }?.takeIf {
                     isBelowMinimum && !isMinimumHidden
                 },
             warning = edited?.let { warningOf(it, ::onMoveToIronwoodClick) },
-            isDoneEnabled = amounts.values.all { it != null } && !isBelowMinimum,
+            isDoneEnabled =
+                amounts.values.all { it != null } && currentMinimum != null && moving.isMovable(currentMinimum),
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
         )
@@ -346,6 +352,19 @@ private fun Map<TransactionPool, Zatoshi>.withValid(
     val amount = zec?.convertZecToZatoshi()?.takeIf { it.value <= balance.value } ?: return this
     return this + (pool to amount)
 }
+
+/**
+ * What moves from each shielded pool holding funds. A pool with an invalid amount (above its balance) keeps its last
+ * valid amount, so the total and the minimum asked for it do not jump while the field is invalid.
+ */
+private fun movingAmountsOf(
+    draft: Draft,
+    selection: PqSelection,
+    balances: BalancePools
+): Map<TransactionPool, Zatoshi> =
+    PqSelection.shieldedPools.filter { balances[it].value > 0 }.associateWith { pool ->
+        amountOf(pool, draft, selection, balances) ?: lastValidOf(pool, draft, selection, balances)
+    }
 
 /** What the total counts for a pool whose typed amount is invalid: its last valid amount, else what is selected. */
 private fun lastValidOf(

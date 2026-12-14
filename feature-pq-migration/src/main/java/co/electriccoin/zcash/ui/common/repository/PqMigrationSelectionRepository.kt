@@ -73,12 +73,7 @@ data class PqSelection(
         buildMap {
             if (movesTransparent(balances, minMovable)) put(TransactionPool.TRANSPARENT, PqDraw.All)
             if (movesShielded(balances, minMovable)) {
-                shieldedPools.forEach { pool ->
-                    val amount = shieldedAmount(pool, balances)
-                    if (amount.value > 0) {
-                        put(pool, if (amount == balances[pool]) PqDraw.All else PqDraw.Amount(amount))
-                    }
-                }
+                putAll(balances.drawsOf(shieldedPools.associateWith { shieldedAmount(it, balances) }))
             }
         }
 
@@ -96,6 +91,15 @@ operator fun BalancePools.get(pool: TransactionPool): Zatoshi =
         TransactionPool.IRONWOOD -> ironwood
         TransactionPool.PQ_TRANSPARENT -> Zatoshi(0L)
     }
+
+/**
+ * The SDK request for moving [amounts] out of these balances: a pool moving its whole balance draws [PqDraw.All],
+ * otherwise its amount; pools moving nothing are left out.
+ */
+fun BalancePools.drawsOf(amounts: Map<TransactionPool, Zatoshi>): Map<TransactionPool, PqDraw> =
+    amounts
+        .filterValues { it.value > 0 }
+        .mapValues { (pool, amount) -> if (amount == this[pool]) PqDraw.All else PqDraw.Amount(amount) }
 
 /** The sum of the shielded pools. */
 val BalancePools.shielded: Zatoshi get() = Zatoshi(orchard.value + sapling.value + ironwood.value)
