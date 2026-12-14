@@ -17,8 +17,8 @@ data class LedgerVerifyAddressState(
     val address: StringResource?,
     val transparentAddressLabel: StringResource,
     /**
-     * The transparent address the device shows next to [address], in full, when the app can derive
-     * it; null otherwise.
+     * The transparent address the device shows next to [address], in full; null when the key has no
+     * transparent component.
      */
     val transparentAddress: StringResource?,
     /**

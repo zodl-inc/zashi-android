@@ -13,6 +13,7 @@ import cash.z.ecc.android.sdk.ledger.LedgerZcashApp
 import cash.z.ecc.android.sdk.model.UnifiedFullViewingKey
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.common.model.LedgerPairingTimedOutException
+import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.provider.LedgerScannerProvider
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -32,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -420,6 +422,26 @@ class LedgerDeviceDataSourceTest {
 
             assertEquals(5.minutes.inWholeMilliseconds, currentTime)
             coVerify(exactly = 1) { connected.close() }
+        }
+
+    @Test
+    fun theAddressesToCompareAreTheOnesTheSdkDerivesForTheAppsNetwork() =
+        runTest {
+            val ufvk = UnifiedFullViewingKey("ufvk")
+            coEvery { LedgerDevice.expectedUnifiedAddress(ufvk, VersionInfo.NETWORK) } returns "u1shielded"
+            coEvery { LedgerDevice.expectedTransparentAddress(ufvk, VersionInfo.NETWORK) } returns "t1transparent"
+
+            assertEquals("u1shielded", dataSource.expectedAddress(ufvk))
+            assertEquals("t1transparent", dataSource.expectedTransparentAddress(ufvk))
+        }
+
+    @Test
+    fun aKeyWithoutATransparentComponentHasNoTransparentAddressToCompare() =
+        runTest {
+            val ufvk = UnifiedFullViewingKey("ufvk")
+            coEvery { LedgerDevice.expectedTransparentAddress(ufvk, any()) } returns null
+
+            assertNull(dataSource.expectedTransparentAddress(ufvk))
         }
 
     private fun checkedPairing(

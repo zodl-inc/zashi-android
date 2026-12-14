@@ -9,10 +9,10 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
-- [MOB-3000] Connecting a Ledger now ends with an address check. Zodl shows the account's address in full and asks the
-  Ledger to show its own. Nothing is added or reconnected until the Ledger approves it and you confirm that the
-  addresses match on the Ledger's screen. If they don't match, the Ledger rejects them or the connection is lost,
-  nothing is added.
+- [MOB-3000] Connecting a Ledger now ends with an address check. Zodl shows the account's private (shielded) and public
+  (transparent) addresses in full and asks the Ledger to show its own. Nothing is added or reconnected until the
+  Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the
+  Ledger rejects them or the connection is lost, nothing is added.
 
 ### Removed:
 

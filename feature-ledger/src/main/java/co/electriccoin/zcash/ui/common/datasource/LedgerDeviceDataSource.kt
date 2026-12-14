@@ -85,7 +85,13 @@ interface LedgerDeviceDataSource {
 
     /**
      * The account's external transparent address at index 0, which the Ledger shows next to
-     * [expectedAddress], or null when it cannot be derived on the phone. Uses no device.
+     * [expectedAddress], or null when [ufvk] has no transparent component. Uses no device.
+     *
+     * The device's reply carries only the unified address, so the user comparing this address with
+     * the device's screen is what ties the key's transparent component to the device; for an
+     * account other than account 0, nothing else does.
+     *
+     * @throws LedgerException.InvalidInput if [ufvk] does not decode for the app's network.
      */
     suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String?
 
@@ -200,12 +206,8 @@ class LedgerDeviceDataSourceImpl(
     override suspend fun expectedAddress(ufvk: UnifiedFullViewingKey): String =
         LedgerDevice.expectedUnifiedAddress(ufvk, VersionInfo.NETWORK)
 
-    /**
-     * Null for now (MOB-3000): the SDK offers no public way to read a transparent receiver from a
-     * key that is not imported yet, so the check shows only the shielded address, which is the one
-     * the SDK compares with the device's reply.
-     */
-    override suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String? = null
+    override suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String? =
+        LedgerDevice.expectedTransparentAddress(ufvk, VersionInfo.NETWORK)
 
     /**
      * Every transport opened here is closed on the way out, as in [pair]. The device shows the

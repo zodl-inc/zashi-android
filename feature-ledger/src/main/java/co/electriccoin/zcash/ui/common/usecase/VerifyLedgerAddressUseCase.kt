@@ -66,7 +66,7 @@ class VerifyLedgerAddressUseCase(
 /**
  * @property shielded the Orchard-only unified address the device shows for the account
  * @property transparent the account's external transparent address at index 0, which the device
- *           shows next to it, or null when the app cannot derive it on the phone
+ *           shows next to it, or null when the key has no transparent component
  */
 data class LedgerExpectedAddresses(
     val shielded: String,
