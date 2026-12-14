@@ -14,6 +14,7 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveTransactionSubmitStateUseCase
 import co.electriccoin.zcash.ui.common.usecase.ViewTransactionsAfterSuccessfulProposalUseCase
 import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
+import co.electriccoin.zcash.ui.design.util.asPrivacySensitive
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.withStyle
@@ -40,6 +41,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import co.electriccoin.zcash.ui.design.R as DesignR
 
 /**
  * The receipt and the medallion are optional: only the Quantum Safe migration sets them, every other progress state
@@ -91,6 +93,20 @@ class TransactionProgressPqMigrationTest {
     fun thePqMigrationShowsTheMovingMedallionWhileItIsSent() =
         runTest(UnconfinedTestDispatcher()) {
             assertEquals(QuantumSafeMedallionStyle.MOVING, progressOf(pqProposal(), submitState = null).medallion)
+        }
+
+    @Test
+    fun theMovingSubtitleHidesItsAmountUnderHideBalances() =
+        runTest(UnconfinedTestDispatcher()) {
+            val subtitle = progressOf(pqProposal(), submitState = null).subtitle
+
+            assertEquals(
+                stringRes(
+                    DesignR.string.pqMigration_progress_subtitleWithAmount,
+                    stringRes(Zatoshi(10_280_000L)).asPrivacySensitive()
+                ).withStyle(),
+                subtitle
+            )
         }
 
     @Test
