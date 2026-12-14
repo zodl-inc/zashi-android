@@ -33,6 +33,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
+@Suppress("TooManyFunctions")
 class ActivityMapper {
     fun createTransactionState(
         data: ActivityData,
@@ -63,8 +64,9 @@ class ActivityMapper {
                     bigIcon = getTransactionBigIcon(data),
                     smallIcon = null,
                     title = getTransactionTitle(data),
+                    titleColor = getTransactionTitleColor(data),
                     subtitle = getSubtitle(data.transaction.timestamp),
-                    isShielded = isTransactionShielded(data),
+                    isShielded = isTransactionShielded(data) && !data.isPqMove(),
                     value = getTransactionValue(data),
                     onClick = { onTransactionClick(data.transaction) },
                     isUnread = isTransactionUnread(data, restoreTimestamp),
@@ -119,6 +121,18 @@ class ActivityMapper {
 
     @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     private fun getTransactionBigIcon(data: ActivityData.ByTransaction) =
+        if (data.isPqMove()) {
+            when (data.transaction) {
+                is SendTransaction.Success -> R.drawable.ic_transaction_pq_move
+                is SendTransaction.Pending -> R.drawable.ic_transaction_pq_move_pending
+                else -> R.drawable.ic_transaction_pq_move_failed
+            }
+        } else {
+            getRegularTransactionBigIcon(data)
+        }
+
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
+    private fun getRegularTransactionBigIcon(data: ActivityData.ByTransaction) =
         when (val transaction = data.transaction) {
             is ReceiveTransaction.Success -> {
                 R.drawable.ic_transaction_received
@@ -196,6 +210,25 @@ class ActivityMapper {
 
     @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     private fun getTransactionTitle(data: ActivityData.ByTransaction) =
+        if (data.isPqMove()) {
+            when (data.transaction) {
+                is SendTransaction.Success -> stringRes(R.string.transaction_movedToPq)
+                is SendTransaction.Pending -> stringRes(R.string.transaction_history_movingToPq)
+                else -> stringRes(R.string.transaction_movingToPqFailed)
+            }
+        } else {
+            getRegularTransactionTitle(data)
+        }
+
+    private fun getTransactionTitleColor(data: ActivityData.ByTransaction) =
+        if (data.isPqMove() && data.transaction is SendTransaction.Failed) {
+            StringResourceColor.NEGATIVE
+        } else {
+            StringResourceColor.PRIMARY
+        }
+
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
+    private fun getRegularTransactionTitle(data: ActivityData.ByTransaction) =
         when (val transaction = data.transaction) {
             is ReceiveTransaction.Success -> {
                 stringRes(R.string.transaction_received)
@@ -323,7 +356,12 @@ class ActivityMapper {
             .none { output -> output.pool == TransactionPool.TRANSPARENT } &&
             data.transaction !is ShieldTransaction
 
-    private fun getTransactionValue(data: ActivityData.ByTransaction): StyledStringResource? {
+    private fun getTransactionValue(data: ActivityData.ByTransaction): StyledStringResource? =
+        data.pqTransparentReceived()?.let {
+            stringRes(it).withStyle(StyledStringStyle(color = StringResourceColor.PRIMARY))
+        } ?: getRegularTransactionValue(data)
+
+    private fun getRegularTransactionValue(data: ActivityData.ByTransaction): StyledStringResource? {
         val swapStatus = data.metadata.swapMetadata?.status
         val transaction = data.transaction
         val isAmountHidden =
@@ -357,5 +395,21 @@ class ActivityMapper {
         }
     }
 }
+
+/**
+ * A move of funds to our own PQ transparent address (MOB-2979), recognised by the SDK's
+ * [cash.z.ecc.android.sdk.model.TransactionOverview.pqTransparentReceived].
+ *
+ * RUST-PQ(activity): only the PQ mock fills that field today; core fills it once it scans PQ outputs or the SDK records
+ * its own migration at submit (see docs/pq-core-dependencies.md in the SDK).
+ */
+private fun ActivityData.ByTransaction.isPqMove() = pqTransparentReceived() != null
+
+/**
+ * The amount that arrived at our PQ transparent address, shown without a minus in every phase of the move, failed
+ * included; null when this row is not a PQ move.
+ */
+private fun ActivityData.ByTransaction.pqTransparentReceived() =
+    (transaction as? SendTransaction)?.overview?.pqTransparentReceived?.takeIf { metadata.swapMetadata == null }
 
 private const val MONTH_THRESHOLD = 30

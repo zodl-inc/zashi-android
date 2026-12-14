@@ -10,6 +10,7 @@ import co.electriccoin.zcash.ui.common.model.SynchronizerError
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.WalletSnapshot
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.CrashReportingStorageProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.HomeMessageCacheRepository
@@ -51,6 +52,7 @@ class GetHomeMessageUseCase(
     private val migrationHomeMessageSource: MigrationHomeMessageSource,
     private val votingHomeMessageSource: VotingHomeMessageSource,
     private val observeOhttpOptInVisible: ObserveOhttpOptInVisibleUseCase,
+    private val pqMigrationEntry: PqMigrationEntry,
 ) {
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun observe(): Flow<HomeMessageData?> =
@@ -65,11 +67,13 @@ class GetHomeMessageUseCase(
                         votingHomeMessageSource.observeIsCoinholderPollingMessageVisible(),
                         crashReportingStorageProvider.observe().map { it == null },
                         observeOhttpOptInVisible(),
-                    ) { isCoinholderPollingVisible, isCrashReportingVisible, isOhttpOptInVisible ->
+                        observeIsPqPromptVisible(),
+                    ) { isCoinholderPollingVisible, isCrashReportingVisible, isOhttpOptInVisible, isPqVisible ->
                         TrailingPrioritizedInputs(
                             isCoinholderPollingVisible,
                             isCrashReportingVisible,
                             isOhttpOptInVisible,
+                            isPqVisible,
                         )
                     },
                 ) { runtimeMessage, backup, isTorAvailable, isCCAvailable, trailing ->
@@ -81,6 +85,7 @@ class GetHomeMessageUseCase(
                         isCoinholderPollingVisible = trailing.isCoinholderPollingVisible,
                         isCrashReportingVisible = trailing.isCrashReportingVisible,
                         isOhttpOptInVisible = trailing.isOhttpOptInVisible,
+                        isPqMigrationVisible = trailing.isPqMigrationVisible,
                     )
                 }
 
@@ -104,6 +109,16 @@ class GetHomeMessageUseCase(
         }.debounce(1.seconds)
             .distinctUntilChanged()
             .map { message -> prioritizeMessage(message) }
+
+    /** The PQ prompt also waits for a full sync (MOB-2974): while the wallet is catching up, funds may be missing. */
+    private fun observeIsPqPromptVisible(): Flow<Boolean> =
+        combine(
+            pqMigrationEntry.observeIsHomePromptVisible(),
+            walletSnapshotDataSource
+                .observe()
+                .map { it?.status == Synchronizer.Status.SYNCED }
+                .distinctUntilChanged()
+        ) { isPromptVisible, isSynced -> isPromptVisible && isSynced }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeShieldFundsMessage() =
@@ -149,6 +164,7 @@ class GetHomeMessageUseCase(
         val isCoinholderPollingVisible: Boolean,
         val isCrashReportingVisible: Boolean,
         val isOhttpOptInVisible: Boolean,
+        val isPqMigrationVisible: Boolean,
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -288,15 +304,27 @@ internal fun createHomeMessage(
     isCoinholderPollingVisible: Boolean,
     isCrashReportingVisible: Boolean,
     isOhttpOptInVisible: Boolean = false,
+    isPqMigrationVisible: Boolean = false,
 ): HomeMessageData? =
     when {
         backup is WalletBackupData.Available -> HomeMessageData.Backup
+
         runtimeMessage != null -> runtimeMessage
+
         isCoinholderPollingVisible -> HomeMessageData.CoinholderPolling
+
         isTorVisible -> HomeMessageData.EnableTor
+
         isCurrencyConversionEnabled -> HomeMessageData.EnableCurrencyConversion
+
         isCrashReportingVisible -> HomeMessageData.CrashReport
+
         isOhttpOptInVisible -> HomeMessageData.OhttpOptIn
+
+        // The Quantum Safe prompt ranks last, as on iOS: every status message, the backup reminder, shield funds, the
+        // Orchard migration banner and every opt-in message goes first.
+        isPqMigrationVisible -> HomeMessageData.PqMigration
+
         else -> null
     }
 
@@ -327,7 +355,8 @@ internal fun prioritizeHomeMessage(
             null
         }
 
-        message is RuntimeMessage || message is HomeMessageData.Backup -> {
+        // The Quantum Safe prompt bypasses the hysteresis too: a sync message shown before it must not hide it.
+        message is RuntimeMessage || message is HomeMessageData.Backup || message is HomeMessageData.PqMigration -> {
             message
         }
 

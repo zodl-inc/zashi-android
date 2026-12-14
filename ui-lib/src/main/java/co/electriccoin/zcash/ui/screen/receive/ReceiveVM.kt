@@ -11,28 +11,36 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToRequestZecUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.util.ImageResource
+import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByAddress
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressState.ColorMode.DEFAULT
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressState.ColorMode.HW_WALLET
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressState.ColorMode.ZASHI
+import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.PqTransparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Sapling
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Transparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Unified
 import co.electriccoin.zcash.ui.screen.receive.info.ShieldedAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.receive.info.TransparentAddressInfoArgs
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -43,15 +51,29 @@ class ReceiveVM(
     private val navigateToRequestZec: NavigateToRequestZecUseCase,
     private val viewOnlyContent: ViewOnlyContent,
     private val observeAccountIcon: ObserveAccountIconUseCase,
+    private val pqMigrationEntry: PqMigrationEntry,
+    isPqAvailable: ObserveIsPqAvailableUseCase,
 ) : ViewModel() {
     private val expandedIndex = MutableStateFlow(0)
+
+    /** The PQ address, requested only while PQ is available ([ObserveIsPqAvailableUseCase]); null otherwise. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val pqAddress =
+        isPqAvailable.observe().flatMapLatest { isAvailable ->
+            if (isAvailable) {
+                flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
+            } else {
+                flowOf<String?>(null)
+            }
+        }
 
     internal val state =
         combine(
             expandedIndex,
             observeSelectedWalletAccount.require(),
-            observeAccountIcon.observeAll()
-        ) { expandedIndex, account, colors ->
+            observeAccountIcon.observeAll(),
+            pqAddress,
+        ) { expandedIndex, account, colors, pqAddress ->
             val icon =
                 if (account is ZodlAccount) {
                     imageRes(R.drawable.ic_zec_round_full)
@@ -77,6 +99,16 @@ class ReceiveVM(
                             isExpanded = expandedIndex == 1,
                             onClick = { onAddressClick(1) }
                         ),
+                        pqAddress?.takeIf { account is ZodlAccount }?.let {
+                            createAddressState(
+                                account = account,
+                                icon = icon,
+                                address = it,
+                                type = PqTransparent,
+                                isExpanded = expandedIndex == 2,
+                                onClick = { onAddressClick(2) }
+                            )
+                        },
                     ),
                 isLoading = false,
                 onBack = ::onBack
@@ -105,38 +137,10 @@ class ReceiveVM(
     ) = ReceiveAddressState(
         icon = icon,
         title =
-            when (account) {
-                is KeystoneAccount -> {
-                    if (type == Unified) {
-                        stringRes(R.string.accounts_keystone_shieldedAddress)
-                    } else {
-                        stringRes(R.string.accounts_keystone_transparentAddress)
-                    }
-                }
-
-                is LedgerAccount -> {
-                    if (type == Unified) {
-                        stringRes(R.string.accounts_ledger_shieldedAddress)
-                    } else {
-                        stringRes(R.string.accounts_ledger_transparentAddress)
-                    }
-                }
-
-                is ViewOnlyAccount -> {
-                    if (type == Unified) {
-                        viewOnlyContent.receiveShieldedTitle
-                    } else {
-                        viewOnlyContent.receiveTransparentTitle
-                    }
-                }
-
-                is ZodlAccount -> {
-                    if (type == Unified) {
-                        stringRes(R.string.accounts_zashi_shieldedAddress)
-                    } else {
-                        stringRes(R.string.accounts_zashi_transparentAddress)
-                    }
-                }
+            if (type == PqTransparent) {
+                stringRes(R.string.pqMigration_receive_title)
+            } else {
+                accountTitle(account, type)
             },
         subtitle = stringResByAddress(value = address),
         isShielded = type == Unified,
@@ -170,13 +174,56 @@ class ReceiveVM(
                         }
                     }
 
-                    Transparent -> {
+                    Transparent,
+                    PqTransparent -> {
                         R.drawable.ic_receive_zcash_info
                     }
                 },
                 onClick = { onAddressInfoClick(type) }
             )
     )
+
+    private fun accountTitle(
+        account: WalletAccount,
+        type: ReceiveAddressType
+    ): StringResource {
+        val isShielded = type == Unified
+        return when (account) {
+            is KeystoneAccount -> {
+                stringRes(
+                    if (isShielded) {
+                        R.string.accounts_keystone_shieldedAddress
+                    } else {
+                        R.string.accounts_keystone_transparentAddress
+                    }
+                )
+            }
+
+            is LedgerAccount -> {
+                stringRes(
+                    if (isShielded) {
+                        R.string.accounts_ledger_shieldedAddress
+                    } else {
+                        R.string.accounts_ledger_transparentAddress
+                    }
+                )
+            }
+
+            is ViewOnlyAccount -> {
+                if (isShielded) viewOnlyContent.receiveShieldedTitle else viewOnlyContent.receiveTransparentTitle
+            }
+
+            is ZodlAccount -> {
+                stringRes(
+                    if (isShielded) {
+                        R.string.accounts_zashi_shieldedAddress
+                    } else {
+                        R.string.accounts_zashi_transparentAddress
+                    }
+                )
+            }
+        }
+    }
 
     private fun onRequestClick(addressType: ReceiveAddressType) = navigateToRequestZec(addressType.ordinal)
 
@@ -193,6 +240,8 @@ class ReceiveVM(
             Unified -> navigationRouter.forward(ShieldedAddressInfoArgs)
 
             Transparent -> navigationRouter.forward(TransparentAddressInfoArgs)
+
+            PqTransparent -> pqMigrationEntry.navigateToAddressInfo()
         }
     }
 }

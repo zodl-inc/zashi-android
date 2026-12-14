@@ -16,6 +16,7 @@ import co.electriccoin.zcash.di.useCaseModule
 import co.electriccoin.zcash.di.viewModelModule
 import co.electriccoin.zcash.ledger.di.featureLedgerModule
 import co.electriccoin.zcash.migration.di.featureMigrationModule
+import co.electriccoin.zcash.pqmigration.di.featurePqMigrationModule
 import co.electriccoin.zcash.spackle.StrictModeCompat
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.spackle.process.ProcessNameCompat
@@ -91,6 +92,7 @@ class ZcashApplication : CoroutineApplication() {
                 mapperModule,
                 viewModelModule,
                 featureMigrationModule,
+                featurePqMigrationModule,
                 featureVotingModule,
                 featureLedgerModule,
                 featureViewingKeyModule

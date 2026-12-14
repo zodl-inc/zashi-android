@@ -13,6 +13,7 @@ import co.electriccoin.zcash.di.useCaseModule
 import co.electriccoin.zcash.di.viewModelModule
 import co.electriccoin.zcash.ledger.di.featureLedgerModule
 import co.electriccoin.zcash.migration.di.featureMigrationModule
+import co.electriccoin.zcash.pqmigration.di.featurePqMigrationModule
 import co.electriccoin.zcash.test.ZcashUiTestRunner
 import co.electriccoin.zcash.viewingkey.di.featureViewingKeyModule
 import co.electriccoin.zcash.voting.di.featureVotingModule
@@ -45,6 +46,7 @@ class ZcashUiTestApplication : Application() {
                 mapperModule,
                 viewModelModule,
                 featureMigrationModule,
+                featurePqMigrationModule,
                 featureVotingModule,
                 featureLedgerModule,
                 featureViewingKeyModule

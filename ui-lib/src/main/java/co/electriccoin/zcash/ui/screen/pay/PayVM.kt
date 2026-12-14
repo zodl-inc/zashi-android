@@ -19,6 +19,8 @@ import co.electriccoin.zcash.ui.common.model.canSpend
 import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
@@ -40,6 +42,7 @@ import co.electriccoin.zcash.ui.common.usecase.resolve
 import co.electriccoin.zcash.ui.common.viewmodel.MaxAmountRequester
 import co.electriccoin.zcash.ui.common.viewmodel.MaxFeedbackController
 import co.electriccoin.zcash.ui.common.viewmodel.MaxFillPolicy
+import co.electriccoin.zcash.ui.common.viewmodel.PqSpendWarningGate
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.InnerTextFieldState
 import co.electriccoin.zcash.ui.design.component.MaxFeedback
@@ -47,10 +50,12 @@ import co.electriccoin.zcash.ui.design.component.MaxTooManyNotesSheetState
 import co.electriccoin.zcash.ui.design.component.MaxVariant
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.TextSelection
+import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.pay.info.PayInfoArgs
+import co.electriccoin.zcash.ui.screen.reviewtransaction.PqSpendFlow
 import co.electriccoin.zcash.ui.screen.swap.SwapCancelState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -88,6 +93,8 @@ internal class PayVM(
     private val navigateToSwapAssetPicker: NavigateToSwapAssetPickerUseCase,
     private val navigateToSwapRefundWarning: NavigateToSwapRefundWarningUseCase,
     private val getMaxSendAmount: GetMaxSendAmountUseCase,
+    pqTestTools: PqTestToolsRepository,
+    pqSpendWarnings: PqSpendWarningRepository,
 ) : ViewModel() {
     // VM-owned state. The externally-observed `swapAssets`/`account`/`isABHintVisible` fields are
     // injected by the `state` combine below, so the VM only ever updates the fields it owns.
@@ -140,6 +147,16 @@ internal class PayVM(
 
     /** Emits when the screen should focus the amount field (the sheet's OK). */
     val amountFocusRequests: SharedFlow<Unit> = maxFeedback.focusRequests
+
+    private val pqSpendWarning =
+        PqSpendWarningGate(
+            flow = PqSpendFlow.PAYMENT,
+            pqTestTools = pqTestTools,
+            warnings = pqSpendWarnings,
+        )
+
+    /** The PQ spending warning over the form after a Review tap that spends PQ transparent funds, or null. */
+    val pqSpendingWarning: StateFlow<ZashiConfirmationState?> = pqSpendWarning.sheet
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val isABHintVisible =
@@ -633,7 +650,10 @@ internal class PayVM(
         internalState.update { it.copy(amount = amount, fiatAmount = fiat) }
     }
 
-    /** Gates the quote request behind the refund warning before the CTA starts spinning. */
+    /**
+     * Gates the quote request behind the refund warning and then the PQ spending warning, before the CTA starts
+     * spinning. The PQ check uses the ZEC equivalent of the requested amount at current prices.
+     */
     private fun onRequestSwapQuoteClick(amount: BigDecimal, fiatAmount: BigDecimal?, address: String) =
         viewModelScope.launch {
             // Leaving the form must not let a late Max rewrite the amount that is being quoted.
@@ -641,6 +661,9 @@ internal class PayVM(
             val asset = internalState.value.asset ?: return@launch
             val slippage = internalState.value.slippage
             if (!navigateToSwapRefundWarning(fiatAmount = fiatAmount, mode = SwapMode.EXACT_OUTPUT)) {
+                return@launch
+            }
+            if (!pqSpendWarning.confirm(selectedAccount.value, zecEquivalentOf(amount)?.let(::Zatoshi))) {
                 return@launch
             }
             var revision: MaxRevision = MaxRevision.None

@@ -323,6 +323,17 @@ private fun QrCodePanel(
                         onLongClick = { state.onAddressCopy(state.walletAddress.address) }
                     )
         )
+
+        state.warning?.let {
+            Spacer(modifier = Modifier.height(ZcashTheme.dimens.spacingDefault))
+
+            Text(
+                text = it.getValue(),
+                color = ZashiColors.Text.textError,
+                style = ZashiTypography.textXs,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -401,6 +412,6 @@ private fun WalletAddress.toAddressType() =
     when (this) {
         is WalletAddress.Unified -> AddressType.UNIFIED
         is WalletAddress.Sapling -> AddressType.SAPLING
-        is WalletAddress.Transparent -> AddressType.TRANSPARENT
+        is WalletAddress.Transparent, is WalletAddress.PqTransparent -> AddressType.TRANSPARENT
         else -> error("Unsupported address type: $this")
     }

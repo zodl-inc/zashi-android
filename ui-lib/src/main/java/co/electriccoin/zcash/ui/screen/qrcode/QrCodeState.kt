@@ -13,6 +13,8 @@ sealed class QrCodeState {
         val title: StringResource,
         val formatterAddress: StyledStringResource,
         val walletAddress: WalletAddress,
+        /** A red line under the address, such as the limited-support warning of the PQ Transparent address. */
+        val warning: StringResource? = null,
         val onAddressCopy: (String) -> Unit,
         val onQrCodeShare: (String) -> Unit,
         val onBack: () -> Unit,

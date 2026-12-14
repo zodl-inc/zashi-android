@@ -4,6 +4,7 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
@@ -100,6 +101,36 @@ class GetBalancePoolsUseCaseTest {
                 "switching to account B, missing from the balances map, must emit null, not account A's balance",
             )
 
+            job.cancelAndJoin()
+        }
+
+    @Test
+    fun theQuantumSafeFundsCountInTheTotalWithTheirPendingPart() =
+        runTest {
+            val balance =
+                balancesFor(accountAUuid, available = 500_000L).getValue(accountAUuid).copy(
+                    pqTransparent = PqTransparentBalance(spendable = Zatoshi(200_000L), pending = Zatoshi(30_000L))
+                )
+            val synchronizer =
+                mockk<Synchronizer> {
+                    every { walletBalances } returns MutableStateFlow(mapOf(accountAUuid to balance))
+                }
+            val useCase =
+                GetBalancePoolsUseCase(
+                    synchronizerProvider =
+                        mockk { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) },
+                    accountDataSource =
+                        mockk { every { selectedAccount } returns MutableStateFlow(account(accountAUuid)) },
+                    persistableWalletProvider =
+                        mockk { every { persistableWallet } returns MutableStateFlow(mockk(relaxed = true)) },
+                )
+
+            val emissions = mutableListOf<BalancePools?>()
+            val job = launch { useCase.observe().collect { emissions += it } }
+            advanceUntilIdle()
+
+            assertEquals(Zatoshi(230_000L), emissions.last()?.pqTransparent)
+            assertEquals(Zatoshi(730_000L), emissions.last()?.total)
             job.cancelAndJoin()
         }
 }

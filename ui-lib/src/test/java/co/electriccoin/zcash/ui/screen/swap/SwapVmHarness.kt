@@ -15,6 +15,9 @@ import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
+import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
@@ -63,7 +66,9 @@ internal fun swapVmHarness(
     assets: SwapAssetsData = SwapAssetTestFixture.assetsData(),
     refundWarningResult: Boolean = true,
     account: WalletAccount? = mockk(relaxed = true) { every { isSpendable } returns true },
-    preselectResult: CompletableDeferred<SwapAsset>? = null
+    preselectResult: CompletableDeferred<SwapAsset>? = null,
+    pqTestTools: FakePqTestToolsRepository = FakePqTestToolsRepository(),
+    pqSpendWarnings: PqSpendWarningRepository = PqSpendWarningRepositoryImpl(),
 ): SwapVmHarness {
     val assetsRef = arrayOf(assets)
     val navigateToSlippage =
@@ -140,7 +145,8 @@ internal fun swapVmHarness(
             requestSwapQuote = requestSwapQuote,
             cancelSwap = cancelSwap,
             navigateToSwapQuoteIfAvailable = navigateToSwapQuoteIfAvailable,
-            navigationRouter = navigationRouter
+            navigationRouter = navigationRouter,
+            pqTestTools = pqTestTools,
         )
 
     // The VM exposes its callbacks only through SwapVMMapper.createState; capture the callbacks
@@ -184,6 +190,8 @@ internal fun swapVmHarness(
             navigateToSwapRefundWarning = navigateToSwapRefundWarning,
             getMaxSendAmount = getMaxSendAmount,
             navigateToTooManyNotes = navigateToTooManyNotes,
+            pqTestTools = pqTestTools,
+            pqSpendWarnings = pqSpendWarnings,
         )
     return harness
 }
@@ -204,6 +212,7 @@ internal class SwapVmHarness(
     val cancelSwap: CancelSwapUseCase,
     val navigateToSwapQuoteIfAvailable: NavigateToSwapQuoteIfAvailableUseCase,
     val navigationRouter: NavigationRouter,
+    val pqTestTools: FakePqTestToolsRepository,
 ) {
     lateinit var vm: SwapVM
     lateinit var capturedState: InternalState

@@ -11,6 +11,7 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
@@ -19,6 +20,7 @@ import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType
 import co.electriccoin.zcash.ui.util.CURRENCY_TICKER
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -109,6 +111,27 @@ class QrCodeVMTest {
                     centerIcon = R.drawable.ic_zec_qr_transparent
                 )
             }
+        }
+
+    @Test
+    fun theQrOfThePqTransparentAddressCarriesTheLimitedSupportWarning() =
+        runTest(dispatcher) {
+            val vm = startedVm(addressType = ReceiveAddressType.PqTransparent, pqAddress = "tu1pqaddress")
+
+            val state = assertIs<QrCodeState.Prepared>(vm.state.value)
+            assertIs<WalletAddress.PqTransparent>(state.walletAddress)
+            assertEquals(
+                StringResource.ByResource(R.string.pqMigration_qr_limitedSupport, emptyList()),
+                state.warning
+            )
+        }
+
+    @Test
+    fun otherAddressesCarryNoWarning() =
+        runTest(dispatcher) {
+            val vm = startedVm(addressType = ReceiveAddressType.Transparent)
+
+            assertEquals(null, assertIs<QrCodeState.Prepared>(vm.state.value).warning)
         }
 
     @Test
@@ -228,6 +251,7 @@ class QrCodeVMTest {
         shareQR: ShareQRUseCase = mockk(relaxed = true),
         router: FakeNavigationRouter = FakeNavigationRouter(),
         viewOnlyContent: ViewOnlyContent = mockk(relaxed = true),
+        pqAddress: String? = null,
     ): QrCodeVM {
         val observeSelectedWalletAccount =
             mockk<ObserveSelectedWalletAccountUseCase> {
@@ -241,6 +265,11 @@ class QrCodeVMTest {
                 navigationRouter = router,
                 shareQR = shareQR,
                 viewOnlyContent = viewOnlyContent,
+                pqMigrationEntry =
+                    mockk<PqMigrationEntry> {
+                        every { isEnabled } returns (pqAddress != null)
+                        coEvery { getPqAddress() } returns pqAddress
+                    },
             )
         backgroundScope.launch { vm.state.collect { } }
         advanceUntilIdle()

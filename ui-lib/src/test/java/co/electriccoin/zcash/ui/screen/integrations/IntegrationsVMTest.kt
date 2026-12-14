@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.integrations
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
@@ -10,13 +11,17 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletRestoringStateUseCase
 import co.electriccoin.zcash.ui.common.usecase.Status
 import co.electriccoin.zcash.ui.design.util.StringResource
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,9 +123,73 @@ class IntegrationsVMTest {
             assertEquals(R.string.integrations_redeemGift, items[0].title.resourceId())
         }
 
+    @Test
+    fun postQuantumIsTheFirstRowAndOpensTheMigrationWhenThereIsSomethingToMove() =
+        runTest {
+            val entry = pqEntry(PqMoveState(Zatoshi(0L), hasMovableFunds = true))
+            val vm = vm(zashi(), pqMigrationEntry = entry)
+            collect(vm)
+
+            val items = assertNotNull(vm.state.value).items
+            assertEquals(4, items.size)
+            assertEquals(
+                co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe,
+                items[0].title.resourceId()
+            )
+            assertEquals(true, items[0].isEnabled)
+
+            items[0].onClick?.invoke()
+            coVerify(exactly = 1) { entry.navigateToPqMigration() }
+        }
+
+    // Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is not shown at all.
+    @Test
+    fun quantumSafeRowIsHiddenForKeystoneAndLedgerAccounts() =
+        runTest {
+            listOf(keystone(), ledger()).forEach { account ->
+                // The real entry reports no move state for these accounts.
+                val vm = vm(account, Status.UNAVAILABLE, pqEntry(null))
+                collect(vm)
+
+                val items = assertNotNull(vm.state.value).items
+                assertEquals(2, items.size)
+                assertEquals(
+                    false,
+                    items.any {
+                        (it.title as? StringResource.ByResource)?.resource ==
+                            co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe
+                    }
+                )
+            }
+        }
+
+    @Test
+    fun noPostQuantumRowBeforeNu8() =
+        runTest {
+            val vm = vm(zashi())
+            collect(vm)
+
+            assertEquals(3, assertNotNull(vm.state.value).items.size)
+        }
+
+    @Test
+    fun thePostQuantumRowIsHiddenOnceNothingIsLeftToMove() =
+        runTest {
+            val vm = vm(zashi(), pqMigrationEntry = pqEntry(PqMoveState(Zatoshi(10L), hasMovableFunds = false)))
+            collect(vm)
+
+            assertEquals(3, assertNotNull(vm.state.value).items.size)
+        }
+
+    private fun pqEntry(moveState: PqMoveState?) =
+        mockk<PqMigrationEntry>(relaxed = true) {
+            every { observeMoveState() } returns MutableStateFlow(moveState)
+        }
+
     private fun vm(
         selectedAccount: WalletAccount,
         flexaStatus: Status = Status.DISABLED,
+        pqMigrationEntry: PqMigrationEntry = pqEntry(null),
     ) =
         IntegrationsVM(
             getWalletRestoringState =
@@ -137,6 +206,7 @@ class IntegrationsVMTest {
                 },
             navigationRouter = mockk<NavigationRouter>(relaxed = true),
             viewOnlyContent = mockk(relaxed = true),
+            pqMigrationEntry = pqMigrationEntry,
         )
 
     private fun zashi() =

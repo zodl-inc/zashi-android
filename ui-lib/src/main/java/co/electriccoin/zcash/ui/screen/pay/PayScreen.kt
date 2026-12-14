@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.electriccoin.zcash.ui.common.appbar.ZashiTopAppBarVM
+import co.electriccoin.zcash.ui.design.component.ZashiConfirmationBottomSheet
 import co.electriccoin.zcash.ui.design.component.ZashiMaxTooManyNotesSheet
 import co.electriccoin.zcash.ui.screen.balances.BalanceWidgetArgs
 import co.electriccoin.zcash.ui.screen.balances.BalanceWidgetVM
@@ -34,6 +35,7 @@ fun PayScreen() {
     val appBarState by appBarVM.state.collectAsStateWithLifecycle()
     val cancelState by vm.cancelState.collectAsStateWithLifecycle()
     val maxSheetState by vm.maxSheetState.collectAsStateWithLifecycle()
+    val pqSpendingWarning by vm.pqSpendingWarning.collectAsStateWithLifecycle()
     val amountFocusRequester = remember { FocusRequester() }
     state?.let { PayView(it, balanceState, appBarState, amountFocusRequester) }
     BackHandler(state != null) { state?.onBack?.invoke() }
@@ -43,6 +45,7 @@ fun PayScreen() {
         focusRequests = vm.amountFocusRequests,
         focusRequester = amountFocusRequester
     )
+    ZashiConfirmationBottomSheet(pqSpendingWarning)
 }
 
 @Serializable

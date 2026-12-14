@@ -170,6 +170,7 @@
     <string name="authentication_use_case_export_data">Export Private Data feature</string>
     <string name="authentication_use_case_seed_recovery">Seed Recovery feature</string>
     <string name="authentication_use_case_send_funds">Send Funds feature</string>
+    <string name="authentication_use_case_move_funds">Move Funds feature</string>
     <string name="authentication_use_case_vote_submission">Vote submission</string>
     <string name="authentication_use_case_adress_book">Address Book feature</string>
     <string name="authentication_use_case_tax_export">Tax export</string>
@@ -201,7 +202,6 @@
     <string name="balance_breakdown_pool_sapling">Sapling</string>
     <string name="balance_breakdown_pool_transparent">Transparent</string>
     <string name="balance_breakdown_pool_ironwood">Ironwood</string>
-    <string name="balance_breakdown_got_it">Got it</string>
 
     <!-- ===== choose_server ===== -->
     <string name="serverSetup_title">Server</string>
@@ -775,6 +775,9 @@
     <string name="send_amount">Amount</string>
     <string name="send_amount_hint"><xliff:g id="currency" example="ZEC">%1$s</xliff:g></string>
     <string name="send_error_invalidAmount">Invalid amount</string>
+    <string name="send_error_ledgerZeroAmount">Your Ledger can’t send 0 ZEC. Enter an amount above 0.</string>
+    <string name="send_error_ledgerTexAddress">Your Ledger can’t send to TEX addresses.</string>
+    <string name="send_error_keystoneTexAddress">Your Keystone can’t send to TEX addresses.</string>
     <string name="send_message">Message</string>
     <string name="send_memoPlaceholder">Write encrypted message here…</string>
     <string name="send_memo_bytes_counter">
@@ -794,6 +797,17 @@
     <string name="send_orchardWarning_message">We recommend migrating your funds first to avoid leaking the transaction amount on-chain.</string>
     <string name="send_orchardWarning_continue">Continue anyway</string>
     <string name="send_orchardWarning_cancel">Cancel</string>
+    <string name="pqSpend_warning_title_send">This Send Uses PQ Transparent Funds</string>
+    <string name="pqSpend_warning_title_payment">This Payment Uses PQ Transparent Funds</string>
+    <string name="pqSpend_warning_title_swap">This Swap Uses PQ Transparent Funds</string>
+    <string name="pqSpend_warning_message_send">Your shielded balance isn\'t enough, so this send uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_send_part">Your shielded balance isn\'t enough, so part of this send uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_payment">Your shielded balance isn\'t enough, so this payment uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_payment_part">Your shielded balance isn\'t enough, so part of this payment uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_swap">Your shielded balance isn\'t enough, so this swap uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_message_swap_part">Your shielded balance isn\'t enough, so part of this swap uses your PQ transparent funds. The amount and your PQ transparent address will be public on the blockchain.</string>
+    <string name="pqSpend_warning_continue">Continue Anyway</string>
+    <string name="pqSpend_warning_cancel">Cancel</string>
     <string name="send_amountSummary">Total Amount</string>
     <string name="accounts_sendingFrom">Send from</string>
     <string name="send_confirmation_sending_title">Sending…</string>
@@ -871,6 +885,8 @@
     <string name="settings_addressBook">Address Book</string>
     <string name="settings_whats_new">What\'s New</string>
     <string name="settings_coinholderPolling" tools:ignore="MissingTranslation">Beta: Coinholder Polling</string>
+    <string name="integrations_quantumSafe">Post Quantum</string>
+    <string name="integrations_quantumSafeSubtitle">Move funds to your Post Quantum (PQ) transparent address.</string>
     <string name="settings_troubleshooting_menu_content_description">Additional settings</string>
     <string name="settings_troubleshooting_rescan">Rescan blockchain</string>
     <string name="settings_troubleshooting_enable_background_sync">Background sync</string>
@@ -944,6 +960,7 @@
     <string name="swap_quoteUnavailable">We tried but couldn\’t get a quote for a payment with your parameters. You can adjust the price tolerance or try again later.</string>
     <string name="swap_quoteUnavailableSwap">We tried but couldn\’t get a quote for a swap with your parameters. You can adjust the price tolerance or try again later.</string>
     <string name="swapAndPay_quoteUnavailable">Quote Unavailable</string>
+    <string name="swap_error_ledgerMemoNoteDeposit">The only quote for this swap comes from a provider your Ledger can’t safely sign for. Try a different amount or asset, or try again later.</string>
     <string name="swapAndPay_cancelPayment">Cancel payment</string>
     <string name="swapAndPay_editPayment">Edit payment</string>
     <string name="swapAndPay_editSwap">Edit swap</string>
@@ -1004,8 +1021,8 @@
 
     <!-- ===== tex_unsupported ===== -->
     <string name="texKeystone_title">Unsupported Address Type</string>
-    <string name="texKeystone_warn1">Keystone doesn\'t currently support transfers to Binance TEX addresses.</string>
-    <string name="texLedger_warn1">Ledger doesn\'t currently support transfers to Binance TEX addresses.</string>
+    <string name="texKeystone_warn1">Keystone doesn\'t currently support transfers to TEX addresses.</string>
+    <string name="texLedger_warn1">Ledger doesn\'t currently support transfers to TEX addresses.</string>
     <string name="texKeystone_warn2">Please use the steps below to complete your transaction.</string>
     <string name="texKeystone_workaround">Workaround Steps</string>
     <string name="tex_unsupported_step_1_badge">Step 1</string>
@@ -1050,6 +1067,8 @@
     <string name="transaction_migrated">Migrated</string>
     <string name="transaction_migrating">Migrating</string>
     <string name="transaction_migrationFailed">Migration Failed</string>
+    <string name="transaction_movedToPq">Moved to PQ Transparent</string>
+    <string name="transaction_movingToPqFailed">Move to PQ Transparent Failed</string>
     <string name="transaction_received">Received</string>
     <string name="transaction_receiving">Receiving</string>
     <string name="transaction_failedReceive">Receive failed</string>
@@ -1154,6 +1173,7 @@
     <string name="transaction_history_noteSplitting">Splitting Balance…</string>
     <string name="transaction_history_noteSplitFailed">Split Failed</string>
     <string name="transaction_history_migrating">Migrating…</string>
+    <string name="transaction_history_movingToPq">Moving to PQ Transparent</string>
     <string name="transaction_history_receiving">Receiving…</string>
     <string name="transaction_history_receiving_failed">Receiving failed</string>
     <string name="transaction_history_shielding">Shielding…</string>
@@ -1414,6 +1434,96 @@ Your vote can no longer be submitted.</string>
 
     <!-- ===== whats_new ===== -->
     <string name="whats_new_title">What\'s new</string>
+
+    <!-- ===== pqMigration (post-quantum transparent migration flow) ===== -->
+    <string name="home_message_pqMigration_title">New post-quantum addresses</string>
+    <string name="home_message_pqMigration_subtitle">A new home for transparent funds.</string>
+    <string name="home_message_pqMigration_button">View</string>
+    <string name="pqMigration_announcement_title">Say Hello to Post Quantum</string>
+    <string name="pqMigration_announcement_body">Your wallet now has a new transparent address, designed with future quantum computers in mind.</string>
+    <string name="pqMigration_announcement_point1_title">Post-Quantum Transparent Address</string>
+    <string name="pqMigration_announcement_point1_text">Uses Bonsai, a new post-quantum signature scheme designed to resist quantum attacks.</string>
+    <string name="pqMigration_announcement_point2_title">Choose which funds to move</string>
+    <string name="pqMigration_announcement_point2_text">Move transparent or shielded funds. Return them to your shielded balance anytime.</string>
+    <string name="pqMigration_announcement_point3_title">Moving shielded ZEC makes it public</string>
+    <string name="pqMigration_announcement_point3_text">Shielded funds moved to your PQ address become transparent and public.</string>
+    <string name="pqMigration_announcement_point4_title">Funds are spendable</string>
+    <string name="pqMigration_announcement_point4_text">Post-quantum transparent funds stay spendable until a PQ shielded pool arrives.</string>
+    <string name="pqMigration_help_title">Moving Funds to a Post Quantum Transparent Address</string>
+    <string name="pqMigration_help_body">Choose which balances to move, and how much.</string>
+    <string name="pqMigration_help_point1_title">Move all or part</string>
+    <string name="pqMigration_help_point1_text">Select a balance to move all of it, or edit the amount to move less.</string>
+    <string name="pqMigration_help_point2_title">Shielded funds become public</string>
+    <string name="pqMigration_help_point2_text">Once moved, the amount and any future payments are visible on the blockchain.</string>
+    <string name="pqMigration_help_point3_title">You can move back later</string>
+    <string name="pqMigration_help_point3_text">Send funds back to your shielded balance anytime. Fees are significantly higher.</string>
+    <string name="pqMigration_help_point4_title">Limited support for now</string>
+    <string name="pqMigration_help_point4_text">Many exchanges and wallets cannot send to Post Quantum transparent addresses yet.</string>
+    <string name="pqMigration_help_gotIt">Got It</string>
+    <string name="pqMigration_announcement_notNow">Not Now</string>
+    <string name="pqMigration_announcement_moveFunds">Move Funds</string>
+    <string name="pqMigration_addressInfo_body">A transparent address in your wallet, made for the quantum era.</string>
+    <string name="pqMigration_addressInfo_title">Zcash Post Quantum (PQ) Transparent Address</string>
+    <string name="pqMigration_addressInfo_point1_title">Built for the quantum era</string>
+    <string name="pqMigration_addressInfo_point1_text">Uses the latest cryptography, designed with future quantum computers in mind.</string>
+    <string name="pqMigration_addressInfo_point2_title">Public on the blockchain</string>
+    <string name="pqMigration_addressInfo_point2_text">Anyone can see the balance and payments here. For privacy, use your shielded address.</string>
+    <string name="pqMigration_addressInfo_point3_title">Directly spendable</string>
+    <string name="pqMigration_addressInfo_point3_text">No shielding needed. A temporary exception until the post-quantum shielded pool arrives.</string>
+    <string name="pqMigration_addressInfo_point4_title">Limited support</string>
+    <string name="pqMigration_addressInfo_point4_text">Many exchanges and wallets can\'t send to this address yet.</string>
+    <string name="pqMigration_receive_title">Zcash PQ Transparent Address</string>
+    <string name="pqMigration_qr_limitedSupport">Many exchanges and wallets can\'t send to post-quantum (PQ) transparent addresses yet.</string>
+    <string name="pqMigration_balances_pool">PQ Transparent</string>
+    <string name="pqMigration_balances_moveHere">Move Funds</string>
+    <string name="pqMigration_selectFunds_title">Select Funds to Move</string>
+    <string name="pqMigration_selectFunds_subtitle">Each balance you select moves in full. Edit the amount to move less.</string>
+    <string name="pqMigration_selectFunds_shielded">Shielded</string>
+    <string name="pqMigration_selectFunds_transparent">Transparent</string>
+    <string name="pqMigration_selectFunds_editAmount">Edit Amount</string>
+    <string name="pqMigration_selectFunds_total">Total amount</string>
+    <string name="pqMigration_selectFunds_sendTo">Send to</string>
+    <string name="pqMigration_selectFunds_quantumSafeAddress">PQ Transparent Address</string>
+    <string name="pqMigration_selectFunds_shieldedDisclaimer">Shielded funds become public on the blockchain once moved.</string>
+    <string name="pqMigration_selectFunds_review">Review</string>
+    <string name="pqMigration_selectFunds_appBarTitle">POST QUANTUM</string>
+    <string name="pqMigration_selectFunds_inPool">in %1$s</string>
+    <string name="pqMigration_selectFunds_inTwoPools">in %1$s and %2$s</string>
+    <string name="pqMigration_selectFunds_ofTotal">of %1$s</string>
+    <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
+    <string name="pqMigration_selectFunds_inPools">in %1$d pools</string>
+    <string name="pqMigration_selectFunds_infoNote">Sending from a Post Quantum (PQ) transparent address, including back to Shielded, costs significantly more than a normal transaction. Many exchanges don’t support PQ addresses yet.</string>
+    <string name="pqMigration_editAmount_title">Shielded Amount</string>
+    <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
+    <string name="pqMigration_editAmount_spendable">%1$s spendable</string>
+    <string name="pqMigration_editAmount_spendableIn">%1$s spendable · %2$s</string>
+    <string name="pqMigration_editAmount_orchardWarning">Orchard funds aren\'t quantum recoverable. Moving them to a PQ address makes them public. Migrate privately to Ironwood instead.</string>
+    <string name="pqMigration_editAmount_saplingWarning">Sapling funds aren\'t quantum recoverable. Moving them to a PQ address makes them public. A private migration to Ironwood is coming later.</string>
+    <string name="pqMigration_editAmount_moveToIronwood">Move to Ironwood</string>
+    <string name="pqMigration_editAmount_amount">Amount</string>
+    <string name="pqMigration_editAmount_moving">Moving %1$s of %2$s</string>
+    <string name="pqMigration_editAmount_subtitleSingle">Set how much of your shielded balance to move.</string>
+    <string name="pqMigration_editAmount_useFullBalance">Use Full Balance</string>
+    <string name="pqMigration_editAmount_ironwoodNote">Ironwood funds are shielded and designed to be quantum-recoverable, without needing to move. Moving them to a PQ address makes them transparent and public.</string>
+    <string name="pqMigration_editAmount_done">Done</string>
+    <string name="pqMigration_editAmount_minimum">Minimum to move is %1$s</string>
+    <string name="pqMigration_review_title">Review</string>
+    <string name="pqMigration_review_subtitle">Check the details below before you move your funds.</string>
+    <string name="pqMigration_review_yourAddress">PQ Transparent Address</string>
+    <string name="pqMigration_review_fromShielded">From Shielded</string>
+    <string name="pqMigration_review_fromTransparent">From Transparent</string>
+    <string name="pqMigration_review_fee">Network fee</string>
+    <string name="pqMigration_review_receive">You\'ll receive</string>
+    <string name="pqMigration_review_acknowledge">I understand that moving these funds to a Post Quantum (PQ) transparent address makes the amount, the address\'s balance and its future payments public on the blockchain.</string>
+    <string name="pqMigration_review_move">Move %1$s</string>
+    <string name="pqMigration_progress_title">Moving your funds...</string>
+    <string name="pqMigration_progress_subtitleWithAmount">Moving %1$s to your PQ transparent address.</string>
+    <string name="pqMigration_success_viewBalances">View Balances</string>
+    <string name="pqMigration_success_to">To</string>
+    <string name="pqMigration_success_time">Time</string>
+    <string name="pqMigration_success_title">Successfully moved</string>
+    <string name="pqMigration_success_subtitle">Your funds are now at your PQ transparent address.</string>
+    <string name="pqMigration_progress_done">Done</string>
 
     <!-- ===== migration (MigrationNotifier: notification channel + Orchard→Ironwood progress) ===== -->
     <string name="migration_notification_channelName">Ironwood Migration</string>

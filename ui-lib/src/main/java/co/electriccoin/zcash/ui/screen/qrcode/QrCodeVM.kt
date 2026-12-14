@@ -11,6 +11,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
@@ -35,12 +36,17 @@ class QrCodeVM(
     private val navigationRouter: NavigationRouter,
     private val shareQR: ShareQRUseCase,
     private val viewOnlyContent: ViewOnlyContent,
+    private val pqMigrationEntry: PqMigrationEntry,
 ) : ViewModel() {
     internal val state =
         observeSelectedWalletAccount
             .require()
             .map { account ->
-                val walletAddress = account.fromReceiveAddressType(ReceiveAddressType.fromOrdinal(addressTypeOrdinal))
+                val walletAddress =
+                    account.fromReceiveAddressType(
+                        ReceiveAddressType.fromOrdinal(addressTypeOrdinal),
+                        pqMigrationEntry
+                    )
 
                 if (walletAddress == null) {
                     QrCodeState.Loading
@@ -61,7 +67,9 @@ class QrCodeVM(
                                     sharePickerText = stringRes(R.string.qr_code_share_chooser_title, CURRENCY_TICKER),
                                     filenamePrefix = "zcash_address_qr_",
                                     centerIcon =
-                                        if (walletAddress is WalletAddress.Transparent) {
+                                        if (walletAddress is WalletAddress.Transparent ||
+                                            walletAddress is WalletAddress.PqTransparent
+                                        ) {
                                             R.drawable.ic_zec_qr_transparent
                                         } else {
                                             R.drawable.ic_zec_qr_shielded
@@ -70,7 +78,10 @@ class QrCodeVM(
                             }
                         },
                         onBack = ::onBack,
-                        title = addressTitle(account, walletAddress)
+                        title = addressTitle(account, walletAddress),
+                        warning =
+                            stringRes(R.string.pqMigration_qr_limitedSupport)
+                                .takeIf { walletAddress is WalletAddress.PqTransparent }
                     )
                 }
             }.stateIn(
@@ -110,6 +121,10 @@ class QrCodeVM(
                     is LedgerAccount,
                     is ZodlAccount -> stringRes(R.string.accounts_zashi_transparentAddress)
                 }
+            }
+
+            is WalletAddress.PqTransparent -> {
+                stringRes(R.string.pqMigration_receive_title)
             }
 
             else -> {

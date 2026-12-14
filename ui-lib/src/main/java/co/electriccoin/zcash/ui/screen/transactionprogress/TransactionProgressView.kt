@@ -3,7 +3,11 @@
 package co.electriccoin.zcash.ui.screen.transactionprogress
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +40,10 @@ import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.GradientBgScaffold
 import co.electriccoin.zcash.ui.design.component.OldZashiBottomBar
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallion
 import co.electriccoin.zcash.ui.design.component.Spacer
+import co.electriccoin.zcash.ui.design.component.StyledBalance
+import co.electriccoin.zcash.ui.design.component.StyledBalanceDefaults
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiButtonDefaults
 import co.electriccoin.zcash.ui.design.component.ZashiMaxTooManyNotesSheet
@@ -44,6 +51,7 @@ import co.electriccoin.zcash.ui.design.component.ZashiSmallTopAppBar
 import co.electriccoin.zcash.ui.design.component.ZashiTopAppBarCloseNavigation
 import co.electriccoin.zcash.ui.design.newcomponent.PreviewScreens
 import co.electriccoin.zcash.ui.design.theme.ZcashTheme
+import co.electriccoin.zcash.ui.design.theme.balances.LocalBalancesAvailable
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.dimensions.ZashiDimensions
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
@@ -116,6 +124,14 @@ private fun BottomBar(state: TransactionProgressState) {
         if (state.secondaryButton != null) {
             ZashiButton(
                 state = state.secondaryButton,
+                // The default secondary fill equals the screen background in dark, so on the receipt screen (Quantum
+                // Safe) it would read as plain text; fill it like the receipt card instead.
+                defaultSecondaryColors =
+                    if (state.receipt != null) {
+                        ZashiButtonDefaults.secondaryColors(containerColor = ZashiColors.Surfaces.bgSecondary)
+                    } else {
+                        ZashiButtonDefaults.secondaryColors()
+                    },
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -142,6 +158,14 @@ private fun BottomBar(state: TransactionProgressState) {
 @Suppress("MagicNumber")
 @Composable
 private fun Content(state: TransactionProgressState, modifier: Modifier = Modifier) {
+    if (state.isContentCentered) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                ContentBody(state)
+            }
+        }
+        return
+    }
     ConstraintLayout(modifier = modifier.fillMaxSize()) {
         val (content, spaceTop) = createRefs()
 
@@ -155,10 +179,10 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
                     bottom.linkTo(content.top)
 
                     height =
-                        if (state.transactionIds == null) {
-                            Dimension.percent(.45f)
-                        } else {
-                            Dimension.value(12.dp)
+                        when {
+                            state.receipt != null -> Dimension.percent(RECEIPT_TOP_SPACE_FRACTION)
+                            state.transactionIds == null -> Dimension.percent(.45f)
+                            else -> Dimension.value(12.dp)
                         }
                 }
         )
@@ -175,56 +199,119 @@ private fun Content(state: TransactionProgressState, modifier: Modifier = Modifi
                         height = Dimension.wrapContent
                     }
         ) {
-            TransactionProgressImage(state.image)
-            Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacing2xl))
-            TransactionProgressTitle(state.title)
-            Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingLg))
-            TransactionProgressSubtitle(state.subtitle)
+            ContentBody(state)
+        }
+    }
+}
 
-            if (state.transactionIds != null) {
-                Spacer(32.dp)
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(id = R.string.send_confirmation_multiple_trx_failure_ids_title),
-                    fontWeight = FontWeight.Medium,
-                    style = ZashiTypography.textSm,
-                    color = ZashiColors.Inputs.Default.label
-                )
-                Spacer(6.dp)
-                state.transactionIds.forEachIndexed { index, item ->
-                    if (index != 0) {
-                        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingMd))
-                    }
+@Suppress("MagicNumber")
+@Composable
+private fun ColumnScope.ContentBody(state: TransactionProgressState) {
+    if (state.medallion != null) {
+        QuantumSafeMedallion(state.medallion)
+    } else {
+        TransactionProgressImage(state.image)
+    }
+    if (state.receipt != null) {
+        Receipt(state.receipt)
+    } else {
+        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacing2xl))
+        TransactionProgressTitle(state.title)
+        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingLg))
+        TransactionProgressSubtitle(state.subtitle)
+    }
 
-                    Text(
-                        text = item.getValue(),
-                        maxLines = 1,
-                        style = ZashiTypography.textMd,
-                        color = ZashiColors.Inputs.Default.text,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    shape = RoundedCornerShape(ZashiDimensions.Radius.radiusLg),
-                                    color = ZashiColors.Inputs.Default.bg
-                                ).padding(
-                                    horizontal = ZashiDimensions.Spacing.spacingLg,
-                                    vertical = ZashiDimensions.Spacing.spacingMd
-                                ),
-                        overflow = TextOverflow.MiddleEllipsis
-                    )
-                }
+    if (state.transactionIds != null) {
+        Spacer(32.dp)
+        Text(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(id = R.string.send_confirmation_multiple_trx_failure_ids_title),
+            fontWeight = FontWeight.Medium,
+            style = ZashiTypography.textSm,
+            color = ZashiColors.Inputs.Default.label
+        )
+        Spacer(6.dp)
+        state.transactionIds.forEachIndexed { index, item ->
+            if (index != 0) {
+                Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingMd))
             }
 
-            Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingXl))
-            if (state.middleButton != null) {
-                ZashiButton(
-                    state = state.middleButton,
-                    modifier =
-                        Modifier
-                            .padding(top = ZashiDimensions.Spacing.spacingXs)
-                            .wrapContentWidth(),
-                    defaultPrimaryColors = ZashiButtonDefaults.tertiaryColors()
+            Text(
+                text = item.getValue(),
+                maxLines = 1,
+                style = ZashiTypography.textMd,
+                color = ZashiColors.Inputs.Default.text,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(
+                            shape = RoundedCornerShape(ZashiDimensions.Radius.radiusLg),
+                            color = ZashiColors.Inputs.Default.bg
+                        ).padding(
+                            horizontal = ZashiDimensions.Spacing.spacingLg,
+                            vertical = ZashiDimensions.Spacing.spacingMd
+                        ),
+                overflow = TextOverflow.MiddleEllipsis
+            )
+        }
+    }
+
+    Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingXl))
+    if (state.middleButton != null) {
+        ZashiButton(
+            state = state.middleButton,
+            modifier =
+                Modifier
+                    .padding(top = ZashiDimensions.Spacing.spacingXs)
+                    .wrapContentWidth(),
+            defaultPrimaryColors = ZashiButtonDefaults.tertiaryColors()
+        )
+    }
+}
+
+/** The receipt of a finished transaction: a label, the amount in big type and a card of detail rows. */
+@Composable
+private fun ColumnScope.Receipt(receipt: TransactionReceiptState) {
+    Spacer(24.dp)
+    Text(
+        text = receipt.label.getValue(),
+        style = ZashiTypography.textSm,
+        fontWeight = FontWeight.Medium,
+        color = ZashiColors.Text.textTertiary,
+    )
+    Spacer(8.dp)
+    StyledBalance(
+        balance = receipt.amount,
+        isHideBalances = LocalBalancesAvailable.current.not(),
+        showDust = true,
+        textColor = ZashiColors.Text.textPrimary,
+        textStyle =
+            StyledBalanceDefaults.textStyles(
+                mostSignificantPart = ZashiTypography.header3.copy(fontWeight = FontWeight.SemiBold),
+                leastSignificantPart =
+                    ZashiTypography.header6.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = ZashiColors.Text.textTertiary
+                    ),
+            )
+    )
+    Spacer(24.dp)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(color = ZashiColors.Surfaces.bgSecondary, shape = RoundedCornerShape(20.dp))
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        receipt.rows.forEach { (label, value) ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = label.getValue(), style = ZashiTypography.textSm, color = ZashiColors.Text.textTertiary)
+                Text(
+                    text = value.getValue(),
+                    style = ZashiTypography.textSm,
+                    fontWeight = FontWeight.Medium,
+                    color = ZashiColors.Text.textPrimary
                 )
             }
         }
@@ -292,6 +379,9 @@ internal fun TransactionProgressImage(imageResource: ImageResource) {
 }
 
 private const val LOTTIE_ANIM_SCALE = 1.54f
+
+/** The receipt is tall, so it starts higher than the centered title-and-subtitle layouts. */
+private const val RECEIPT_TOP_SPACE_FRACTION = .12f
 
 @PreviewScreens
 @Composable

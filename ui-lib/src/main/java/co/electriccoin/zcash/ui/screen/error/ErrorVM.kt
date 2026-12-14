@@ -8,13 +8,17 @@ import co.electriccoin.zcash.ui.common.datasource.SwapProposalStaleException
 import co.electriccoin.zcash.ui.common.datasource.SwapQuoteExpiredException
 import co.electriccoin.zcash.ui.common.model.AccountOperationUnsupportedException
 import co.electriccoin.zcash.ui.common.model.KeystoneFirmwareVersion
+import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
+import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapMode
 import co.electriccoin.zcash.ui.common.model.errorCopy
+import co.electriccoin.zcash.ui.common.model.isLedgerMemoNoteDepositRefusal
 import co.electriccoin.zcash.ui.common.usecase.SendEmailUseCase
 import co.electriccoin.zcash.ui.common.viewmodel.STACKTRACE_LIMIT
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -161,23 +165,28 @@ class ErrorVM(
      * [AccountOperationUnsupportedException] is a product limitation, not a failure — it gets the
      * copy of its kind instead of the generic title plus a stack trace, and so do [SwapQuoteExpiredException] and
      * [SwapProposalStaleException], which only ask for a new quote: the swap's copy, or the payment's for a quote of
-     * an exact output.
+     * an exact output (see [unavailableQuoteMessage]).
      */
     private fun createGeneralErrorState(args: ErrorArgs.General): ErrorState {
         val unsupported =
             (args.exception as? AccountOperationUnsupportedException)?.kind?.errorCopy(viewOnlyContent)
-        val unavailableQuoteMode =
-            when (val exception = args.exception) {
-                is SwapQuoteExpiredException -> exception.mode
-                is SwapProposalStaleException -> exception.mode
-                else -> null
-            }
+        val unavailableQuoteMessage = unavailableQuoteMessage(args.exception)
+        val isLedgerZeroValue =
+            args.exception is LedgerZeroValueSendException || args.exception.cause is LedgerZeroValueSendException
         return ErrorState(
             title =
                 when {
-                    unsupported != null -> unsupported.title
-                    unavailableQuoteMode != null -> stringRes(R.string.swapAndPay_quoteUnavailable)
-                    else -> stringRes(R.string.error_general_title)
+                    unsupported != null -> {
+                        unsupported.title
+                    }
+
+                    unavailableQuoteMessage != null -> {
+                        stringRes(R.string.swapAndPay_quoteUnavailable)
+                    }
+
+                    else -> {
+                        stringRes(R.string.error_general_title)
+                    }
                 },
             message =
                 when {
@@ -185,12 +194,12 @@ class ErrorVM(
                         unsupported.message
                     }
 
-                    unavailableQuoteMode == SwapMode.EXACT_OUTPUT -> {
-                        stringRes(R.string.swap_quoteUnavailable)
+                    isLedgerZeroValue -> {
+                        stringRes(R.string.send_error_ledgerZeroAmount)
                     }
 
-                    unavailableQuoteMode != null -> {
-                        stringRes(R.string.swap_quoteUnavailableSwap)
+                    unavailableQuoteMessage != null -> {
+                        unavailableQuoteMessage
                     }
 
                     else -> {
@@ -212,6 +221,37 @@ class ErrorVM(
                 ),
             onBack = ::onBack,
         )
+    }
+
+    /**
+     * The reason shown under the unavailable-quote title, or null when [exception] does not leave the swap without a
+     * usable quote. A [LedgerMemoNoteDepositException], raised when the only quotes of a swap are memo note deposits a
+     * Ledger cannot sign, gets its own reason, never the 0 ZEC copy of a send.
+     */
+    private fun unavailableQuoteMessage(exception: Exception): StringResource? {
+        val mode =
+            when (exception) {
+                is SwapQuoteExpiredException -> exception.mode
+                is SwapProposalStaleException -> exception.mode
+                else -> null
+            }
+        return when {
+            exception.isLedgerMemoNoteDepositRefusal() -> {
+                stringRes(R.string.swap_error_ledgerMemoNoteDeposit)
+            }
+
+            mode == SwapMode.EXACT_OUTPUT -> {
+                stringRes(R.string.swap_quoteUnavailable)
+            }
+
+            mode != null -> {
+                stringRes(R.string.swap_quoteUnavailableSwap)
+            }
+
+            else -> {
+                null
+            }
+        }
     }
 
     private fun createGeneralShieldingErrorState(args: ErrorArgs.ShieldingGeneralError) =

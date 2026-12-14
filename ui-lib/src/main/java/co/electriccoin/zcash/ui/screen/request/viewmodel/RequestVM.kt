@@ -10,6 +10,7 @@ import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.GetZcashCurrencyProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
@@ -53,6 +54,7 @@ class RequestVM(
     private val navigationRouter: NavigationRouter,
     private val shareQR: ShareQRUseCase,
     private val observeAccountIcon: ObserveAccountIconUseCase,
+    private val pqMigrationEntry: PqMigrationEntry,
 ) : ViewModel() {
     companion object {
         private const val MAX_ZCASH_SUPPLY = 21_000_000
@@ -96,7 +98,7 @@ class RequestVM(
             observeAccountIcon.observeAll()
         ) { request, currentStage, exchangeRateUsd, account, colors ->
             val walletAddress =
-                account.fromReceiveAddressType(ReceiveAddressType.fromOrdinal(addressTypeOrdinal))
+                account.fromReceiveAddressType(ReceiveAddressType.fromOrdinal(addressTypeOrdinal), pqMigrationEntry)
                     ?: return@combine RequestState.Loading
 
             when (currentStage) {
@@ -131,7 +133,7 @@ class RequestVM(
                 RequestStage.QR_CODE -> {
                     RequestState.QrCode(
                         icon =
-                            if (walletAddress is WalletAddress.Transparent) {
+                            if (walletAddress.isTransparentLike()) {
                                 R.drawable.ic_zec_qr_transparent
                             } else {
                                 R.drawable.ic_zec_qr_shielded
@@ -147,7 +149,7 @@ class RequestVM(
                                         stringRes(R.string.request_qr_code_share_chooser_title, CURRENCY_TICKER),
                                     filenamePrefix = TEMP_FILE_NAME_PREFIX,
                                     centerIcon =
-                                        if (walletAddress is WalletAddress.Transparent) {
+                                        if (walletAddress.isTransparentLike()) {
                                             R.drawable.ic_zec_qr_transparent
                                         } else {
                                             R.drawable.ic_zec_qr_shielded
@@ -173,7 +175,7 @@ class RequestVM(
         exchangeRateUsd: ExchangeRateState
     ) {
         when (walletAddress) {
-            is WalletAddress.Transparent -> {
+            is WalletAddress.Transparent, is WalletAddress.PqTransparent -> {
                 onAmountAndMemoDone(
                     walletAddress.address,
                     zip321BuildUriUseCase,
@@ -330,7 +332,9 @@ class RequestVM(
 
             RequestStage.QR_CODE -> {
                 when (ReceiveAddressType.fromOrdinal(addressTypeOrdinal)) {
-                    ReceiveAddressType.Transparent -> stage.update { RequestStage.AMOUNT }
+                    ReceiveAddressType.Transparent,
+                    ReceiveAddressType.PqTransparent -> stage.update { RequestStage.AMOUNT }
+
                     ReceiveAddressType.Unified, ReceiveAddressType.Sapling -> stage.update { RequestStage.MEMO }
                 }
             }
@@ -486,3 +490,5 @@ class RequestVM(
 }
 
 private const val TEMP_FILE_NAME_PREFIX = "zip_321_request_qr_" // NON-NLS
+
+private fun WalletAddress.isTransparentLike() = this is WalletAddress.Transparent || this is WalletAddress.PqTransparent

@@ -86,6 +86,16 @@ interface MigrationNavigator {
 
     /** Opens the Restart Migration screen (Advanced settings entry point). */
     fun forwardToRestartMigration()
+
+    /**
+     * Opens the Orchard to Ironwood migration where the Home banner would: the progress of a migration already
+     * running, the screen of one that needs attention or is complete, and the setup screen otherwise. The Edit Amount
+     * drawer of the PQ move offers it as the private alternative for Orchard funds.
+     *
+     * Runs [alongside], such as the drawer's hide animation, while the destination resolves, and navigates once both
+     * are done, so a slow resolution does not add to the animation.
+     */
+    suspend fun forwardToOrchardMigration(alongside: suspend () -> Unit)
 }
 
 /** Debug-menu migration actions; each returns the result text the debug screen displays. */

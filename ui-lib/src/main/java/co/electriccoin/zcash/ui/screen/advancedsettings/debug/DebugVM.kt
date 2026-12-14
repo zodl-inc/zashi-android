@@ -18,9 +18,12 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import co.electriccoin.zcash.ui.common.provider.DebugForceBackgroundExecutionUnavailable
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
 import co.electriccoin.zcash.ui.common.repository.EphemeralAddressRepository
+import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
+import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.component.listitem.ListItemState
@@ -54,6 +57,7 @@ class DebugVM(
     private val navigationRouter: NavigationRouter,
     private val simulateSeedNotRelevant: SimulateSeedNotRelevantUseCase,
     private val lightWalletEndpointProvider: LightWalletEndpointProvider,
+    private val pqTestTools: PqTestToolsRepository,
 ) : ViewModel() {
     private val confirmationDialog = MutableStateFlow<ZashiConfirmationState?>(null)
     private val isGateBypassEnabled = MutableStateFlow(false)
@@ -76,85 +80,123 @@ class DebugVM(
         viewModelScope.launch { isGateBypassEnabled.value = migrationGate.isNetworkUpgradeGateBypassEnabled() }
     }
 
-    private fun items(isBypassEnabled: Boolean, isBlackholeOn: Boolean) =
-        listOfNotNull(
-            ListItemState(
-                // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-                // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
-                title = stringRes("Get Current Ephemeral Address"),
-                onClick = ::onGetEphemeralAddressClick
-            ),
-            ListItemState(
-                // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-                // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
-                title = stringRes("Generate an Ephemeral Address"),
-                onClick = ::onGenerateEphemeralAddressClick
-            ),
-            ListItemState(
-                // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-                // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
-                title = stringRes("Discover Funds"),
-                onClick = ::onDiscoverFundsClick
-            ),
-            ListItemState(
-                // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-                // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
-                title = stringRes("Query Database"),
-                onClick = ::onQueryDatabaseClick
-            ),
-            ListItemState(
-                title = stringRes("Current Shield Addresses"),
-                onClick = ::onCurrentShieldAddressesClick
-            ),
-            ListItemState(
-                title = stringRes("Set Mock Orchard Balance (Migration)"),
-                onClick = ::onSetMockOrchardBalanceClick
-            ),
-            ListItemState(
-                title = stringRes("Migration restart"),
-                onClick = ::onMigrationRestartClick
-            ),
-            ListItemState(
-                title = stringRes("Migration: simulate Tor background failure"),
-                onClick = ::onSimulateMigrationTorFailureClick
-            ),
-            ListItemState(
-                title = stringRes("Migration: toggle 'no background execution' (Transfer Ready to Send)"),
-                onClick = ::onToggleBackgroundExecutionUnavailableClick
-            ),
-            ListItemState(
-                title =
-                    stringRes(
-                        if (isBypassEnabled) {
-                            "Migration: ignore the NU7 pause on scheduled migration: ON"
-                        } else {
-                            "Migration: ignore the NU7 pause on scheduled migration: OFF"
-                        }
-                    ),
-                onClick = ::onGateBypassClick
-            ),
-            ListItemState(
-                title = stringRes("Simulate SeedNotRelevant"),
-                onClick = ::onSimulateSeedNotRelevantClick
-            ),
-            ListItemState(
-                title = stringRes("OHTTP relay blackhole (VPN): ${if (isBlackholeOn) "ON" else "OFF"}"),
-                onClick = ::onBlackholeToggleClick
-            ).takeIf { isBlackholeAvailable() }
-        )
+    private fun items(
+        isBypassEnabled: Boolean,
+        isBlackholeOn: Boolean,
+        pqSimulation: PqSpendSimulation,
+        isPqFailArmed: Boolean,
+    ) = listOfNotNull(
+        ListItemState(
+            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
+            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
+            title = stringRes("Get Current Ephemeral Address"),
+            onClick = ::onGetEphemeralAddressClick
+        ),
+        ListItemState(
+            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
+            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
+            title = stringRes("Generate an Ephemeral Address"),
+            onClick = ::onGenerateEphemeralAddressClick
+        ),
+        ListItemState(
+            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
+            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
+            title = stringRes("Discover Funds"),
+            onClick = ::onDiscoverFundsClick
+        ),
+        ListItemState(
+            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
+            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
+            title = stringRes("Query Database"),
+            onClick = ::onQueryDatabaseClick
+        ),
+        ListItemState(
+            title = stringRes("Current Shield Addresses"),
+            onClick = ::onCurrentShieldAddressesClick
+        ),
+        ListItemState(
+            title = stringRes("Set Mock Orchard Balance (Migration)"),
+            onClick = ::onSetMockOrchardBalanceClick
+        ),
+        ListItemState(
+            title = stringRes("Migration restart"),
+            onClick = ::onMigrationRestartClick
+        ),
+        ListItemState(
+            title = stringRes("Migration: simulate Tor background failure"),
+            onClick = ::onSimulateMigrationTorFailureClick
+        ),
+        ListItemState(
+            title = stringRes("Migration: toggle 'no background execution' (Transfer Ready to Send)"),
+            onClick = ::onToggleBackgroundExecutionUnavailableClick
+        ),
+        ListItemState(
+            title =
+                stringRes(
+                    if (isBypassEnabled) {
+                        "Migration: ignore the NU7 pause on scheduled migration: ON"
+                    } else {
+                        "Migration: ignore the NU7 pause on scheduled migration: OFF"
+                    }
+                ),
+            onClick = ::onGateBypassClick
+        ),
+        ListItemState(
+            title = stringRes("Simulate SeedNotRelevant"),
+            onClick = ::onSimulateSeedNotRelevantClick
+        ),
+        ListItemState(
+            title = stringRes("OHTTP relay blackhole (VPN): ${if (isBlackholeOn) "ON" else "OFF"}"),
+            onClick = ::onBlackholeToggleClick
+        ).takeIf { isBlackholeAvailable() },
+        ListItemState(
+            title = stringRes("PQ: reset the mock (banner, Select Funds choice, fake move)"),
+            onClick = ::onPqResetClick
+        ).takeIf { PQ_MIGRATION_ENABLED },
+        ListItemState(
+            title = stringRes("PQ: simulate the spending warning: ${pqSimulation.label()}"),
+            onClick = pqTestTools::cycleSpendSimulation
+        ).takeIf { PQ_MIGRATION_ENABLED },
+        ListItemState(
+            title = stringRes("PQ: fail the next move: ${if (isPqFailArmed) "ARMED" else "off"}"),
+            onClick = ::onPqFailNextMoveClick
+        ).takeIf { PQ_MIGRATION_ENABLED },
+    )
 
     val state: StateFlow<DebugState> =
-        combine(confirmationDialog, isGateBypassEnabled, isBlackholeOn) { dialog, isBypassEnabled, blackhole ->
+        combine(
+            confirmationDialog,
+            isGateBypassEnabled,
+            isBlackholeOn,
+            pqTestTools.spendSimulation,
+            pqTestTools.observeFailNextMoveArmed(),
+        ) { dialog, isBypassEnabled, blackhole, pqSimulation, pqFailArmed ->
             DebugState(
                 onBack = ::onBack,
-                items = items(isBypassEnabled, blackhole),
+                items = items(isBypassEnabled, blackhole, pqSimulation, pqFailArmed),
                 confirmationDialog = dialog,
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(ANDROID_STATE_FLOW_TIMEOUT),
-            initialValue = DebugState(onBack = ::onBack, items = items(false, false), confirmationDialog = null),
+            initialValue =
+                DebugState(
+                    onBack = ::onBack,
+                    items = items(false, false, PqSpendSimulation.OFF, false),
+                    confirmationDialog = null,
+                ),
         )
+
+    private fun onPqResetClick() = viewModelScope.launch { pqTestTools.resetMock() }
+
+    private fun onPqFailNextMoveClick() = viewModelScope.launch { pqTestTools.toggleFailNextMove() }
+
+    private fun PqSpendSimulation.label() =
+        when (this) {
+            PqSpendSimulation.OFF -> "off"
+            PqSpendSimulation.PQ_ONLY -> "PQ only"
+            PqSpendSimulation.SHIELDED_PLUS_PQ -> "Shielded + PQ"
+        }
 
     private fun isBlackholeAvailable() = context.packageManager.resolveActivity(blackholeTrigger, 0) != null
 

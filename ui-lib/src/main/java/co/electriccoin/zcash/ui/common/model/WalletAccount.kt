@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.common.model
 
 import androidx.annotation.DrawableRes
 import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
@@ -92,6 +93,10 @@ sealed interface WalletAccount : Comparable<WalletAccount> {
      */
     val pendingShieldedBalance: Zatoshi?
 
+    /** What the account holds at its own PQ transparent address, pending included; it counts in the total. */
+    val pqTransparentTotal: Zatoshi
+        get() = Zatoshi(0L)
+
     val isShieldedPending: Boolean?
         get() = pendingShieldedBalance?.let { it > Zatoshi(0) }
 
@@ -101,7 +106,9 @@ sealed interface WalletAccount : Comparable<WalletAccount> {
 
     val isAllShielded: Boolean?
         get() {
-            val totalBalance = totalBalance ?: return null
+            // PQ funds are neither shielded nor spendable-shielded and need no shielding, so they stay out of the
+            // comparison below; otherwise a wallet with PQ funds would never count as fully shielded.
+            val totalBalance = totalBalance?.let { it - pqTransparentTotal } ?: return null
             val spendableShieldedBalance = spendableShieldedBalance ?: return null
             val totalShieldedBalance = totalShieldedBalance ?: return null
             val totalTransparentBalance = totalTransparentBalance ?: return null
@@ -170,7 +177,7 @@ sealed interface SaplingBalanceAccount : WalletAccount {
             val unifiedTotal = unifiedBalance?.total ?: return null
             val saplingTotal = saplingBalance?.total ?: return null
             val transparent = transparentBalance ?: return null
-            return unifiedTotal + saplingTotal + transparent
+            return unifiedTotal + saplingTotal + transparent + pqTransparentTotal
         }
 
     override val totalShieldedBalance: Zatoshi?
@@ -210,7 +217,22 @@ data class ZodlAccount(
     override val ironwoodBalance: WalletBalance?,
     override val transparentBalance: Zatoshi?,
     override val isSelected: Boolean,
+    val pqTransparentBalance: PqTransparentBalance = PqTransparentBalance.ZERO,
+    /**
+     * Whether payments may spend the PQ transparent funds, so the spendable value of Send, Pay and Swap includes them.
+     * RUST-PQ(spend): `Synchronizer.supportsPqSpending`, false until core can select PQ inputs.
+     */
+    val isPqSpendingEnabled: Boolean = false,
 ) : SaplingBalanceAccount {
+    override val spendableShieldedBalance: Zatoshi?
+        get() =
+            super.spendableShieldedBalance?.let {
+                if (isPqSpendingEnabled) it + pqTransparentBalance.spendable else it
+            }
+
+    override val pqTransparentTotal: Zatoshi
+        get() = pqTransparentBalance.total
+
     override val name: StringResource
         get() = stringRes(co.electriccoin.zcash.ui.R.string.accounts_zashi)
 

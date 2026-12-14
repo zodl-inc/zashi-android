@@ -152,9 +152,15 @@ internal fun WrapSend(
                 sendArguments.recipientAddress,
                 when (sendArguments.recipientAddressType) {
                     cash.z.ecc.sdk.model.AddressType.UNIFIED -> AddressType.Unified
+
                     cash.z.ecc.sdk.model.AddressType.TRANSPARENT -> AddressType.Transparent
+
                     cash.z.ecc.sdk.model.AddressType.SAPLING -> AddressType.Shielded
+
                     cash.z.ecc.sdk.model.AddressType.TEX -> AddressType.Tex
+
+                    // Pending core support: SDK has no dedicated PQ address validation type yet; treated as transparent
+                    cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT -> AddressType.Transparent
                 }
             )
         )

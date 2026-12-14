@@ -51,6 +51,8 @@ import co.electriccoin.zcash.ui.screen.home.ohttpoptin.OhttpOptInMessage
 import co.electriccoin.zcash.ui.screen.home.ohttpoptin.OhttpOptInMessageState
 import co.electriccoin.zcash.ui.screen.home.orswap.ORSwapMessage
 import co.electriccoin.zcash.ui.screen.home.orswap.ORSwapMessageState
+import co.electriccoin.zcash.ui.screen.home.pqmigration.PqMigrationMessage
+import co.electriccoin.zcash.ui.screen.home.pqmigration.PqMigrationMessageState
 import co.electriccoin.zcash.ui.screen.home.reporting.CrashReportMessage
 import co.electriccoin.zcash.ui.screen.home.reporting.CrashReportMessageState
 import co.electriccoin.zcash.ui.screen.home.restoring.WalletRestoringMessage
@@ -213,6 +215,14 @@ fun HomeMessage(
                     EnableTorMessage(
                         innerModifier = innerModifier,
                         state = normalizedState as EnableTorMessageState,
+                        contentPadding = contentPadding
+                    )
+                }
+
+                is PqMigrationMessageState -> {
+                    PqMigrationMessage(
+                        innerModifier = innerModifier,
+                        state = normalizedState as PqMigrationMessageState,
                         contentPadding = contentPadding
                     )
                 }

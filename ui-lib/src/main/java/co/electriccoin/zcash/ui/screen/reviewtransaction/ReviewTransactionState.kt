@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.component.CheckboxState
 import co.electriccoin.zcash.ui.design.component.ChipButtonState
+import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.component.SwapQuoteHeaderState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.ImageResource
@@ -19,7 +21,26 @@ data class ReviewTransactionState(
     // Non-null while the Orchard-spend warning sheet is shown on entry (spec §8 bottom sheet):
     // the send would spend Orchard notes before migration, leaking the amount at the turnstile.
     val orchardWarningSheet: ZashiConfirmationState? = null,
+    // Only the PQ migration review sets these two: a custom header (app bar title, help button, heading) and items
+    // pinned above the primary button. Every other review keeps the standard layout.
+    val header: ReviewHeaderState? = null,
+    val pinnedItems: List<ReviewTransactionItemState> = emptyList(),
 )
+
+/** Header of a review that renders like the Quantum Safe design: app bar title, "?" and a heading under the bar. */
+data class ReviewHeaderState(
+    val appBarTitle: StringResource,
+    val heading: StringResource,
+    val subheading: StringResource,
+    val helpButton: IconButtonState,
+)
+
+/** A plain "label ... value" row, with an optional icon before the value. */
+data class SummaryRowState(
+    val label: StringResource,
+    val value: StringResource,
+    @param:DrawableRes val icon: Int? = null,
+) : ReviewTransactionItemState
 
 sealed interface ReviewTransactionItemState
 
@@ -83,6 +104,11 @@ data class MessagePlaceholderState(
 data class OrchardPrivacyWarningState(
     val title: String,
     val body: String,
+) : ReviewTransactionItemState
+
+/** An acknowledgement the user has to tick before the primary button works (e.g. the PQ migration review). */
+data class AcknowledgementState(
+    val checkbox: CheckboxState,
 ) : ReviewTransactionItemState
 
 data object DividerState : ReviewTransactionItemState

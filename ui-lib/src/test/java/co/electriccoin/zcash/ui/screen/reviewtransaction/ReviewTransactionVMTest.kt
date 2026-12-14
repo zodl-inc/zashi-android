@@ -4,12 +4,16 @@ import androidx.compose.ui.graphics.Color
 import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
+import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.metadata.MetadataV3
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
 import co.electriccoin.zcash.ui.common.usecase.ObserveContactByAddressUseCase
@@ -18,11 +22,15 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCa
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.imageRes
+import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,7 +44,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The sending account's row shows the account's icon as the rest of the app does: the Zodl mark on
@@ -82,11 +93,86 @@ class ReviewTransactionVMTest {
             assertEquals(imageRes(zodl.icon), sender(vm).icon)
         }
 
+    // The PQ migration renders with its own header, plain summary rows and a pinned acknowledgement.
+    @Test
+    fun theQuantumSafeMigrationHasItsOwnHeaderRowsAndPinnedAcknowledgement() =
+        runTest {
+            val proposal =
+                PqMigrationTransactionProposal(
+                    mockk<Proposal> {
+                        every { amountDrawnFrom(any()) } returns Zatoshi(0L)
+                        every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(300_000L)
+                        every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(10_000_000L)
+                        every { totalFeeRequired() } returns Zatoshi(20_000L)
+                        every { totalPaymentAmount() } returns Zatoshi(10_280_000L)
+                    }
+                )
+            val entry = mockk<PqMigrationEntry>(relaxed = true)
+            val vm = pqVm(proposal, entry)
+            collect(vm)
+
+            val state = assertNotNull(vm.state.value)
+            val header = assertNotNull(state.header)
+            assertNotNull(header.helpButton)
+            assertEquals(
+                listOf("From Shielded", "From Transparent", "Send to", "Network fee", "You'll receive").size,
+                state.items.filterIsInstance<SummaryRowState>().size
+            )
+            assertTrue(state.items.any { it == DividerState })
+            val acknowledgement = state.pinnedItems.filterIsInstance<AcknowledgementState>().single()
+            assertFalse(state.primaryButton.isEnabled)
+
+            acknowledgement.checkbox.onClick()
+            runCurrent()
+
+            assertTrue(assertNotNull(vm.state.value).primaryButton.isEnabled)
+            header.helpButton.onClick()
+            verify(exactly = 1) { entry.navigateToHelp() }
+        }
+
+    @Test
+    fun aRegularSendKeepsTheStandardLayout() =
+        runTest {
+            val vm = vm(metadata = emptyMap())
+            collect(vm)
+
+            val state = assertNotNull(vm.state.value)
+            assertNull(state.header)
+            assertTrue(state.pinnedItems.isEmpty())
+        }
+
+    private suspend fun pqVm(
+        proposal: PqMigrationTransactionProposal,
+        entry: PqMigrationEntry
+    ) = ReviewTransactionVM(
+        getWalletAccounts = EditAccountFixtures.getWalletAccounts(accounts),
+        observeContactByAddress =
+            mockk<ObserveContactByAddressUseCase> { every { this@mockk(any()) } returns flowOf(null) },
+        observeSelectedWalletAccount =
+            mockk<ObserveSelectedWalletAccountUseCase> { every { require() } returns flowOf(zodl) },
+        observeProposal =
+            mockk<ObserveProposalUseCase> {
+                every { filterReview() } returns MutableStateFlow(proposal)
+                // Never completes, like the real flow: the VM waits on it for the first send that spends Orchard notes.
+                every { filterSend() } returns flow { awaitCancellation() }
+            },
+        observeAccountIcon = AccountIconFixtures.useCase(MutableStateFlow(emptyMap())),
+        cancelProposalFlow = mockk(relaxed = true),
+        getExchangeRate = mockk(relaxed = true),
+        navigationRouter = mockk(relaxed = true),
+        submitProposal = mockk(relaxed = true),
+        pqMigrationEntry = entry,
+        pqTestTools = FakePqTestToolsRepository(),
+    )
+
     private fun sender(vm: ReviewTransactionVM) =
         assertNotNull(assertNotNull(vm.state.value).items.filterIsInstance<SenderState>().singleOrNull())
 
-    private suspend fun vm(metadata: Map<AccountUuid, MetadataV3>): ReviewTransactionVM {
-        val proposal = proposal()
+    private suspend fun vm(
+        metadata: Map<AccountUuid, MetadataV3>,
+        sendProposal: SendTransactionProposal? = null
+    ): ReviewTransactionVM {
+        val proposal = sendProposal ?: proposal()
         return ReviewTransactionVM(
             getWalletAccounts = EditAccountFixtures.getWalletAccounts(accounts),
             observeContactByAddress =
@@ -94,12 +180,17 @@ class ReviewTransactionVMTest {
             observeSelectedWalletAccount =
                 mockk<ObserveSelectedWalletAccountUseCase> { every { require() } returns flowOf(zodl) },
             observeProposal =
-                mockk<ObserveProposalUseCase> { every { filterSend() } returns MutableStateFlow(proposal) },
+                mockk<ObserveProposalUseCase> {
+                    every { filterReview() } returns MutableStateFlow(proposal)
+                    every { filterSend() } returns MutableStateFlow(proposal)
+                },
             observeAccountIcon = AccountIconFixtures.useCase(MutableStateFlow(metadata)),
             cancelProposalFlow = mockk(relaxed = true),
             getExchangeRate = mockk(relaxed = true),
             navigationRouter = mockk(relaxed = true),
             submitProposal = mockk(relaxed = true),
+            pqMigrationEntry = mockk(relaxed = true),
+            pqTestTools = FakePqTestToolsRepository(),
         )
     }
 
@@ -112,8 +203,74 @@ class ReviewTransactionVMTest {
                 mockk<Proposal> {
                     every { totalFeeRequired() } returns Zatoshi(1000L)
                     every { usesOrchardInputs() } returns false
+                    every { usesPqTransparentInputs() } returns false
                 },
         )
+
+    private suspend fun pqSpendProposal(
+        shieldedDraw: Long,
+        usesOrchard: Boolean = false
+    ): SendTransactionProposal =
+        RegularTransactionProposal(
+            destination = WalletAddress.Unified.new(RECIPIENT),
+            amount = Zatoshi(1234L),
+            memo = Memo(""),
+            proposal =
+                mockk<Proposal> {
+                    every { totalFeeRequired() } returns Zatoshi(1000L)
+                    every { usesOrchardInputs() } returns usesOrchard
+                    every { usesPqTransparentInputs() } returns true
+                    every { amountDrawnFrom(TransactionPool.PQ_TRANSPARENT) } returns Zatoshi(5_000L)
+                    every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(shieldedDraw)
+                    every { amountDrawnFrom(TransactionPool.SAPLING) } returns Zatoshi(0L)
+                    every { amountDrawnFrom(TransactionPool.IRONWOOD) } returns Zatoshi(0L)
+                },
+        )
+
+    @Test
+    fun aSendThatUsesPqFundsShowsTheWarningOnceAndCancelStaysOnTheScreen() =
+        runTest {
+            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 0L))
+            collect(vm)
+
+            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
+            assertEquals(stringRes(R.string.pqSpend_warning_title_send), sheet.title)
+            assertEquals(stringRes(R.string.pqSpend_warning_message_send), sheet.message)
+
+            sheet.secondaryAction?.onClick()
+            runCurrent()
+
+            assertNull(assertNotNull(vm.state.value).orchardWarningSheet)
+        }
+
+    @Test
+    fun aSendThatUsesShieldedAndPqFundsSaysPartOfThisSend() =
+        runTest {
+            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 2_000L))
+            collect(vm)
+
+            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
+            assertEquals(stringRes(R.string.pqSpend_warning_message_send_part), sheet.message)
+        }
+
+    @Test
+    fun theWarningOfPqFundsWinsOverTheOrchardOne() =
+        runTest {
+            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 2_000L, usesOrchard = true))
+            collect(vm)
+
+            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
+            assertEquals(stringRes(R.string.pqSpend_warning_title_send), sheet.title)
+        }
+
+    @Test
+    fun aSendWithoutPqFundsShowsNoWarning() =
+        runTest {
+            val vm = vm(emptyMap())
+            collect(vm)
+
+            assertNull(assertNotNull(vm.state.value).orchardWarningSheet)
+        }
 
     private fun TestScope.collect(vm: ReviewTransactionVM) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
