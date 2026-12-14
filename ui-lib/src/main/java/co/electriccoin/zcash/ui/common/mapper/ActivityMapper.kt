@@ -222,7 +222,7 @@ class ActivityMapper {
 
     private fun getTransactionTitleColor(data: ActivityData.ByTransaction) =
         if (data.isPqMove() && data.transaction is SendTransaction.Failed) {
-            StringResourceColor.NEGATIVE
+            StringResourceColor.UTILITY_ERROR
         } else {
             StringResourceColor.PRIMARY
         }

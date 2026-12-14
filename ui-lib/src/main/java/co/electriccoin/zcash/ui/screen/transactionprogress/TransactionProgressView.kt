@@ -87,7 +87,11 @@ fun TransactionProgressView(state: TransactionProgressState) {
                 ERROR -> ZashiColors.Utility.ErrorRed.utilityError100
             },
         endColor = ZashiColors.Surfaces.bgPrimary,
-        bottomBar = { BottomBar(state) },
+        bottomBar = {
+            if (state.hasBottomBar) {
+                BottomBar(state)
+            }
+        },
         topBar = { TopBar(state) },
         content = {
             Content(
@@ -102,6 +106,10 @@ fun TransactionProgressView(state: TransactionProgressState) {
         focusRequester = remember { FocusRequester() }
     )
 }
+
+/** A medallion screen without buttons (Moving) shows no bottom bar; every other screen keeps it. */
+private val TransactionProgressState.hasBottomBar: Boolean
+    get() = medallion == null || primaryButton != null || secondaryButton != null
 
 @Composable
 private fun TopBar(state: TransactionProgressState) {
@@ -214,6 +222,11 @@ private fun ColumnScope.ContentBody(state: TransactionProgressState) {
     }
     if (state.receipt != null) {
         Receipt(state.receipt)
+    } else if (state.medallion != null) {
+        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingXl))
+        TransactionProgressTitle(state.title, style = ZashiTypography.header6)
+        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingMd))
+        TransactionProgressSubtitle(state.subtitle, color = ZashiColors.Text.textTertiary)
     } else {
         Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacing2xl))
         TransactionProgressTitle(state.title)
@@ -256,7 +269,9 @@ private fun ColumnScope.ContentBody(state: TransactionProgressState) {
         }
     }
 
-    Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingXl))
+    if (state.medallion == null || state.middleButton != null) {
+        Spacer(modifier = Modifier.height(ZashiDimensions.Spacing.spacingXl))
+    }
     if (state.middleButton != null) {
         ZashiButton(
             state = state.middleButton,
@@ -332,16 +347,19 @@ internal fun TransactionProgressTitle(
     )
 }
 
-/** The centered [subtitle] of a progress screen. */
+/** The centered [subtitle] of a progress screen, in [color]. */
 @Composable
-internal fun TransactionProgressSubtitle(subtitle: StyledStringResource) {
+internal fun TransactionProgressSubtitle(
+    subtitle: StyledStringResource,
+    color: Color = ZashiColors.Text.textPrimary
+) {
     Text(
         fontWeight = FontWeight.Normal,
         style = ZashiTypography.textSm,
         text = subtitle.getValue(),
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
-        color = ZashiColors.Text.textPrimary
+        color = color
     )
 }
 

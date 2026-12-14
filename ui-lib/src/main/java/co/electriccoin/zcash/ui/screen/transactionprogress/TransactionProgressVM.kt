@@ -31,6 +31,7 @@ import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.MaxTooManyNotesSheetState
 import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
 import co.electriccoin.zcash.ui.design.util.StyledStringResource
+import co.electriccoin.zcash.ui.design.util.asPrivacySensitive
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -169,7 +170,7 @@ class TransactionProgressVM(
                     is PqMigrationTransactionProposal -> {
                         stringRes(
                             DesignR.string.pqMigration_progress_subtitleWithAmount,
-                            stringRes(proposal.amountReceived)
+                            stringRes(proposal.amountReceived).asPrivacySensitive()
                         ).withStyle()
                     }
 

@@ -133,7 +133,7 @@ class ActivityMapperTest {
         val row = mapActivity(activity(failed))
 
         assertEquals(R.string.transaction_movingToPqFailed, (row.title as StringResource.ByResource).resource)
-        assertEquals(StringResourceColor.NEGATIVE, row.titleColor)
+        assertEquals(StringResourceColor.UTILITY_ERROR, row.titleColor)
         assertEquals(R.drawable.ic_transaction_pq_move_failed, row.bigIcon)
         assertEquals(
             stringRes(Zatoshi(452_280_000)),
