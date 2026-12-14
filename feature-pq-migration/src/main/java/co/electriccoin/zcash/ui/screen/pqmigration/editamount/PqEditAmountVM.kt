@@ -55,7 +55,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
  * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing. The shielded amount
  * must reach the movable threshold on its own (Transparent does not count): below it Done is disabled and the
- * minimum, which follows the current SDK threshold, is shown.
+ * minimum, which follows the current SDK threshold, is shown, unless an amount is already shown as invalid (above its
+ * balance or empty) or no pool is ticked (iOS parity).
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -113,6 +114,8 @@ class PqEditAmountVM(
             )
         val isFull = moving == balances.shielded
         val isBelowMinimum = !moving.isMovable(minMovable)
+        val hasInvalidAmount = amounts.values.any { it == null }
+        val isNothingSelected = withFunds.none { isIncluded(it, draft, selection) }
         return PqEditAmountState.create(
             isSinglePool = withFunds.size < 2,
             pools =
@@ -137,9 +140,11 @@ class PqEditAmountVM(
                     onClick = ::onUseFullBalanceClick
                 ).takeIf { !isFull },
             minimumError =
-                stringRes(R.string.pqMigration_editAmount_minimum, stringRes(minMovable)).takeIf { isBelowMinimum },
+                stringRes(R.string.pqMigration_editAmount_minimum, stringRes(minMovable)).takeIf {
+                    isBelowMinimum && !hasInvalidAmount && !isNothingSelected
+                },
             warning = edited?.let { warningOf(it, ::onMoveToIronwoodClick) },
-            isDoneEnabled = amounts.values.all { it != null } && !isBelowMinimum,
+            isDoneEnabled = !hasInvalidAmount && !isBelowMinimum,
             onDoneClick = ::onDoneClick,
             onBack = ::onBack
         )

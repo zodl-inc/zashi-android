@@ -556,4 +556,54 @@ class PqEditAmountVMTest {
         runTest(UnconfinedTestDispatcher()) {
             assertNull(vm().current().minimumError)
         }
+
+    @Test
+    fun anAmountAboveTheBalanceShowsItsOwnErrorInsteadOfTheMinimum() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L))
+            vm.pool().zecField.onValueChange(zec("0.0001"))
+
+            vm.pool().zecField.onValueChange(zec("5"))
+
+            assertTrue(vm.pool().isError)
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun anEmptyAmountShowsNoMinimum() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L))
+            vm.pool().zecField.onValueChange(zec("0.0001"))
+
+            vm.pool().zecField.onValueChange(NumberTextFieldInnerState())
+
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun noTickedPoolShowsNoMinimumAndKeepsDoneDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm(balances(orchard = 310_000_000L))
+
+            vm.pool().onIncludedClick()
+
+            assertFalse(vm.pool().isIncluded)
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+        }
+
+    @Test
+    fun oneTickedPoolBelowTheMinimumStillShowsIt() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            vm.pool().onIncludedClick()
+            vm.current().pools[1].onClick()
+
+            vm.pool().zecField.onValueChange(zec("0.0001"))
+
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
+        }
 }

@@ -25,7 +25,8 @@ data class PqEditAmountState(
     val useFullBalanceButton: ButtonState?,
     /**
      * "Minimum to move is X ZEC", in the error colour above the buttons: shown while the shielded amount is below the
-     * movable threshold, which also disables Done.
+     * movable threshold, which also disables Done. Hidden while an amount is invalid (its own error already shows) and
+     * while no pool is ticked; Done stays disabled either way.
      */
     val minimumError: StringResource?,
     /** What moving this pool does to its privacy, in red above the buttons; Orchard adds a Move to Ironwood button. */
