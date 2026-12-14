@@ -20,6 +20,7 @@ import co.electriccoin.zcash.ui.common.ledger.LedgerProposalPipeline
 import co.electriccoin.zcash.ui.common.model.FakeSwapQuote
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
+import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.SwapMode
 import co.electriccoin.zcash.ui.common.model.SwapProvider
@@ -29,6 +30,7 @@ import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.KeystoneProposalRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
+import co.electriccoin.zcash.ui.screen.error.ErrorArgs
 import co.electriccoin.zcash.ui.screen.error.ErrorDialog
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.insufficientfunds.InsufficientFundsArgs
@@ -325,21 +327,26 @@ class CreateSwapProposalUseCaseTest {
             coVerify(exactly = 0) { keystoneProposalRepository.createExactInputSwapProposal(any(), any()) }
         }
 
+    /**
+     * A Ledger never shows the zero-valued memo note, which carries where the swap pays out, so a Ledger account
+     * never has a memo note deposit proposed: the quote fails with [LedgerMemoNoteDepositException] before its
+     * pipeline is asked for anything.
+     */
     @Test
-    fun aMemoNoteQuoteOfALedgerAccountIsProposedFromTheTwoPaymentRequestWithItsPczt() =
+    fun aMemoNoteQuoteOfALedgerAccountIsNeverProposed() =
         runBlocking {
             val useCase = useCase(spendable<LedgerAccount>())
 
-            assertTrue(useCase.builds(memoNoteQuote))
+            assertFalse(useCase.builds(memoNoteQuote))
 
-            coVerifyOrder {
-                ledgerProposalPipeline.createExactInputMemoNoteSwapProposal(
-                    match { it.isMemoNoteRequestOf(memoNoteQuote) },
-                    memoNoteQuote
-                )
-                ledgerProposalPipeline.createPCZTFromProposal()
-            }
             coVerify(exactly = 0) { ledgerProposalPipeline.createExactInputSwapProposal(any(), any()) }
+            coVerify(exactly = 0) { ledgerProposalPipeline.createPCZTFromProposal() }
+            verify(exactly = 1) {
+                navigateToErrorUseCase(
+                    match { (it as? ErrorArgs.General)?.exception is LedgerMemoNoteDepositException },
+                    any()
+                )
+            }
         }
 
     /** A quote without a memo note address, such as NEAR's, keeps its single send carrying its memo. */

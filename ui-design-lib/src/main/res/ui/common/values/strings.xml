@@ -775,6 +775,9 @@
     <string name="send_amount">Amount</string>
     <string name="send_amount_hint"><xliff:g id="currency" example="ZEC">%1$s</xliff:g></string>
     <string name="send_error_invalidAmount">Invalid amount</string>
+    <string name="send_error_ledgerZeroAmount">Your Ledger can’t send 0 ZEC. Enter an amount above 0.</string>
+    <string name="send_error_ledgerTexAddress">Your Ledger can’t send to TEX addresses.</string>
+    <string name="send_error_keystoneTexAddress">Your Keystone can’t send to TEX addresses.</string>
     <string name="send_message">Message</string>
     <string name="send_memoPlaceholder">Write encrypted message here…</string>
     <string name="send_memo_bytes_counter">
@@ -957,6 +960,7 @@
     <string name="swap_quoteUnavailable">We tried but couldn\’t get a quote for a payment with your parameters. You can adjust the price tolerance or try again later.</string>
     <string name="swap_quoteUnavailableSwap">We tried but couldn\’t get a quote for a swap with your parameters. You can adjust the price tolerance or try again later.</string>
     <string name="swapAndPay_quoteUnavailable">Quote Unavailable</string>
+    <string name="swap_error_ledgerMemoNoteDeposit">The only quote for this swap comes from a provider your Ledger can’t safely sign for. Try a different amount or asset, or try again later.</string>
     <string name="swapAndPay_cancelPayment">Cancel payment</string>
     <string name="swapAndPay_editPayment">Edit payment</string>
     <string name="swapAndPay_editSwap">Edit swap</string>
@@ -1017,8 +1021,8 @@
 
     <!-- ===== tex_unsupported ===== -->
     <string name="texKeystone_title">Unsupported Address Type</string>
-    <string name="texKeystone_warn1">Keystone doesn\'t currently support transfers to Binance TEX addresses.</string>
-    <string name="texLedger_warn1">Ledger doesn\'t currently support transfers to Binance TEX addresses.</string>
+    <string name="texKeystone_warn1">Keystone doesn\'t currently support transfers to TEX addresses.</string>
+    <string name="texLedger_warn1">Ledger doesn\'t currently support transfers to TEX addresses.</string>
     <string name="texKeystone_warn2">Please use the steps below to complete your transaction.</string>
     <string name="texKeystone_workaround">Workaround Steps</string>
     <string name="tex_unsupported_step_1_badge">Step 1</string>
