@@ -3,7 +3,6 @@ package co.electriccoin.zcash.ui.screen.reviewtransaction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.model.TransactionPool
-import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -18,6 +17,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.isTransparentLike
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
 import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
@@ -222,12 +222,12 @@ class ReviewTransactionVM(
                             title = stringRes(R.string.send_message),
                             message = stringRes(it.value)
                         )
-                    }?.takeIf { transactionProposal.destination !is WalletAddress.Transparent },
+                    }?.takeIf { !transactionProposal.destination.isTransparentLike() },
                 MessagePlaceholderState(
                     title = stringRes(R.string.send_message),
                     message = stringRes(R.string.send_info_memo),
                     icon = R.drawable.ic_confirmation_message_info,
-                ).takeIf { transactionProposal.destination is WalletAddress.Transparent },
+                ).takeIf { transactionProposal.destination.isTransparentLike() },
                 orchardPrivacyWarningState(transactionProposal.proposal.usesOrchardInputs()),
             ),
         primaryButton =

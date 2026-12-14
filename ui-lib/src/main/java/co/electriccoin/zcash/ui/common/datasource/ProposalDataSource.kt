@@ -17,7 +17,6 @@ import cash.z.ecc.android.sdk.model.UnifiedSpendingKey
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZecSend
-import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.lightwallet.client.health.OhttpHealthCenter
 import co.electriccoin.lightwallet.client.health.runOhttpOperation
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
@@ -26,12 +25,15 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.NetworkDimension
+import co.electriccoin.zcash.ui.common.model.PqRecipientRefusedException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
+import co.electriccoin.zcash.ui.common.model.pqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.requireSpendable
+import co.electriccoin.zcash.ui.common.model.walletAddressOf
 import co.electriccoin.zcash.ui.common.provider.PersistableWalletProvider
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -169,9 +171,8 @@ class ProposalDataSourceImpl(
                 account.requireZeroValueSendAllowed(amount)
 
                 val destination =
-                    synchronizer
-                        .validateAddress(payment.recipientAddress.value)
-                        .toWalletAddress(payment.recipientAddress.value)
+                    synchronizer.walletAddressOf(payment.recipientAddress.value) ?: error("Invalid address type")
+                synchronizer.requirePqRecipientAllowed(account, destination)
 
                 val proposal =
                     synchronizer.proposeFulfillingPaymentUri(
@@ -274,6 +275,8 @@ class ProposalDataSourceImpl(
                 require(payments.size == 2) { "A memo note deposit has two payments, not ${payments.size}" }
                 val (value, memoNote) = payments
                 require(value.memo == null) { "The value payment of a memo note deposit carries no memo" }
+                val destination = synchronizer.walletAddressOf(value.address) ?: error("Invalid address type")
+                synchronizer.requirePqRecipientAllowed(account, destination)
                 val proposal =
                     synchronizer.proposeFulfillingPaymentUri(
                         account = account.sdkAccount,
@@ -286,7 +289,7 @@ class ProposalDataSourceImpl(
                     )
                 }
                 ExactInputSwapTransactionProposal(
-                    destination = synchronizer.validateAddress(value.address).toWalletAddress(value.address),
+                    destination = destination,
                     amount = value.amount,
                     memo = Memo(""),
                     proposal = proposal,
@@ -480,14 +483,26 @@ class ProposalDataSourceImpl(
         signerCapabilitiesProvider.forAccount(account).sizeBound
 
     /** Proposes [send] from [account] within the size bound its signer can handle. */
-    private suspend fun Synchronizer.proposeSend(account: WalletAccount, send: ZecSend): Proposal =
-        proposeTransfer(
+    private suspend fun Synchronizer.proposeSend(account: WalletAccount, send: ZecSend): Proposal {
+        requirePqRecipientAllowed(account, send.destination)
+        return proposeTransfer(
             account = account.sdkAccount,
             recipient = send.destination.address,
             amount = send.amount,
             memo = send.memo.value,
             sizeBound = sizeBoundOf(account)
         )
+    }
+
+    /**
+     * Refuses a PQ-only [destination] the account cannot pay ([pqRecipientRefusal]). No [WalletAddress] constructor
+     * validates its string, so the SDK is asked whatever the subtype ([Synchronizer.isPqTransparentAddress]).
+     */
+    private suspend fun Synchronizer.requirePqRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
+        if (destination is WalletAddress.PqTransparent || isPqTransparentAddress(destination.address)) {
+            pqRecipientRefusal(account, network.isMainnet())?.let { throw PqRecipientRefusedException(it) }
+        }
+    }
 
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun <T : Any> getOrThrow(block: (Synchronizer) -> T): T =
@@ -500,15 +515,6 @@ class ProposalDataSourceImpl(
             throw e
         } catch (e: Exception) {
             throw TransactionProposalNotCreatedException(e)
-        }
-
-    private suspend fun AddressType.toWalletAddress(value: String) =
-        when (this) {
-            AddressType.Unified -> WalletAddress.Unified.new(value)
-            AddressType.Shielded -> WalletAddress.Sapling.new(value)
-            AddressType.Transparent -> WalletAddress.Transparent.new(value)
-            AddressType.Tex -> WalletAddress.Tex.new(value)
-            is AddressType.Invalid -> error("Invalid address type")
         }
 }
 

@@ -14,6 +14,7 @@ import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapMode
 import co.electriccoin.zcash.ui.common.model.errorCopy
 import co.electriccoin.zcash.ui.common.model.isLedgerMemoNoteDepositRefusal
+import co.electriccoin.zcash.ui.common.model.recipientRefusalMessage
 import co.electriccoin.zcash.ui.common.usecase.SendEmailUseCase
 import co.electriccoin.zcash.ui.common.viewmodel.STACKTRACE_LIMIT
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
@@ -162,10 +163,12 @@ class ErrorVM(
         )
 
     /**
-     * [AccountOperationUnsupportedException] is a product limitation, not a failure — it gets the
-     * copy of its kind instead of the generic title plus a stack trace, and so do [SwapQuoteExpiredException] and
-     * [SwapProposalStaleException], which only ask for a new quote: the swap's copy, or the payment's for a quote of
-     * an exact output (see [unavailableQuoteMessage]).
+     * These failures get their own copy instead of the generic title and stack trace:
+     * - [AccountOperationUnsupportedException], a product limitation: the copy of its kind;
+     * - a proposal refused because of its recipient ([recipientRefusalMessage]); the recipient's kind is unknown here,
+     *   so an invalid amount gets the general copy;
+     * - [SwapQuoteExpiredException] and [SwapProposalStaleException], which only ask for a new quote
+     *   ([unavailableQuoteMessage]).
      */
     private fun createGeneralErrorState(args: ErrorArgs.General): ErrorState {
         val unsupported =
@@ -173,6 +176,7 @@ class ErrorVM(
         val unavailableQuoteMessage = unavailableQuoteMessage(args.exception)
         val isLedgerZeroValue =
             args.exception is LedgerZeroValueSendException || args.exception.cause is LedgerZeroValueSendException
+        val recipientRefusal = args.exception.recipientRefusalMessage(isPqRecipient = false)
         return ErrorState(
             title =
                 when {
@@ -196,6 +200,10 @@ class ErrorVM(
 
                     isLedgerZeroValue -> {
                         stringRes(R.string.send_error_ledgerZeroAmount)
+                    }
+
+                    recipientRefusal != null -> {
+                        recipientRefusal
                     }
 
                     unavailableQuoteMessage != null -> {

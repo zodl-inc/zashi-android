@@ -63,10 +63,13 @@ import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.appbar.ZashiMainTopAppBarState
 import co.electriccoin.zcash.ui.common.appbar.ZashiTopAppbar
+import co.electriccoin.zcash.ui.common.model.NetworkDimension
 import co.electriccoin.zcash.ui.common.model.Spendability
+import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.model.WalletAccount
-import co.electriccoin.zcash.ui.common.model.isTransparentOrTex
+import co.electriccoin.zcash.ui.common.model.isBelowPqTransparentMinimum
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
+import co.electriccoin.zcash.ui.common.model.pqMinimumAmountMessage
 import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.AppAlertDialog
@@ -106,6 +109,7 @@ import co.electriccoin.zcash.ui.screen.send.model.MemoState
 import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 import co.electriccoin.zcash.ui.screen.send.model.SendAddressBookState
 import co.electriccoin.zcash.ui.screen.send.model.SendStage
+import co.electriccoin.zcash.ui.screen.send.model.allowsPqSend
 import co.electriccoin.zcash.ui.screen.send.model.error
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -243,7 +247,7 @@ private fun SendMainContent(
 
     if (sendStage is SendStage.SendFailure) {
         SendFailure(
-            reason = sendStage.error,
+            reason = sendStage.reason?.getValue() ?: sendStage.error,
             onConfirm = onBack
         )
     }
@@ -336,17 +340,18 @@ private fun SendForm(
         val isMemoFieldAvailable =
             recipientAddressState.address.isEmpty() ||
                 recipientAddressState.type is AddressType.Invalid ||
-                (recipientAddressState.type is AddressType.Valid && !recipientAddressState.type.isTransparentOrTex)
+                (recipientAddressState.type is AddressType.Valid && !recipientAddressState.isTransparentLike)
 
         SendFormAmountTextField(
             amountState = amountState,
             imeAction =
-                if (recipientAddressState.type.isTransparentOrTex || !isMemoFieldAvailable) {
+                if (recipientAddressState.isTransparentLike || !isMemoFieldAvailable) {
                     ImeAction.Done
                 } else {
                     ImeAction.Next
                 },
-            isTransparentOrTextRecipient = recipientAddressState.type.isTransparentOrTex,
+            isTransparentOrTextRecipient = recipientAddressState.isTransparentLike,
+            isPqTransparentRecipient = recipientAddressState.isPqTransparent,
             exchangeRateState = exchangeRateState,
             setAmountState = setAmountState,
             selectedAccount = selectedAccount,
@@ -420,7 +425,8 @@ fun SendButton(
                     amountState.value.getValue().isNotBlank() &&
                     !selectedAccount.isZeroValueSendBlocked(amountState.zatoshi) &&
                     selectedAccount.canSpend(amountState.zatoshi) == true &&
-                    memoState.allowsSendTo(recipientAddressState.type)
+                    recipientAddressState.allowsPqSend(selectedAccount, isMainnetBuild(), amountState.zatoshi) &&
+                    memoState.allowsSendTo(recipientAddressState)
         )
 
     ZashiButton(
@@ -432,7 +438,7 @@ fun SendButton(
                         locale = NUMBER_FORMAT_LOCALE,
                         destinationString = recipientAddressState.address,
                         zecString = amountState.value.getString(context),
-                        memoString = memoState.textToSend(recipientAddressState.type),
+                        memoString = memoState.textToSend(recipientAddressState),
                     )
 
                 when (zecSendValidation) {
@@ -458,7 +464,11 @@ fun SendButton(
                                         }
 
                                         AddressType.Unified -> {
-                                            WalletAddress.Unified.new(recipientAddressState.address)
+                                            if (recipientAddressState.isPqTransparent) {
+                                                WalletAddress.PqTransparent.new(recipientAddressState.address)
+                                            } else {
+                                                WalletAddress.Unified.new(recipientAddressState.address)
+                                            }
                                         }
 
                                         null -> {
@@ -518,7 +528,7 @@ fun SendFormAddressTextField(
         Spacer(modifier = Modifier.height(ZcashTheme.dimens.spacingSmall))
 
         val recipientAddressValue = recipientAddressState.address
-        val recipientAddressError = recipientAddressState.error(selectedAccount)?.getValue()
+        val recipientAddressError = recipientAddressState.error(selectedAccount, isMainnetBuild())?.getValue()
 
         ZashiTextField(
             singleLine = true,
@@ -613,6 +623,7 @@ fun SendFormAmountTextField(
     amountState: AmountState,
     imeAction: ImeAction,
     isTransparentOrTextRecipient: Boolean,
+    isPqTransparentRecipient: Boolean,
     exchangeRateState: ExchangeRateState,
     setAmountState: (AmountState) -> Unit,
     selectedAccount: WalletAccount,
@@ -639,6 +650,8 @@ fun SendFormAmountTextField(
                 val spendableShieldedBalance = selectedAccount.spendableShieldedBalance
                 if (selectedAccount.isZeroValueSendBlocked(amountState.zatoshi)) {
                     stringResource(id = R.string.send_error_ledgerZeroAmount)
+                } else if (isBelowPqTransparentMinimum(isPqTransparentRecipient, amountState.zatoshi)) {
+                    pqMinimumAmountMessage().getValue()
                 } else if (spendableShieldedBalance != null && spendableShieldedBalance < amountState.zatoshi) {
                     stringResource(id = R.string.sheet_insufficientBalance_title)
                 } else {
@@ -957,3 +970,6 @@ private fun SendFailure(
         modifier = modifier
     )
 }
+
+/** Whether this build runs on mainnet, where a PQ-only recipient is refused for now. */
+private fun isMainnetBuild(): Boolean = VersionInfo.NETWORK_DIMENSION == NetworkDimension.MAINNET

@@ -30,6 +30,7 @@ import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.model.isLedgerMemoNoteDepositRefusal
 import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
 import co.electriccoin.zcash.ui.common.model.requireSpendable
+import co.electriccoin.zcash.ui.common.model.walletAddressOf
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.KeystoneProposalRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
@@ -314,14 +315,16 @@ class CreateSwapProposalUseCase(
         }
     }
 
-    private suspend fun getWalletAddress(address: String): WalletAddress =
-        when (val result = synchronizerProvider.getSynchronizer().validateAddress(address)) {
-            AddressType.Shielded -> WalletAddress.Sapling.new(address)
-            AddressType.Tex -> WalletAddress.Tex.new(address)
-            AddressType.Transparent -> WalletAddress.Transparent.new(address)
-            AddressType.Unified -> WalletAddress.Unified.new(address)
-            is AddressType.Invalid -> throw IllegalStateException(result.reason)
-        }
+    /**
+     * The typed deposit address ([walletAddressOf]): a PQ-only one becomes a [WalletAddress.PqTransparent], so it is
+     * refused or reviewed as the transparent-like recipient it is.
+     */
+    private suspend fun getWalletAddress(address: String): WalletAddress {
+        val synchronizer = synchronizerProvider.getSynchronizer()
+        val type = synchronizer.validateAddress(address)
+        return synchronizer.walletAddressOf(address, type)
+            ?: throw IllegalStateException((type as? AddressType.Invalid)?.reason)
+    }
 }
 
 private fun TransactionProposal?.isDepositOf(quote: SwapQuote): Boolean =

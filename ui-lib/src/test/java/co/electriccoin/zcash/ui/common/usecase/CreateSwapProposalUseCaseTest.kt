@@ -21,6 +21,8 @@ import co.electriccoin.zcash.ui.common.model.FakeSwapQuote
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
+import co.electriccoin.zcash.ui.common.model.PqRecipientRefusal
+import co.electriccoin.zcash.ui.common.model.PqRecipientRefusedException
 import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.SwapMode
 import co.electriccoin.zcash.ui.common.model.SwapProvider
@@ -535,6 +537,45 @@ class CreateSwapProposalUseCaseTest {
             assertTrue(useCase.isBuilt(memoNoteQuote))
         }
 
+    /**
+     * A PQ-only deposit address reaches the proposal pipelines typed as [WalletAddress.PqTransparent], so the data
+     * source refuses it on mainnet and for a hardware wallet, and the review shows it as transparent-like.
+     */
+    @Test
+    fun aPqOnlyDepositAddressIsProposedAsAPqTransparentDestination() =
+        runBlocking {
+            val useCase = useCase(spendable<ZodlAccount>(), isPqOnlyDeposit = true)
+
+            useCase.build(quote)
+
+            coVerify {
+                zashiProposalRepository.createExactInputSwapProposal(
+                    match { it.destination is WalletAddress.PqTransparent && it.destination.address == "deposit" },
+                    quote
+                )
+            }
+        }
+
+    @Test
+    fun aPqOnlyDepositRefusedByTheDataSourceShowsTheFailureAndBuildsNothing() =
+        runBlocking {
+            val refusal =
+                TransactionProposalNotCreatedException(PqRecipientRefusedException(PqRecipientRefusal.MAINNET))
+            val useCase = useCase(spendable<KeystoneAccount>(), isPqOnlyDeposit = true)
+            coEvery { keystoneProposalRepository.createExactInputSwapProposal(any(), any()) } throws refusal
+
+            assertFalse(useCase.builds(quote))
+            coVerify(exactly = 0) { keystoneProposalRepository.createPCZTFromProposal() }
+            verify(exactly = 1) {
+                navigateToErrorUseCase(
+                    match {
+                        (it as? ErrorArgs.General)?.exception?.cause is PqRecipientRefusedException
+                    },
+                    any()
+                )
+            }
+        }
+
     private fun String.isMemoNoteRequestOf(quote: FakeSwapQuote): Boolean =
         SwapMemoNoteDepositRequest.payments(this, ParserContext.MAINNET) ==
             listOf(
@@ -546,9 +587,16 @@ class CreateSwapProposalUseCaseTest {
                 SwapDepositPayment(address = MAYA_UA, amount = Zatoshi(0L), memo = quote.depositMemo),
             )
 
-    private suspend fun useCase(account: WalletAccount): CreateSwapProposalUseCase {
+    private suspend fun useCase(
+        account: WalletAccount,
+        isPqOnlyDeposit: Boolean = false
+    ): CreateSwapProposalUseCase {
         coEvery { accountDataSource.getSelectedAccount() } returns account
-        val synchronizer = mockk<Synchronizer> { coEvery { validateAddress(any()) } returns AddressType.Unified }
+        val synchronizer =
+            mockk<Synchronizer> {
+                coEvery { validateAddress(any()) } returns AddressType.Unified
+                coEvery { isPqTransparentAddress(any()) } returns isPqOnlyDeposit
+            }
         return createSwapProposalUseCase(
             swapRepository = swapRepository,
             navigationRouter = navigationRouter,

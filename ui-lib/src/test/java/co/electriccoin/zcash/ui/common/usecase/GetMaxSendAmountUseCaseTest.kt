@@ -98,14 +98,14 @@ class GetMaxSendAmountUseCaseTest {
             sent = thirdArg()
             MaxSendAmount(Zatoshi(1), Zatoshi(1))
         }
-        useCase(MaxSendTarget.Recipient(ADDRESS, type, text))
+        useCase(MaxSendTarget.Recipient(ADDRESS, type, text, false))
         return sent
     }
 
     @Test
     fun recipientTargetProposesToTheValidatedAddressWithoutBuffer() =
         runTest {
-            val result = useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+            val result = useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
 
             assertEquals(MaxSendAmount(Zatoshi(100_000), Zatoshi(10_000)), result)
             coVerify { maxSendAmountDataSource.proposeMaxSendAmount(account, recipient, null, bound) }
@@ -115,9 +115,9 @@ class GetMaxSendAmountUseCaseTest {
     fun theBoundIsTheSelectedAccountsAtTheTimeOfTheRequest() =
         runTest {
             val scarce = TransactionSizeBound(maxShieldedActions = TransactionSizeBound.MIN_PROVING_ACTIONS)
-            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
             coEvery { signerCapabilitiesProvider.forAccount(account) } returns SignerCapabilities(scarce)
-            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
 
             coVerifyOrder {
                 maxSendAmountDataSource.proposeMaxSendAmount(account, recipient, null, bound)
@@ -133,7 +133,7 @@ class GetMaxSendAmountUseCaseTest {
 
             val thrown =
                 assertFailsWith<MaxSendAmountUnavailableException> {
-                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
                 }
 
             assertEquals(MaxSendAmountFailure.TOO_MANY_NOTES, thrown.reason)
@@ -151,7 +151,7 @@ class GetMaxSendAmountUseCaseTest {
         runTest {
             val e =
                 assertFailsWith<MaxSendAmountUnavailableException> {
-                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "x".repeat(600)))
+                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "x".repeat(600), false))
                 }
 
             assertEquals(MaxSendAmountFailure.INVALID_RECIPIENT, e.reason)
@@ -162,6 +162,20 @@ class GetMaxSendAmountUseCaseTest {
         runTest {
             assertNull(memoSentFor(AddressType.Transparent, "hi"))
             assertNull(memoSentFor(AddressType.Tex, "hi"))
+        }
+
+    @Test
+    fun aPqOnlyRecipientCarriesNoMemo() =
+        runTest {
+            var sent: MemoContent? = MemoContent.fromString("unset")
+            coEvery { maxSendAmountDataSource.proposeMaxSendAmount(any(), any(), any(), any()) } answers {
+                sent = thirdArg()
+                MaxSendAmount(Zatoshi(1), Zatoshi(1))
+            }
+
+            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "hi", isPqTransparent = true))
+
+            assertNull(sent)
         }
 
     @Test
@@ -214,7 +228,7 @@ class GetMaxSendAmountUseCaseTest {
                 MaxSendAmount(Zatoshi(0), Zatoshi(10_000))
 
             assertFailsWith<InsufficientFundsException> {
-                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
             }
         }
 
@@ -225,7 +239,7 @@ class GetMaxSendAmountUseCaseTest {
 
             val e =
                 assertFailsWith<MaxSendAmountUnavailableException> {
-                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
                 }
 
             assertEquals(MaxSendAmountFailure.INVALID_RECIPIENT, e.reason)
@@ -240,7 +254,7 @@ class GetMaxSendAmountUseCaseTest {
 
                 val e =
                     assertFailsWith<MaxSendAmountUnavailableException> {
-                        useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                        useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
                     }
 
                 assertSame(failure, e)
@@ -260,7 +274,7 @@ class GetMaxSendAmountUseCaseTest {
 
             val e =
                 assertFailsWith<MaxSendAmountUnavailableException> {
-                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                    useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
                 }
 
             assertEquals(MaxSendAmountFailure.OTHER, e.reason)
@@ -275,7 +289,7 @@ class GetMaxSendAmountUseCaseTest {
             } throws CancellationException("c")
 
             assertFailsWith<CancellationException> {
-                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
             }
 
             assertTrue(logged.isEmpty())
@@ -291,7 +305,7 @@ class GetMaxSendAmountUseCaseTest {
                 )
 
             assertFailsWith<InsufficientFundsException> {
-                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
             }
 
             assertEquals(1, logged.size)
@@ -307,7 +321,7 @@ class GetMaxSendAmountUseCaseTest {
                 IllegalStateException("secret raw message")
 
             assertFailsWith<MaxSendAmountUnavailableException> {
-                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, ""))
+                useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "", false))
             }
 
             assertEquals(1, logged.size)

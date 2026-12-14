@@ -14,9 +14,9 @@ import cash.z.ecc.android.sdk.model.TransactionState.Pending
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip318Kind
-import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.model.walletAddressOf
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -387,13 +387,7 @@ class TransactionRepositoryImpl(
     override suspend fun getTransactions(): List<Transaction> = transactions.filterNotNull().first()
 
     override suspend fun resolveWalletAddress(address: String): WalletAddress? =
-        when (synchronizerProvider.getSynchronizer().validateAddress(address)) {
-            AddressType.Shielded -> WalletAddress.Sapling.new(address)
-            AddressType.Tex -> WalletAddress.Tex.new(address)
-            AddressType.Transparent -> WalletAddress.Transparent.new(address)
-            AddressType.Unified -> WalletAddress.Unified.new(address)
-            else -> null
-        }
+        synchronizerProvider.getSynchronizer().walletAddressOf(address)
 
     /**
      * Resolves the wallet's own unified address for [uuid] — the display recipient of a

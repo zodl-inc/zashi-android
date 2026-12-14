@@ -66,7 +66,7 @@ class ProposalDataSourceTest {
     @Test
     fun sdkInsufficientFundsBecomesTheAppInsufficientFundsException() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val sdkException = TransactionEncoderException.InsufficientFundsException(RuntimeException("raw"))
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } throws sdkException
 
@@ -81,7 +81,7 @@ class ProposalDataSourceTest {
     @Test
     fun anUnmatchedProposalFailureBecomesTransactionProposalNotCreated() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val sdkException = TransactionEncoderException.ProposalFromParametersException(RuntimeException("raw"))
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } throws sdkException
 
@@ -96,7 +96,7 @@ class ProposalDataSourceTest {
     @Test
     fun anArbitraryFailureBecomesTransactionProposalNotCreated() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val raw = RuntimeException("anything")
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } throws raw
 
@@ -111,7 +111,7 @@ class ProposalDataSourceTest {
     @Test
     fun anAlreadyMappedFailureIsRethrownWithoutDoubleWrapping() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val alreadyMapped = TransactionProposalNotCreatedException(IllegalArgumentException("Invalid ZIP321 URI"))
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } throws alreadyMapped
 
@@ -126,7 +126,7 @@ class ProposalDataSourceTest {
     @Test
     fun aRegularProposalIsProposedWithinTheSignersBound() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), bound) } returns mockk()
 
             dataSource(synchronizer).createProposal(account, send())
@@ -137,7 +137,7 @@ class ProposalDataSourceTest {
     @Test
     fun aSwapProposalIsProposedWithinTheSignersBound() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), bound) } returns mockk()
 
             dataSource(synchronizer).createExactInputProposal(account, send(), mockk())
@@ -149,7 +149,7 @@ class ProposalDataSourceTest {
     @Test
     fun aProposalOverTheBoundSurfacesTheSdkTooLargeFailure() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val tooLarge = TransactionEncoderException.ProposalTooLargeException(RuntimeException("raw"))
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), bound) } throws tooLarge
 
@@ -164,7 +164,7 @@ class ProposalDataSourceTest {
     @Test
     fun theBoundIsAskedForAtEveryProposal() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val scarce = TransactionSizeBound(maxShieldedActions = TransactionSizeBound.MIN_PROVING_ACTIONS)
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
             coEvery { signerCapabilities.forAccount(any()) } returns SignerCapabilities(bound) andThen
@@ -182,7 +182,7 @@ class ProposalDataSourceTest {
     @Test
     fun aPcztIsCreatedWithTheBoundTheCallerGives() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.createPcztFromProposal(any(), any(), bound) } returns mockk()
 
             dataSource(synchronizer).createPcztFromProposal(account, mockk<Proposal>(), bound)
@@ -193,7 +193,7 @@ class ProposalDataSourceTest {
     @Test
     fun aPcztIsConsensusBoundedWhenTheCallerSaysSo() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery {
                 synchronizer.createPcztFromProposal(any(), any(), TransactionSizeBound.CONSENSUS)
             } returns mockk()
@@ -209,7 +209,7 @@ class ProposalDataSourceTest {
     fun transactionsAreCreatedWithTheBoundTheCallerGives() =
         runBlocking {
             val broadcaster = mockk<Broadcaster>()
-            val synchronizer = mockk<Synchronizer> { every { this@mockk.broadcaster } returns broadcaster }
+            val synchronizer = sdkSynchronizer { every { this@sdkSynchronizer.broadcaster } returns broadcaster }
             coEvery { broadcaster.createProposedTransactions(any(), any(), any(), bound) } returns emptyList()
 
             val result = dataSource(synchronizer).submitTransaction(mockk<Proposal>(), mockk(), bound)
@@ -226,7 +226,7 @@ class ProposalDataSourceTest {
     @Test
     fun aMultiStepProposalFailurePropagatesUntouched() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val sdkException = PcztException.MultiStepProposalUnsupportedException()
             coEvery { synchronizer.createPcztFromProposal(any(), any(), any()) } throws sdkException
 
@@ -241,7 +241,7 @@ class ProposalDataSourceTest {
     @Test
     fun anyOtherPcztFailurePropagatesUntouched() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val raw = RuntimeException("PCZT creation failed")
             coEvery { synchronizer.createPcztFromProposal(any(), any(), any()) } throws raw
 
@@ -256,8 +256,9 @@ class ProposalDataSourceTest {
     @Test
     fun aMultiPaymentZip321UriIsRefusedBeforeTheSdkIsAsked() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val uris =
                 listOf(
@@ -279,11 +280,12 @@ class ProposalDataSourceTest {
     @Test
     fun aSinglePaymentZip321UriIsProposedWithinTheSignersBound() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val proposal = proposalPaying(Zatoshi(150_000_000L))
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val uri = "zcash:$address?amount=1.5&memo=SGk"
             coEvery { synchronizer.validateAddress(address) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(address) } returns false
             coEvery { synchronizer.proposeFulfillingPaymentUri(any(), uri, bound) } returns proposal
 
             val result = dataSource(synchronizer).createZip321Proposal(account, uri)
@@ -303,10 +305,11 @@ class ProposalDataSourceTest {
     @Test
     fun aZip321UriTheParsersMightReadDifferentlyIsRefusedOrProposedFromTheCanonicalUri() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val proposed = mutableListOf<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(100_000_000L))
@@ -346,13 +349,14 @@ class ProposalDataSourceTest {
     @Test
     fun aBinaryMemoReachesTheCanonicalUriByteForByte() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val memo = byteArrayOf(0xFF.toByte(), 0x00, 0xC3.toByte(), 0x28, 0x80.toByte(), 0xFE.toByte(), 0x3E, 0x3F)
             assertTrue(runCatching { Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(memo)) }.isFailure)
             val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(memo)
             val proposed = slot<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(200_000L))
@@ -378,10 +382,11 @@ class ProposalDataSourceTest {
     @Test
     fun anAmountOfMoreThanEightSignificantDigitsIsProposedAndShownExactly() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val proposed = slot<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(1_234_567_891L))
@@ -395,9 +400,10 @@ class ProposalDataSourceTest {
     @Test
     fun aProposalThatDoesNotPayTheShownAmountIsRefused() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), any(), bound)
             } returns proposalPaying(Zatoshi(1_100_000_000L))
@@ -417,7 +423,7 @@ class ProposalDataSourceTest {
     @Test
     fun aZeroValueSendFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
 
             val thrown =
                 assertFailsWith<TransactionProposalNotCreatedException> {
@@ -431,7 +437,7 @@ class ProposalDataSourceTest {
     @Test
     fun aNonZeroSendFromALedgerAccountIsProposed() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
 
             dataSource(synchronizer).createProposal(ledgerAccount, send(amount = Zatoshi(1L)))
@@ -442,7 +448,7 @@ class ProposalDataSourceTest {
     @Test
     fun aZeroValueSendFromASoftwareAccountIsStillProposed() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
 
             dataSource(synchronizer).createProposal(account, send(amount = Zatoshi(0L)))
@@ -453,7 +459,7 @@ class ProposalDataSourceTest {
     @Test
     fun aZeroValueZip321PaymentFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val uri = "zcash:${WalletAddressFixture.UNIFIED_ADDRESS_STRING}?amount=0&memo=SGk"
 
             val thrown =
@@ -472,7 +478,7 @@ class ProposalDataSourceTest {
     @Test
     fun aZeroValueSwapOrPayFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val zero = send(amount = Zatoshi(0L))
 
             val input =
@@ -496,7 +502,7 @@ class ProposalDataSourceTest {
     @Test
     fun aMemoNoteDepositFromALedgerAccountIsRefusedBeforeTheSdkIsAsked() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
 
             val thrown =
                 assertFailsWith<TransactionProposalNotCreatedException> {
@@ -512,7 +518,7 @@ class ProposalDataSourceTest {
     @Test
     fun aNonZeroSwapOrPayFromALedgerAccountIsProposed() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
 
             dataSource(synchronizer).createExactInputProposal(ledgerAccount, send(amount = Zatoshi(1L)), mockk())
@@ -524,7 +530,7 @@ class ProposalDataSourceTest {
     @Test
     fun aZeroValueSwapOrPayFromASoftwareAccountIsStillProposed() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
 
             dataSource(synchronizer).createExactInputProposal(account, send(amount = Zatoshi(0L)), mockk())
@@ -543,7 +549,7 @@ class ProposalDataSourceTest {
     @Test
     fun aMemoNoteDepositIsProposedFromItsRequestAndRecordsBothPayments() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val sdkProposal = proposalPaying(Zatoshi(AMOUNT))
             val uri = memoNoteRequest()
             coEvery { synchronizer.validateAddress(VAULT) } returns AddressType.Transparent
@@ -567,7 +573,7 @@ class ProposalDataSourceTest {
     @Test
     fun theNearAndTheMayaDepositOfOneFlowAreHeldToOneBound() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val uri = memoNoteRequest()
             val nearBound = slot<TransactionSizeBound>()
             val mayaBound = slot<TransactionSizeBound>()
@@ -592,7 +598,7 @@ class ProposalDataSourceTest {
     @Test
     fun aMemoNoteProposalThatDoesNotPayTheRequestedAmountIsRefused() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val uri = memoNoteRequest()
             coEvery { synchronizer.validateAddress(VAULT) } returns AddressType.Transparent
             coEvery {
@@ -611,7 +617,7 @@ class ProposalDataSourceTest {
     @Test
     fun aMemoNoteDepositOverTheBoundSurfacesTheSdkTooLargeFailure() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             val tooLarge = TransactionEncoderException.ProposalTooLargeException(RuntimeException("raw"))
             val uri = memoNoteRequest()
             coEvery { synchronizer.validateAddress(VAULT) } returns AddressType.Transparent
@@ -629,7 +635,7 @@ class ProposalDataSourceTest {
     @Test
     fun aRequestThatIsNotATwoPaymentDepositIsNeverProposed() =
         runBlocking {
-            val synchronizer = mockk<Synchronizer>()
+            val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Transparent
             val singlePayment = "zcash:$VAULT?amount=0.001"
 
@@ -644,6 +650,13 @@ class ProposalDataSourceTest {
      * instance that was thrown, so identity is asserted against the whole cause chain.
      */
     private fun Throwable.causeChain(): Sequence<Throwable> = generateSequence(this) { it.cause }
+
+    /** A synchronizer for which no address is PQ-only, unless the test stubs one later. */
+    private fun sdkSynchronizer(block: Synchronizer.() -> Unit = {}): Synchronizer =
+        mockk {
+            coEvery { isPqTransparentAddress(any()) } returns false
+            block()
+        }
 
     private fun dataSource(synchronizer: Synchronizer): ProposalDataSource =
         ProposalDataSourceImpl(

@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.send
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.ZecSend
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.spackle.Twig
@@ -9,6 +10,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.Spendability
 import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
 import co.electriccoin.zcash.ui.common.model.maxChipState
+import co.electriccoin.zcash.ui.common.model.recipientRefusalMessage
 import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
@@ -33,6 +35,7 @@ import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 import co.electriccoin.zcash.ui.screen.send.model.ResolvedMaxAmount
 import co.electriccoin.zcash.ui.screen.send.model.SendAddressBookState
 import co.electriccoin.zcash.ui.screen.send.model.SendStage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -311,7 +314,7 @@ class SendViewModel(
         val target =
             when {
                 type != null && type.isNotValid == false -> {
-                    MaxSendTarget.Recipient(recipient.address, type, memoText.value)
+                    MaxSendTarget.Recipient(recipient.address, type, memoText.value, recipient.isPqTransparent)
                 }
 
                 recipient.address.isEmpty() -> {
@@ -355,12 +358,20 @@ class SendViewModel(
             viewModelScope.launch {
                 try {
                     createProposal(newZecSend, amountState.lastFieldChangedByUser == AmountField.FIAT)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     setSendStage(
                         if (e.isProposalTooLarge()) {
                             SendStage.TooManyNotes
                         } else {
-                            SendStage.SendFailure(e.cause?.message ?: e.message ?: "")
+                            SendStage.SendFailure(
+                                error = e.cause?.message ?: e.message ?: "",
+                                reason =
+                                    e.recipientRefusalMessage(
+                                        isPqRecipient = newZecSend.destination is WalletAddress.PqTransparent
+                                    )
+                            )
                         }
                     )
                     Twig.error(e) { "Error creating proposal" }
