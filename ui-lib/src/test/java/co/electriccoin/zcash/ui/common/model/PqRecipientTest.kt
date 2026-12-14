@@ -1,11 +1,13 @@
 package co.electriccoin.zcash.ui.common.model
 
+import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.screen.send.model.AmountState
 import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -67,6 +69,23 @@ class PqRecipientTest {
             assertFalse(WalletAddress.Tex.new(ADDRESS).isTransparentLike())
         }
 
+    @Test
+    fun aPqOnlyUnifiedAddressResolvesToAPqTransparentDestination() =
+        runTest {
+            val synchronizer =
+                mockk<Synchronizer> {
+                    coEvery { isPqTransparentAddress(ADDRESS) } returns true
+                    coEvery { isPqTransparentAddress(OTHER) } returns false
+                }
+
+            assertIs<WalletAddress.PqTransparent>(synchronizer.walletAddressOf(ADDRESS, AddressType.Unified))
+            assertIs<WalletAddress.Unified>(synchronizer.walletAddressOf(OTHER, AddressType.Unified))
+            assertIs<WalletAddress.Sapling>(synchronizer.walletAddressOf(ADDRESS, AddressType.Shielded))
+            assertIs<WalletAddress.Transparent>(synchronizer.walletAddressOf(ADDRESS, AddressType.Transparent))
+            assertIs<WalletAddress.Tex>(synchronizer.walletAddressOf(ADDRESS, AddressType.Tex))
+            assertNull(synchronizer.walletAddressOf(ADDRESS, AddressType.Invalid("bad")))
+        }
+
     private fun zeroAmountFor(recipient: RecipientAddressState) =
         AmountState.newFromZec(
             value = "0",
@@ -77,3 +96,5 @@ class PqRecipientTest {
 }
 
 private const val ADDRESS = "address"
+
+private const val OTHER = "other"

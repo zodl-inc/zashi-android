@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.PqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.WalletAccount
+import co.electriccoin.zcash.ui.common.model.errorMessage
 import co.electriccoin.zcash.ui.common.model.isBelowPqTransparentMinimum
 import co.electriccoin.zcash.ui.common.model.pqRecipientRefusal
 import co.electriccoin.zcash.ui.design.util.StringResource
@@ -43,13 +44,7 @@ internal fun RecipientAddressState.error(
         }
 
         else -> {
-            pqRefusal(account, isMainnet)?.let {
-                when (it) {
-                    PqRecipientRefusal.MAINNET -> stringRes(R.string.send_error_pqAddressMainnet)
-                    PqRecipientRefusal.LEDGER -> stringRes(R.string.send_error_ledgerPqAddress)
-                    PqRecipientRefusal.KEYSTONE -> stringRes(R.string.send_error_keystonePqAddress)
-                }
-            }
+            pqRefusal(account, isMainnet)?.errorMessage()
         }
     }
 

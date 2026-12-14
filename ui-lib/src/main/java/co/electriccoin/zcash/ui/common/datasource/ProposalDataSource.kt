@@ -17,7 +17,6 @@ import cash.z.ecc.android.sdk.model.UnifiedSpendingKey
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZecSend
-import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.lightwallet.client.health.OhttpHealthCenter
 import co.electriccoin.lightwallet.client.health.runOhttpOperation
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
@@ -34,6 +33,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
 import co.electriccoin.zcash.ui.common.model.pqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.requireSpendable
+import co.electriccoin.zcash.ui.common.model.walletAddressOf
 import co.electriccoin.zcash.ui.common.provider.PersistableWalletProvider
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -170,7 +170,7 @@ class ProposalDataSourceImpl(
                         ?: throw TransactionProposalNotCreatedException(IllegalArgumentException("Null amount"))
                 account.requireZeroValueSendAllowed(amount)
 
-                val destination = synchronizer.walletAddressOf(payment.recipientAddress.value)
+                val destination = synchronizer.validWalletAddressOf(payment.recipientAddress.value)
                 synchronizer.requirePqRecipientAllowed(account, destination)
 
                 val proposal =
@@ -274,6 +274,8 @@ class ProposalDataSourceImpl(
                 require(payments.size == 2) { "A memo note deposit has two payments, not ${payments.size}" }
                 val (value, memoNote) = payments
                 require(value.memo == null) { "The value payment of a memo note deposit carries no memo" }
+                val destination = synchronizer.validWalletAddressOf(value.address)
+                synchronizer.requirePqRecipientAllowed(account, destination)
                 val proposal =
                     synchronizer.proposeFulfillingPaymentUri(
                         account = account.sdkAccount,
@@ -286,7 +288,7 @@ class ProposalDataSourceImpl(
                     )
                 }
                 ExactInputSwapTransactionProposal(
-                    destination = synchronizer.walletAddressOf(value.address),
+                    destination = destination,
                     amount = value.amount,
                     memo = Memo(""),
                     proposal = proposal,
@@ -492,29 +494,23 @@ class ProposalDataSourceImpl(
     }
 
     /**
-     * Refused before the SDK is asked, as [requireZeroValueSendAllowed] is: a PQ-only [destination]
-     * ([WalletAddress.PqTransparent]) cannot be paid on mainnet for now, nor from a Ledger or Keystone account yet
-     * ([pqRecipientRefusal]). The send form already refuses it; this covers every other path to a proposal.
+     * Refused before the SDK is asked, as [requireZeroValueSendAllowed] is: a PQ-only [destination] cannot be paid on
+     * mainnet for now, nor from a Ledger or Keystone account yet ([pqRecipientRefusal]). It is PQ-only when it is a
+     * [WalletAddress.PqTransparent] or when the SDK says its address is ([Synchronizer.isPqTransparentAddress]),
+     * whatever subtype the caller built, so a swap deposit or a Flexa payment typed as a plain unified address is
+     * refused too. The send form already refuses it; this covers every other path to a proposal.
      */
-    private fun Synchronizer.requirePqRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
-        if (destination is WalletAddress.PqTransparent) {
+    private suspend fun Synchronizer.requirePqRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
+        if (destination is WalletAddress.PqTransparent || isPqTransparentAddress(destination.address)) {
             pqRecipientRefusal(account, network.isMainnet())?.let { throw PqRecipientRefusedException(it) }
         }
     }
 
     /**
-     * The typed [WalletAddress] of [value]. A unified address that is PQ-only
-     * ([Synchronizer.isPqTransparentAddress]) becomes a [WalletAddress.PqTransparent], so the review shows it as the
-     * transparent-like recipient it is.
+     * The typed [WalletAddress] of [value] ([walletAddressOf]); an invalid address is refused.
      */
-    private suspend fun Synchronizer.walletAddressOf(value: String): WalletAddress {
-        val type = validateAddress(value)
-        return if (type == AddressType.Unified && isPqTransparentAddress(value)) {
-            WalletAddress.PqTransparent.new(value)
-        } else {
-            type.toWalletAddress(value)
-        }
-    }
+    private suspend fun Synchronizer.validWalletAddressOf(value: String): WalletAddress =
+        walletAddressOf(value, validateAddress(value)) ?: error("Invalid address type")
 
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun <T : Any> getOrThrow(block: (Synchronizer) -> T): T =
@@ -527,15 +523,6 @@ class ProposalDataSourceImpl(
             throw e
         } catch (e: Exception) {
             throw TransactionProposalNotCreatedException(e)
-        }
-
-    private suspend fun AddressType.toWalletAddress(value: String) =
-        when (this) {
-            AddressType.Unified -> WalletAddress.Unified.new(value)
-            AddressType.Shielded -> WalletAddress.Sapling.new(value)
-            AddressType.Transparent -> WalletAddress.Transparent.new(value)
-            AddressType.Tex -> WalletAddress.Tex.new(value)
-            is AddressType.Invalid -> error("Invalid address type")
         }
 }
 

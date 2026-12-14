@@ -69,6 +69,7 @@ import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.isBelowPqTransparentMinimum
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
+import co.electriccoin.zcash.ui.common.model.pqMinimumAmountMessage
 import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.AppAlertDialog
@@ -246,7 +247,7 @@ private fun SendMainContent(
 
     if (sendStage is SendStage.SendFailure) {
         SendFailure(
-            reason = sendStage.error,
+            reason = sendStage.reason?.getValue() ?: sendStage.error,
             onConfirm = onBack
         )
     }
@@ -651,7 +652,7 @@ fun SendFormAmountTextField(
                 if (selectedAccount.isZeroValueSendBlocked(amountState.zatoshi)) {
                     stringResource(id = R.string.send_error_ledgerZeroAmount)
                 } else if (isBelowPqTransparentMinimum(isPqTransparentRecipient, amountState.zatoshi)) {
-                    stringResource(id = R.string.send_error_pqMinimumAmount)
+                    pqMinimumAmountMessage().getValue()
                 } else if (spendableShieldedBalance != null && spendableShieldedBalance < amountState.zatoshi) {
                     stringResource(id = R.string.sheet_insufficientBalance_title)
                 } else {

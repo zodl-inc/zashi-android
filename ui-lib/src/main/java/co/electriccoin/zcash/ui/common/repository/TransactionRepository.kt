@@ -14,9 +14,9 @@ import cash.z.ecc.android.sdk.model.TransactionState.Pending
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip318Kind
-import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.model.walletAddressOf
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -388,25 +388,8 @@ class TransactionRepositoryImpl(
 
     override suspend fun resolveWalletAddress(address: String): WalletAddress? {
         val synchronizer = synchronizerProvider.getSynchronizer()
-        return when (synchronizer.validateAddress(address)) {
-            AddressType.Shielded -> WalletAddress.Sapling.new(address)
-            AddressType.Tex -> WalletAddress.Tex.new(address)
-            AddressType.Transparent -> WalletAddress.Transparent.new(address)
-            AddressType.Unified -> unifiedOrPqTransparent(synchronizer, address)
-            else -> null
-        }
+        return synchronizer.walletAddressOf(address, synchronizer.validateAddress(address))
     }
-
-    /** A PQ-only unified address resolves to a [WalletAddress.PqTransparent], so its sends show as transparent-like. */
-    private suspend fun unifiedOrPqTransparent(
-        synchronizer: Synchronizer,
-        address: String
-    ): WalletAddress =
-        if (synchronizer.isPqTransparentAddress(address)) {
-            WalletAddress.PqTransparent.new(address)
-        } else {
-            WalletAddress.Unified.new(address)
-        }
 
     /**
      * Resolves the wallet's own unified address for [uuid] — the display recipient of a
