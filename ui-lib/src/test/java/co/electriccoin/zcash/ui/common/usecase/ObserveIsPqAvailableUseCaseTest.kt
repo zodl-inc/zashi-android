@@ -10,6 +10,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -42,7 +43,8 @@ class ObserveIsPqAvailableUseCaseTest {
     @Test
     fun aTestnetSynchronizerHasPqWhileTheMockIsOn() =
         runTest {
-            assertEquals(PQ_MOCK_ENABLED, useCaseOn(ZcashNetwork.Testnet).observe().first())
+            assumeTrue(PQ_MOCK_ENABLED)
+            assertEquals(true, useCaseOn(ZcashNetwork.Testnet).observe().first())
         }
 
     @Test

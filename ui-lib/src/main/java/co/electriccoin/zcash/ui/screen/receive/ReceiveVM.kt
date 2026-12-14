@@ -33,11 +33,14 @@ import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Transparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Unified
 import co.electriccoin.zcash.ui.screen.receive.info.ShieldedAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.receive.info.TransparentAddressInfoArgs
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -53,14 +56,24 @@ class ReceiveVM(
 ) : ViewModel() {
     private val expandedIndex = MutableStateFlow(0)
 
+    /** The PQ address, requested only while PQ is available ([ObserveIsPqAvailableUseCase]); null otherwise. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val pqAddress =
+        isPqAvailable.observe().flatMapLatest { isAvailable ->
+            if (isAvailable) {
+                flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
+            } else {
+                flowOf<String?>(null)
+            }
+        }
+
     internal val state =
         combine(
             expandedIndex,
             observeSelectedWalletAccount.require(),
             observeAccountIcon.observeAll(),
-            flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) },
-            isPqAvailable.observe(),
-        ) { expandedIndex, account, colors, pqAddress, isAvailable ->
+            pqAddress,
+        ) { expandedIndex, account, colors, pqAddress ->
             val icon =
                 if (account is ZodlAccount) {
                     imageRes(R.drawable.ic_zec_round_full)
@@ -86,7 +99,7 @@ class ReceiveVM(
                             isExpanded = expandedIndex == 1,
                             onClick = { onAddressClick(1) }
                         ),
-                        pqAddress?.takeIf { isAvailable && account is ZodlAccount }?.let {
+                        pqAddress?.takeIf { account is ZodlAccount }?.let {
                             createAddressState(
                                 account = account,
                                 icon = icon,
