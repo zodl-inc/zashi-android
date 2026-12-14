@@ -778,6 +778,10 @@
     <string name="send_error_ledgerZeroAmount">Your Ledger can’t send 0 ZEC. Enter an amount above 0.</string>
     <string name="send_error_ledgerTexAddress">Your Ledger can’t send to TEX addresses.</string>
     <string name="send_error_keystoneTexAddress">Your Keystone can’t send to TEX addresses.</string>
+    <string name="send_error_ledgerPqAddress">Your Ledger can’t send to PQ transparent addresses.</string>
+    <string name="send_error_keystonePqAddress">Your Keystone can’t send to PQ transparent addresses.</string>
+    <string name="send_error_pqAddressMainnet">Sending to PQ transparent addresses isn’t available on mainnet yet.</string>
+    <string name="send_error_pqMinimumAmount">Send at least 0.00000057 ZEC to a PQ transparent address.</string>
     <string name="send_message">Message</string>
     <string name="send_memoPlaceholder">Write encrypted message here…</string>
     <string name="send_memo_bytes_counter">

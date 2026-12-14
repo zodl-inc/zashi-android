@@ -10,11 +10,14 @@ import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionSizeBound
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
+import cash.z.ecc.android.sdk.model.ZcashNetwork
 import cash.z.ecc.android.sdk.model.ZecSend
 import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
+import co.electriccoin.zcash.ui.common.model.PqRecipientRefusal
+import co.electriccoin.zcash.ui.common.model.PqRecipientRefusedException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
@@ -258,6 +261,7 @@ class ProposalDataSourceTest {
         runBlocking {
             val synchronizer = mockk<Synchronizer>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val uris =
                 listOf(
@@ -284,6 +288,7 @@ class ProposalDataSourceTest {
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val uri = "zcash:$address?amount=1.5&memo=SGk"
             coEvery { synchronizer.validateAddress(address) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(address) } returns false
             coEvery { synchronizer.proposeFulfillingPaymentUri(any(), uri, bound) } returns proposal
 
             val result = dataSource(synchronizer).createZip321Proposal(account, uri)
@@ -307,6 +312,7 @@ class ProposalDataSourceTest {
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val proposed = mutableListOf<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(100_000_000L))
@@ -353,6 +359,7 @@ class ProposalDataSourceTest {
             val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(memo)
             val proposed = slot<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(200_000L))
@@ -382,6 +389,7 @@ class ProposalDataSourceTest {
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val proposed = slot<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(1_234_567_891L))
@@ -398,6 +406,7 @@ class ProposalDataSourceTest {
             val synchronizer = mockk<Synchronizer>()
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), any(), bound)
             } returns proposalPaying(Zatoshi(1_100_000_000L))
@@ -639,6 +648,79 @@ class ProposalDataSourceTest {
             coVerify(exactly = 0) { synchronizer.proposeFulfillingPaymentUri(any(), any(), any()) }
         }
 
+    @Test
+    fun aPqOnlyRecipientIsRefusedOnMainnetBeforeTheSdkIsAsked() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Mainnet }
+
+            val thrown =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createProposal(account, pqSend())
+                }
+
+            assertEquals(PqRecipientRefusal.MAINNET, assertIs<PqRecipientRefusedException>(thrown.cause).refusal)
+            coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aPqOnlyRecipientIsRefusedForALedgerAccountBeforeTheSdkIsAsked() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Testnet }
+
+            val thrown =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createProposal(ledgerAccount, pqSend())
+                }
+
+            assertEquals(PqRecipientRefusal.LEDGER, assertIs<PqRecipientRefusedException>(thrown.cause).refusal)
+            coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun aPqOnlyRecipientIsProposedFromASoftwareAccountOnTestnetWithoutAMemo() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Testnet }
+            coEvery { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) } returns mockk()
+
+            val result = dataSource(synchronizer).createProposal(account, pqSend())
+
+            assertIs<WalletAddress.PqTransparent>(result.destination)
+            coVerify(exactly = 1) { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) }
+        }
+
+    @Test
+    fun aZip321RequestToAPqOnlyAddressHasAPqTransparentDestination() =
+        runBlocking<Unit> {
+            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Testnet }
+            val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
+            val uri = "zcash:$address?amount=1.5"
+            coEvery { synchronizer.validateAddress(address) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(address) } returns true
+            coEvery { synchronizer.proposeFulfillingPaymentUri(any(), any(), bound) } returns
+                proposalPaying(Zatoshi(150_000_000L))
+
+            val result = dataSource(synchronizer).createZip321Proposal(account, uri)
+
+            assertIs<WalletAddress.PqTransparent>(result.destination)
+        }
+
+    @Test
+    fun aZip321RequestToAPqOnlyAddressIsRefusedOnMainnet() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Mainnet }
+            val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
+            coEvery { synchronizer.validateAddress(address) } returns AddressType.Unified
+            coEvery { synchronizer.isPqTransparentAddress(address) } returns true
+
+            val thrown =
+                assertFailsWith<TransactionProposalNotCreatedException> {
+                    dataSource(synchronizer).createZip321Proposal(account, "zcash:$address?amount=1.5")
+                }
+
+            assertIs<PqRecipientRefusedException>(thrown.cause)
+            coVerify(exactly = 0) { synchronizer.proposeFulfillingPaymentUri(any(), any(), any()) }
+        }
+
     /**
      * The exception a coroutine hands back can be a stack-trace-recovered copy rather than the very
      * instance that was thrown, so identity is asserted against the whole cause chain.
@@ -656,6 +738,14 @@ class ProposalDataSourceTest {
         ZecSend(
             destination = WalletAddress.Unified.new(RECIPIENT),
             amount = amount,
+            memo = Memo(""),
+            proposal = null
+        )
+
+    private suspend fun pqSend(): ZecSend =
+        ZecSend(
+            destination = WalletAddress.PqTransparent.new(RECIPIENT),
+            amount = Zatoshi(AMOUNT),
             memo = Memo(""),
             proposal = null
         )

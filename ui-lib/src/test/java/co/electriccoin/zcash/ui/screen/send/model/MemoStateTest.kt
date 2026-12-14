@@ -48,4 +48,14 @@ class MemoStateTest {
         assertTrue(MemoState.new("hello").allowsSendTo(AddressType.Unified))
         assertTrue(MemoState.new("hello").allowsSendTo(AddressType.Tex))
     }
+
+    @Test
+    fun aPqOnlyRecipientDropsTheMemo() {
+        assertEquals("", MemoState.new("hello").textToSend(AddressType.Unified, isPqTransparent = true))
+    }
+
+    @Test
+    fun aTooLongMemoDoesNotBlockSendingToAPqOnlyRecipient() {
+        assertTrue(tooLong.allowsSendTo(AddressType.Unified, isPqTransparent = true))
+    }
 }

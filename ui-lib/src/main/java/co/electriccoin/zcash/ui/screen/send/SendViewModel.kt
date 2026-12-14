@@ -311,7 +311,7 @@ class SendViewModel(
         val target =
             when {
                 type != null && type.isNotValid == false -> {
-                    MaxSendTarget.Recipient(recipient.address, type, memoText.value)
+                    MaxSendTarget.Recipient(recipient.address, type, memoText.value, recipient.isPqTransparent)
                 }
 
                 recipient.address.isEmpty() -> {

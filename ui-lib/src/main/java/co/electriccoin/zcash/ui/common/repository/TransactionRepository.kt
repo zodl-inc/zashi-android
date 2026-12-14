@@ -386,13 +386,26 @@ class TransactionRepositoryImpl(
 
     override suspend fun getTransactions(): List<Transaction> = transactions.filterNotNull().first()
 
-    override suspend fun resolveWalletAddress(address: String): WalletAddress? =
-        when (synchronizerProvider.getSynchronizer().validateAddress(address)) {
+    override suspend fun resolveWalletAddress(address: String): WalletAddress? {
+        val synchronizer = synchronizerProvider.getSynchronizer()
+        return when (synchronizer.validateAddress(address)) {
             AddressType.Shielded -> WalletAddress.Sapling.new(address)
             AddressType.Tex -> WalletAddress.Tex.new(address)
             AddressType.Transparent -> WalletAddress.Transparent.new(address)
-            AddressType.Unified -> WalletAddress.Unified.new(address)
+            AddressType.Unified -> unifiedOrPqTransparent(synchronizer, address)
             else -> null
+        }
+    }
+
+    /** A PQ-only unified address resolves to a [WalletAddress.PqTransparent], so its sends show as transparent-like. */
+    private suspend fun unifiedOrPqTransparent(
+        synchronizer: Synchronizer,
+        address: String
+    ): WalletAddress =
+        if (synchronizer.isPqTransparentAddress(address)) {
+            WalletAddress.PqTransparent.new(address)
+        } else {
+            WalletAddress.Unified.new(address)
         }
 
     /**

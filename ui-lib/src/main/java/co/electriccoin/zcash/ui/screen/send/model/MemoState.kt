@@ -4,21 +4,27 @@ import androidx.compose.runtime.saveable.mapSaver
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.ui.common.model.ProposalMemoPolicy
-import co.electriccoin.zcash.ui.common.model.isTransparentOrTex
+import co.electriccoin.zcash.ui.common.model.isTransparentLike
 
 sealed class MemoState(
     open val text: String,
     open val byteSize: Int
 ) {
     /**
-     * The memo text to send to a recipient of [recipientType]. A transparent or TEX recipient gets none, even when
-     * text was typed while the recipient was still a shielded one and the memo field is now hidden.
+     * The memo text to send to a recipient of [recipientType]. A transparent, TEX or PQ-only ([isPqTransparent])
+     * recipient gets none, even when text was typed while the recipient was still a shielded one and the memo field
+     * is now hidden.
      */
-    fun textToSend(recipientType: AddressType?): String =
-        ProposalMemoPolicy.memoFor(recipientType, text).orEmpty()
+    fun textToSend(
+        recipientType: AddressType?,
+        isPqTransparent: Boolean = false
+    ): String = ProposalMemoPolicy.memoFor(recipientType, text, isPqTransparent).orEmpty()
 
     /** Whether this memo lets the form be sent: it matters only for a recipient that can receive one. */
-    fun allowsSendTo(recipientType: AddressType?): Boolean = recipientType.isTransparentOrTex || this is Correct
+    fun allowsSendTo(
+        recipientType: AddressType?,
+        isPqTransparent: Boolean = false
+    ): Boolean = recipientType.isTransparentLike(isPqTransparent) || this is Correct
 
     data class Correct(
         override val text: String,

@@ -25,12 +25,11 @@ import co.electriccoin.zcash.ui.common.appbar.ZashiTopAppBarVM
 import co.electriccoin.zcash.ui.common.compose.LocalActivity
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.WalletAccount
-import co.electriccoin.zcash.ui.common.model.isTransparentOrTex
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.usecase.ObserveClearSendUseCase
 import co.electriccoin.zcash.ui.common.usecase.PrefillSendData
 import co.electriccoin.zcash.ui.common.usecase.PrefillSendUseCase
-import co.electriccoin.zcash.ui.common.usecase.ValidateAddressUseCase
+import co.electriccoin.zcash.ui.common.usecase.ResolveRecipientAddressUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.CircularScreenProgressIndicator
 import co.electriccoin.zcash.ui.design.component.ZashiMaxTooManyNotesSheet
@@ -120,7 +119,7 @@ internal fun WrapSend(
 
     val viewModel = koinViewModel<SendViewModel>()
 
-    val validateAddress = koinInject<ValidateAddressUseCase>()
+    val resolveRecipientAddress = koinInject<ResolveRecipientAddressUseCase>()
 
     val sendAddressBookState by viewModel.sendAddressBookState.collectAsStateWithLifecycle()
 
@@ -149,19 +148,20 @@ internal fun WrapSend(
     if (sendArguments.recipientAddress != null && sendArguments.recipientAddressType != null) {
         viewModel.onRecipientAddressChanged(
             RecipientAddressState.new(
-                sendArguments.recipientAddress,
-                when (sendArguments.recipientAddressType) {
-                    cash.z.ecc.sdk.model.AddressType.UNIFIED -> AddressType.Unified
+                address = sendArguments.recipientAddress,
+                type =
+                    when (sendArguments.recipientAddressType) {
+                        cash.z.ecc.sdk.model.AddressType.UNIFIED,
+                        cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT -> AddressType.Unified
 
-                    cash.z.ecc.sdk.model.AddressType.TRANSPARENT -> AddressType.Transparent
+                        cash.z.ecc.sdk.model.AddressType.TRANSPARENT -> AddressType.Transparent
 
-                    cash.z.ecc.sdk.model.AddressType.SAPLING -> AddressType.Shielded
+                        cash.z.ecc.sdk.model.AddressType.SAPLING -> AddressType.Shielded
 
-                    cash.z.ecc.sdk.model.AddressType.TEX -> AddressType.Tex
-
-                    // Pending core support: SDK has no dedicated PQ address validation type yet; treated as transparent
-                    cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT -> AddressType.Transparent
-                }
+                        cash.z.ecc.sdk.model.AddressType.TEX -> AddressType.Tex
+                    },
+                isPqTransparent =
+                    sendArguments.recipientAddressType == cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT
             )
         )
     }
@@ -174,7 +174,7 @@ internal fun WrapSend(
                 AmountState.newFromZec(
                     value = zecSend?.amount?.toZecString(NUMBER_FORMAT_LOCALE) ?: "",
                     fiatValue = "",
-                    isTransparentOrTextRecipient = recipientAddressState.type.isTransparentOrTex,
+                    isTransparentOrTextRecipient = recipientAddressState.isTransparentLike,
                     exchangeRateState = exchangeRateState,
                 )
             )
@@ -189,7 +189,7 @@ internal fun WrapSend(
                 AmountState.newFromZec(
                     value = amountState.value.getString(context),
                     fiatValue = amountState.fiatValue.getString(context),
-                    isTransparentOrTextRecipient = recipientAddressState.type.isTransparentOrTex,
+                    isTransparentOrTextRecipient = recipientAddressState.isTransparentLike,
                     exchangeRateState = exchangeRateState,
                     lastFieldChangedByUser = amountState.lastFieldChangedByUser,
                 )
@@ -197,7 +197,7 @@ internal fun WrapSend(
                 AmountState.newFromFiat(
                     value = amountState.value.getString(context),
                     fiatValue = amountState.fiatValue.getString(context),
-                    isTransparentOrTextRecipient = recipientAddressState.type.isTransparentOrTex,
+                    isTransparentOrTextRecipient = recipientAddressState.isTransparentLike,
                     exchangeRateState = exchangeRateState,
                 )
             }
@@ -216,14 +216,14 @@ internal fun WrapSend(
     // Max amount: applied only while the form is shown, so a late result never changes a reviewed amount.
     val isFormStage by rememberUpdatedState(sendStage == SendStage.Form)
     val currentExchangeRateState by rememberUpdatedState(exchangeRateState)
-    val currentRecipientType by rememberUpdatedState(recipientAddressState.type)
+    val currentRecipientIsTransparentLike by rememberUpdatedState(recipientAddressState.isTransparentLike)
 
     LaunchedEffect(Unit) {
         viewModel.maxAmountResolved.collect {
             if (isFormStage) {
                 setAmountState(
                     it.toAmountState(
-                        isTransparentOrTextRecipient = currentRecipientType.isTransparentOrTex,
+                        isTransparentOrTextRecipient = currentRecipientIsTransparentLike,
                         exchangeRateState = currentExchangeRateState
                     )
                 )
@@ -238,7 +238,7 @@ internal fun WrapSend(
                 AmountState.newFromZec(
                     value = "",
                     fiatValue = "",
-                    isTransparentOrTextRecipient = currentRecipientType.isTransparentOrTex,
+                    isTransparentOrTextRecipient = currentRecipientIsTransparentLike,
                     exchangeRateState = currentExchangeRateState,
                 )
             )
@@ -266,15 +266,11 @@ internal fun WrapSend(
         prefillSend().collect {
             when (it) {
                 is PrefillSendData.All -> {
-                    val type = validateAddress(it.address.orEmpty())
+                    val recipient = resolveRecipientAddress(it.address.orEmpty())
                     setSendStage(SendStage.Form)
                     setZecSend(null)
                     viewModel.onRecipientAddressChanged(
-                        state =
-                            RecipientAddressState.new(
-                                address = it.address.orEmpty(),
-                                type = type
-                            ),
+                        state = recipient,
                         // the payment request brings its own amount
                         repriceMax = false
                     )
@@ -291,7 +287,7 @@ internal fun WrapSend(
                         AmountState.newFromZec(
                             value = stringRes(value, TickerLocation.HIDDEN).getString(context),
                             fiatValue = amountState.fiatValue.getString(context),
-                            isTransparentOrTextRecipient = type.isTransparentOrTex,
+                            isTransparentOrTextRecipient = recipient.isTransparentLike,
                             exchangeRateState = exchangeRateState,
                         )
                     )
@@ -299,15 +295,10 @@ internal fun WrapSend(
                 }
 
                 is PrefillSendData.FromAddressScan -> {
-                    val type = validateAddress(it.address)
+                    val recipient = resolveRecipientAddress(it.address)
                     setSendStage(SendStage.Form)
                     setZecSend(null)
-                    viewModel.onRecipientAddressChanged(
-                        RecipientAddressState.new(
-                            address = it.address,
-                            type = type
-                        )
-                    )
+                    viewModel.onRecipientAddressChanged(recipient)
                 }
             }
         }
@@ -356,14 +347,7 @@ internal fun WrapSend(
                 recipientValidationJob.value?.cancel()
                 recipientValidationJob.value =
                     scope.launch {
-                        viewModel.onRecipientAddressChanged(
-                            RecipientAddressState.new(
-                                address = newAddress,
-                                // TODO [#342]: Verify Addresses without Synchronizer
-                                // TODO [#342]: https://github.com/zcash/zcash-android-wallet-sdk/issues/342
-                                type = validateAddress(newAddress)
-                            )
-                        )
+                        viewModel.onRecipientAddressChanged(resolveRecipientAddress(newAddress))
                     }
             },
             setAmountState = {

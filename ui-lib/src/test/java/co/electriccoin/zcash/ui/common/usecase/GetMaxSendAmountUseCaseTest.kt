@@ -165,6 +165,20 @@ class GetMaxSendAmountUseCaseTest {
         }
 
     @Test
+    fun aPqOnlyRecipientCarriesNoMemo() =
+        runTest {
+            var sent: MemoContent? = MemoContent.fromString("unset")
+            coEvery { maxSendAmountDataSource.proposeMaxSendAmount(any(), any(), any(), any()) } answers {
+                sent = thirdArg()
+                MaxSendAmount(Zatoshi(1), Zatoshi(1))
+            }
+
+            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "hi", isPqTransparent = true))
+
+            assertNull(sent)
+        }
+
+    @Test
     fun ownTransparentTargetUsesTheAccountTransparentAddressAndKeepsTwoMarginalFeesBack() =
         runTest {
             val result = useCase(MaxSendTarget.OwnTransparentReceiver)

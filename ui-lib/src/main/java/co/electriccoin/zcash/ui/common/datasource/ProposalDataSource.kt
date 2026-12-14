@@ -26,11 +26,13 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.NetworkDimension
+import co.electriccoin.zcash.ui.common.model.PqRecipientRefusedException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
+import co.electriccoin.zcash.ui.common.model.pqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.requireSpendable
 import co.electriccoin.zcash.ui.common.provider.PersistableWalletProvider
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
@@ -168,10 +170,8 @@ class ProposalDataSourceImpl(
                         ?: throw TransactionProposalNotCreatedException(IllegalArgumentException("Null amount"))
                 account.requireZeroValueSendAllowed(amount)
 
-                val destination =
-                    synchronizer
-                        .validateAddress(payment.recipientAddress.value)
-                        .toWalletAddress(payment.recipientAddress.value)
+                val destination = synchronizer.walletAddressOf(payment.recipientAddress.value)
+                synchronizer.requirePqRecipientAllowed(account, destination)
 
                 val proposal =
                     synchronizer.proposeFulfillingPaymentUri(
@@ -286,7 +286,7 @@ class ProposalDataSourceImpl(
                     )
                 }
                 ExactInputSwapTransactionProposal(
-                    destination = synchronizer.validateAddress(value.address).toWalletAddress(value.address),
+                    destination = synchronizer.walletAddressOf(value.address),
                     amount = value.amount,
                     memo = Memo(""),
                     proposal = proposal,
@@ -480,14 +480,41 @@ class ProposalDataSourceImpl(
         signerCapabilitiesProvider.forAccount(account).sizeBound
 
     /** Proposes [send] from [account] within the size bound its signer can handle. */
-    private suspend fun Synchronizer.proposeSend(account: WalletAccount, send: ZecSend): Proposal =
-        proposeTransfer(
+    private suspend fun Synchronizer.proposeSend(account: WalletAccount, send: ZecSend): Proposal {
+        requirePqRecipientAllowed(account, send.destination)
+        return proposeTransfer(
             account = account.sdkAccount,
             recipient = send.destination.address,
             amount = send.amount,
             memo = send.memo.value,
             sizeBound = sizeBoundOf(account)
         )
+    }
+
+    /**
+     * Refused before the SDK is asked, as [requireZeroValueSendAllowed] is: a PQ-only [destination]
+     * ([WalletAddress.PqTransparent]) cannot be paid on mainnet for now, nor from a Ledger or Keystone account yet
+     * ([pqRecipientRefusal]). The send form already refuses it; this covers every other path to a proposal.
+     */
+    private fun Synchronizer.requirePqRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
+        if (destination is WalletAddress.PqTransparent) {
+            pqRecipientRefusal(account, network.isMainnet())?.let { throw PqRecipientRefusedException(it) }
+        }
+    }
+
+    /**
+     * The typed [WalletAddress] of [value]. A unified address that is PQ-only
+     * ([Synchronizer.isPqTransparentAddress]) becomes a [WalletAddress.PqTransparent], so the review shows it as the
+     * transparent-like recipient it is.
+     */
+    private suspend fun Synchronizer.walletAddressOf(value: String): WalletAddress {
+        val type = validateAddress(value)
+        return if (type == AddressType.Unified && isPqTransparentAddress(value)) {
+            WalletAddress.PqTransparent.new(value)
+        } else {
+            type.toWalletAddress(value)
+        }
+    }
 
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun <T : Any> getOrThrow(block: (Synchronizer) -> T): T =

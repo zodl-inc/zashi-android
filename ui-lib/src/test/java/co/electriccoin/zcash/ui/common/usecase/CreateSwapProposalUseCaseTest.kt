@@ -548,7 +548,11 @@ class CreateSwapProposalUseCaseTest {
 
     private suspend fun useCase(account: WalletAccount): CreateSwapProposalUseCase {
         coEvery { accountDataSource.getSelectedAccount() } returns account
-        val synchronizer = mockk<Synchronizer> { coEvery { validateAddress(any()) } returns AddressType.Unified }
+        val synchronizer =
+            mockk<Synchronizer> {
+                coEvery { validateAddress(any()) } returns AddressType.Unified
+                coEvery { isPqTransparentAddress(any()) } returns false
+            }
         return createSwapProposalUseCase(
             swapRepository = swapRepository,
             navigationRouter = navigationRouter,

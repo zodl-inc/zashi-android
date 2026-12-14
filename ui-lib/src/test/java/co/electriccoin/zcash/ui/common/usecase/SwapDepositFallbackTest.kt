@@ -100,7 +100,10 @@ class SwapDepositFallbackTest {
     private val keystoneProposalRepository = mockk<KeystoneProposalRepository>(relaxed = true)
     private val ledgerProposalPipeline = mockk<LedgerProposalPipeline>(relaxed = true)
     private val walletSynchronizer =
-        mockk<Synchronizer> { coEvery { validateAddress(any()) } returns AddressType.Unified }
+        mockk<Synchronizer> {
+            coEvery { validateAddress(any()) } returns AddressType.Unified
+            coEvery { isPqTransparentAddress(any()) } returns false
+        }
 
     private val useCase = useCase(aggregator)
 
