@@ -55,18 +55,19 @@
 
     <!-- Check the address on the device (MOB-3000) -->
     <string name="ledger_verify_title">Check the Addresses on Your Ledger</string>
-    <string name="ledger_verify_message">Your Ledger is showing the addresses below. Check every character, then approve them on your Ledger.</string>
-    <string name="ledger_verify_address_label">Shielded address</string>
-    <string name="ledger_verify_transparent_label">Transparent address</string>
-    <string name="ledger_verify_confirm_message">Continue only if these exact addresses appeared on your Ledger’s screen. If your Ledger showed nothing, or something different, tap They Don’t Match.</string>
+    <string name="ledger_verify_message">Your Ledger now shows this account\'s addresses. Compare each one with the addresses below, character by character.</string>
+    <string name="ledger_verify_address_label">Private (Shielded) Address</string>
+    <string name="ledger_verify_transparent_label">Public (Transparent) Address</string>
+    <string name="ledger_verify_waiting_title">Waiting for Your Ledger</string>
+    <string name="ledger_verify_waiting_subtitle">Approve the addresses on your Ledger only if they match.</string>
+    <string name="ledger_verify_callout_title">Trust Only Your Ledger\'s Screen</string>
+    <string name="ledger_verify_callout_message">Continue only if these addresses appeared on your Ledger\'s own screen. If nothing appeared there, or anything differs, tap \"They Don\'t Match\": the device you connected may not be your Ledger.</string>
     <string name="ledger_verify_confirm_cta">The Addresses Match</string>
-    <string name="ledger_verify_mismatch_cta">They Don’t Match</string>
-    <string name="ledger_verify_callout_title">Trust Only Your Ledger’s Screen</string>
-    <string name="ledger_verify_callout_message">Zodl adds this account only if the addresses on your Ledger match the ones here. That way, only your Ledger can spend what you receive.</string>
-    <string name="ledger_verify_error_mismatch_title">Addresses Don’t Match</string>
-    <string name="ledger_verify_error_mismatch_message">Zodl didn’t add this Ledger. Make sure you’re connecting your own Ledger, then try again.</string>
-    <string name="ledger_verify_error_rejected_title">Addresses Rejected</string>
-    <string name="ledger_verify_error_rejected_message">You rejected the addresses on your Ledger, so Zodl didn’t add it. Try again to connect and check them.</string>
+    <string name="ledger_verify_mismatch_cta">They Don\'t Match</string>
+    <string name="ledger_verify_error_mismatch_title">Addresses Don\'t Match</string>
+    <string name="ledger_verify_error_mismatch_message">Nothing was added. The addresses on your Ledger didn\'t match the ones Zodl showed, so the device you connected may not be your Ledger. Make sure you\'re connecting your own Ledger, then try again.</string>
+    <string name="ledger_verify_error_rejected_title">Addresses Not Confirmed</string>
+    <string name="ledger_verify_error_rejected_message">Nothing was added. You rejected the addresses on your Ledger. Try again, and approve them only if they match the ones Zodl shows.</string>
 
     <!-- Error sheets -->
     <string name="ledger_error_tryAgain">Try again</string>

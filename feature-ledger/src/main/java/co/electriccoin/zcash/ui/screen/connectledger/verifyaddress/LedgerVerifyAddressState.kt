@@ -26,11 +26,6 @@ data class LedgerVerifyAddressState(
      * indicator.
      */
     val isWaitingForDevice: Boolean,
-    /**
-     * Shown once the device approved the address: continue only if the address appeared on the
-     * Ledger's own screen.
-     */
-    val confirmMessage: StringResource?,
     val primaryButton: ButtonState,
     val secondaryButton: ButtonState?,
     val errorSheet: LedgerErrorSheetState?,
@@ -48,15 +43,14 @@ data class LedgerVerifyAddressState(
                 title = stringRes("Check the Address on Your Ledger"),
                 message =
                     stringRes(
-                        "Your Ledger is showing the addresses below. Check every character, then approve " +
-                            "them on your Ledger."
+                        "Your Ledger now shows this account's addresses. Compare each one with the addresses " +
+                            "below, character by character."
                     ),
-                addressLabel = stringRes("Shielded address"),
+                addressLabel = stringRes("Private (Shielded) Address"),
                 address = stringRes(PREVIEW_ADDRESS),
-                transparentAddressLabel = stringRes("Transparent address"),
+                transparentAddressLabel = stringRes("Public (Transparent) Address"),
                 transparentAddress = stringRes("t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F"),
                 isWaitingForDevice = true,
-                confirmMessage = null,
                 primaryButton = ButtonState(stringRes("The Addresses Match"), isEnabled = false),
                 secondaryButton = ButtonState(stringRes("They Don’t Match"), style = ButtonStyle.SECONDARY),
                 errorSheet = null,
@@ -68,11 +62,6 @@ data class LedgerVerifyAddressState(
         val previewApproved =
             previewWaiting.copy(
                 isWaitingForDevice = false,
-                confirmMessage =
-                    stringRes(
-                        "Continue only if these exact addresses appeared on your Ledger’s screen. If your " +
-                            "Ledger showed nothing, or something different, tap They Don’t Match."
-                    ),
                 primaryButton = ButtonState(stringRes("The Addresses Match")),
             )
 

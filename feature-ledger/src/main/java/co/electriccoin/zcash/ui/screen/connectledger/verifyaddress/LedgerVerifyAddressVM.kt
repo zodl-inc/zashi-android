@@ -101,7 +101,6 @@ class LedgerVerifyAddressVM(
             transparentAddressLabel = stringRes(R.string.ledger_verify_transparent_label),
             transparentAddress = internal.transparentAddress?.let { stringRes(it) },
             isWaitingForDevice = internal.phase == LedgerVerifyAddressPhase.WAITING_FOR_DEVICE,
-            confirmMessage = if (isApproved) stringRes(R.string.ledger_verify_confirm_message) else null,
             primaryButton =
                 if (issue != null && sheets.hasAction(issue)) {
                     ButtonState(

@@ -32,8 +32,8 @@ import co.electriccoin.zcash.ui.screen.connectledger.common.LedgerWaitingIndicat
 /**
  * The address check of a Ledger pairing (MOB-3000): the addresses the Ledger should be showing, in
  * full and never shortened, so the user can compare every character with the device's screen. While
- * the device is asked, the waiting indicator sits under it; once the device approved, a note says to
- * continue only if the address appeared on the Ledger itself. The back arrow drops the pairing.
+ * the device is asked, the waiting indicator sits under them; the callout says to continue only if
+ * they appeared on the Ledger itself. The back arrow drops the pairing.
  */
 @Composable
 fun LedgerVerifyAddressView(state: LedgerVerifyAddressState) {
@@ -87,19 +87,9 @@ fun LedgerVerifyAddressView(state: LedgerVerifyAddressState) {
         if (state.isWaitingForDevice) {
             Spacer(24.dp)
             LedgerWaitingIndicator(
-                title = stringResource(R.string.ledger_handshake_waiting_title),
-                subtitle = stringResource(R.string.ledger_handshake_waiting_subtitle),
+                title = stringResource(R.string.ledger_verify_waiting_title),
+                subtitle = stringResource(R.string.ledger_verify_waiting_subtitle),
                 modifier = Modifier.testTag(LedgerVerifyAddressTag.WAITING_INDICATOR),
-            )
-        }
-        state.confirmMessage?.let {
-            Spacer(16.dp)
-            Text(
-                text = it.getValue(),
-                style = ZashiTypography.textSm,
-                color = ZashiColors.Text.textPrimary,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.testTag(LedgerVerifyAddressTag.CONFIRM_MESSAGE),
             )
         }
     }

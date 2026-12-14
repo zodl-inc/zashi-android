@@ -83,7 +83,6 @@ class LedgerVerifyAddressVMTest {
             assertEquals("u1expected", assertNotNull(state.address).text())
             assertEquals("t1expected", assertNotNull(state.transparentAddress).text())
             assertTrue(state.isWaitingForDevice)
-            assertNull(state.confirmMessage)
             assertEquals(R.string.ledger_verify_confirm_cta, state.primaryButton.text.resourceId())
             assertFalse(state.primaryButton.isEnabled)
             assertEquals(R.string.ledger_verify_mismatch_cta, assertNotNull(state.secondaryButton).text.resourceId())
@@ -121,7 +120,6 @@ class LedgerVerifyAddressVMTest {
 
             val state = vm.state.value
             assertFalse(state.isWaitingForDevice)
-            assertEquals(R.string.ledger_verify_confirm_message, assertNotNull(state.confirmMessage).resourceId())
             assertTrue(state.primaryButton.isEnabled)
             coVerify(exactly = 0) { complete.invoke() }
             verify(exactly = 0) { navigationRouter.replace(*anyVararg()) }
