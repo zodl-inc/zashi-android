@@ -172,6 +172,7 @@ private fun PoolCard(state: PqPoolCardState) {
                 BorderStroke(1.dp, ZashiColors.Surfaces.strokeSecondary)
             },
     ) {
+        val textColor = if (state.isDimmed) ZashiColors.Text.textSecondary else ZashiColors.Text.textPrimary
         Row(
             modifier =
                 Modifier
@@ -190,7 +191,7 @@ private fun PoolCard(state: PqPoolCardState) {
                         text = state.title.getValue(),
                         style = ZashiTypography.textSm,
                         fontWeight = FontWeight.Medium,
-                        color = ZashiColors.Text.textPrimary,
+                        color = textColor,
                     )
                     Image(
                         painter = painterResource(state.icon),
@@ -203,7 +204,7 @@ private fun PoolCard(state: PqPoolCardState) {
                     text = state.amount.getValue(),
                     style = ZashiTypography.textLg,
                     fontWeight = FontWeight.SemiBold,
-                    color = ZashiColors.Text.textPrimary,
+                    color = textColor,
                 )
                 state.caption?.let {
                     Text(

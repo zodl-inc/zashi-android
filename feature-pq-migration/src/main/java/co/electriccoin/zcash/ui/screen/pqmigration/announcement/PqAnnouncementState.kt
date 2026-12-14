@@ -41,7 +41,7 @@ data class PqAnnouncementState(
                         stringRes(R.string.pqMigration_announcement_point2_text)
                     ),
                     PqInfoPointState(
-                        PqR.drawable.ic_pq_switch,
+                        PqR.drawable.ic_pq_shield_off,
                         stringRes(R.string.pqMigration_announcement_point3_title),
                         stringRes(R.string.pqMigration_announcement_point3_text)
                     ),

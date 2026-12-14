@@ -1,23 +1,29 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
+import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.CreatePqMigrationProposalUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.editamount.PqEditAmountArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.help.PqHelpArgs
+import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -80,6 +86,27 @@ class PqSelectFundsVMTest {
             assertTrue(state.notes.any { it.isWarning })
             // The transparent pool never offers an amount edit.
             assertNull(state.transparent().editAmountButton)
+        }
+
+    @Test
+    fun theShieldedCardIsDimmedOnlyWhileItIsUnticked() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vm()
+            backgroundScope.launch { vm.state.collect() }
+
+            val unticked = assertNotNull(vm.state.value)
+            assertTrue(unticked.shielded().isDimmed)
+            assertFalse(unticked.transparent().isDimmed)
+
+            unticked.shielded().onClick()
+
+            val ticked = assertNotNull(vm.state.value)
+            assertFalse(ticked.shielded().isDimmed)
+            assertFalse(ticked.transparent().isDimmed)
+
+            ticked.transparent().onClick()
+
+            assertFalse(assertNotNull(vm.state.value).transparent().isDimmed)
         }
 
     @Test
@@ -183,39 +210,137 @@ class PqSelectFundsVMTest {
         }
 
     @Test
-    fun aRowBelowTheMovableThresholdIsNotShown() =
+    fun theTransparentRowShowsFromTheThresholdOn() =
         runTest(UnconfinedTestDispatcher()) {
-            val state = stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L))
+            assertNull(stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L)).transparent)
+            repository.clear()
 
-            assertNull(state.transparent)
-        }
+            val state = stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value))
 
-    @Test
-    fun withoutTheTransparentRowShieldedStartsTicked() =
-        runTest(UnconfinedTestDispatcher()) {
-            val state = stateOf(vmWith(transparent = 0L, orchard = 100_000_000L))
-
-            assertTrue(state.shielded().isChecked)
+            assertTrue(state.transparent().isChecked)
             assertTrue(state.reviewButton.isEnabled)
         }
 
     @Test
-    fun aSelectionTheUserAlreadyChangedKeepsItsTicks() =
+    fun theShieldedRowShowsFromTheThresholdOn() =
         runTest(UnconfinedTestDispatcher()) {
-            repository.setTicks(includeTransparent = false, includeShielded = false)
-
-            val state = stateOf(vmWith(transparent = 0L, orchard = 100_000_000L))
-
-            assertFalse(state.shielded().isChecked)
+            assertNull(stateOf(vmWith(orchard = TEST_MIN_MOVABLE.value - 1)).shielded)
+            assertNotNull(stateOf(vmWith(orchard = TEST_MIN_MOVABLE.value)).shielded)
         }
 
     @Test
-    fun withBothRowsHiddenNothingCanBeReviewed() =
+    fun theShieldedRowCountsSaplingOrchardAndIronwoodTogether() =
         runTest(UnconfinedTestDispatcher()) {
-            val state = stateOf(vmWith(transparent = 0L))
+            val part = TEST_MIN_MOVABLE.value / 3 + 1
+
+            val state = stateOf(vmWith(orchard = part, sapling = part, ironwood = part))
+
+            assertEquals(stringRes(Zatoshi(3 * part)), state.shielded().amount)
+        }
+
+    @Test
+    fun aDustOnlyWalletShowsNoRowAndCannotReview() =
+        runTest(UnconfinedTestDispatcher()) {
+            val state = stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value - 1, orchard = TEST_MIN_MOVABLE.value - 1))
 
             assertNull(state.transparent)
             assertNull(state.shielded)
+            assertFalse(state.reviewButton.isEnabled)
+            assertEquals(stringRes(R.string.pqMigration_selectFunds_zeroTotal), state.total)
+        }
+
+    @Test
+    fun rowsFollowTheCurrentThreshold() =
+        runTest(UnconfinedTestDispatcher()) {
+            val minMovable = MutableStateFlow(TEST_MIN_MOVABLE)
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value)),
+                    createProposal,
+                    mockk<GetPqMinMovableUseCase> {
+                        every { observe() } returns minMovable
+                        coEvery { get() } returns TEST_MIN_MOVABLE
+                    }
+                )
+            assertNotNull(stateOf(vm).transparent)
+
+            minMovable.value = Zatoshi(TEST_MIN_MOVABLE.value + 1)
+
+            assertNull(assertNotNull(vm.state.value).transparent)
+        }
+
+    @Test
+    fun withoutTheTransparentRowNothingStartsTickedAndReviewWaitsForShielded() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vmWith(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L)
+            val state = stateOf(vm)
+
+            assertFalse(state.shielded().isChecked)
+            assertFalse(state.reviewButton.isEnabled)
+
+            state.shielded().onClick()
+
+            val ticked = assertNotNull(vm.state.value)
+            assertTrue(ticked.reviewButton.isEnabled)
+            assertEquals(stringRes(Zatoshi(100_000_000L)), ticked.total)
+            val pools = testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L, sapling = 0L)
+            assertEquals(
+                mapOf(TransactionPool.ORCHARD to PqDraw.All),
+                repository.selection.value.toSources(pools, TEST_MIN_MOVABLE)
+            )
+        }
+
+    @Test
+    fun aTransparentRowThatAppearsWhenTheThresholdDropsShowsTicked() =
+        runTest(UnconfinedTestDispatcher()) {
+            val minMovable = MutableStateFlow(Zatoshi(TEST_MIN_MOVABLE.value * 5))
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value, orchard = 100_000_000L)),
+                    createProposal,
+                    mockk<GetPqMinMovableUseCase> {
+                        every { observe() } returns minMovable
+                        coEvery { get() } returns minMovable.value
+                    }
+                )
+            val before = stateOf(vm)
+            assertNull(before.transparent)
+            assertFalse(before.reviewButton.isEnabled)
+
+            minMovable.value = TEST_MIN_MOVABLE
+
+            val after = assertNotNull(vm.state.value)
+            assertTrue(after.transparent().isChecked)
+            assertFalse(after.shielded().isChecked)
+            assertTrue(after.reviewButton.isEnabled)
+        }
+
+    @Test
+    fun tickingShieldedSelectsAllOfItIronwoodIncluded() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm = vmWith(transparent = 0L, orchard = 100_000_000L, ironwood = 50_000_000L)
+
+            stateOf(vm).shielded().onClick()
+
+            val state = assertNotNull(vm.state.value)
+            assertEquals(emptyMap(), repository.selection.value.customAmounts)
+            assertEquals(stringRes(Zatoshi(150_000_000L)), state.shielded().amount)
+            assertEquals(stringRes(Zatoshi(150_000_000L)), state.total)
+        }
+
+    @Test
+    fun aSmallCustomAmountKeepsReviewDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            repository.selection.value = PqSelection(includeTransparent = false, includeShielded = true)
+            repository.setShieldedAmount(TransactionPool.ORCHARD, Zatoshi(TEST_MIN_MOVABLE.value - 1))
+
+            val state = stateOf(vmWith(transparent = 0L, orchard = 100_000_000L))
+
+            assertEquals(stringRes(Zatoshi(TEST_MIN_MOVABLE.value - 1)), state.total)
             assertFalse(state.reviewButton.isEnabled)
         }
 
@@ -241,7 +366,7 @@ class PqSelectFundsVMTest {
     @Test
     fun afterDoneTheShieldedCardShowsHowMuchMovesOfTheWhole() =
         runTest(UnconfinedTestDispatcher()) {
-            repository.setTicks(includeTransparent = true, includeShielded = true)
+            repository.selection.value = PqSelection(includeTransparent = true, includeShielded = true)
             repository.setShieldedAmount(TransactionPool.ORCHARD, Zatoshi(100_000_000L))
 
             val state = stateOf(vmWith(orchard = 310_000_000L, sapling = 100_000_000L))
@@ -253,25 +378,5 @@ class PqSelectFundsVMTest {
                 shielded.caption
             )
             assertEquals(stringRes(Zatoshi(210_000_000L)), state.total)
-        }
-
-    @Test
-    fun ironwoodStartsAtZeroNextToOrchardSoItIsNotMadePublicByAccident() =
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = vmWith(transparent = 0L, orchard = 100_000_000L, ironwood = 50_000_000L)
-
-            val state = stateOf(vm)
-
-            assertEquals(Zatoshi(0L), repository.selection.value.customAmounts[TransactionPool.IRONWOOD])
-            assertEquals(stringRes(Zatoshi(100_000_000L)), state.shielded().amount)
-        }
-
-    @Test
-    fun ironwoodMovesInFullWhenItIsTheOnlyShieldedPool() =
-        runTest(UnconfinedTestDispatcher()) {
-            val state = stateOf(vmWith(transparent = 0L, ironwood = 50_000_000L))
-
-            assertNull(repository.selection.value.customAmounts[TransactionPool.IRONWOOD])
-            assertEquals(stringRes(Zatoshi(50_000_000L)), state.shielded().amount)
         }
 }

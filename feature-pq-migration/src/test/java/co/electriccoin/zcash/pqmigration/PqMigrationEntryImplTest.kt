@@ -166,6 +166,52 @@ class PqMigrationEntryImplTest {
         }
 
     @Test
+    fun aDustOnlyWalletGetsNoMoreRowAndNoMoveFundsButton() =
+        runBlocking<Unit> {
+            val dust =
+                testPools(
+                    transparent = TEST_MIN_MOVABLE.value - 1,
+                    orchard = TEST_MIN_MOVABLE.value / 2,
+                    sapling = 0L,
+                    ironwood = TEST_MIN_MOVABLE.value / 2 - 1
+                )
+
+            assertEquals(false, entry(pools = dust).observeMoveState().first()?.hasMovableFunds)
+        }
+
+    @Test
+    fun transparentAtTheThresholdIsEnoughForTheMoreRowAndTheTile() =
+        runBlocking<Unit> {
+            val transparentOnly = testPools(transparent = TEST_MIN_MOVABLE.value, orchard = 0L, sapling = 0L)
+
+            assertEquals(true, entry(pools = transparentOnly).observeMoveState().first()?.hasMovableFunds)
+        }
+
+    @Test
+    fun shieldedPoolsReachingTheThresholdTogetherAreEnoughForTheMoreRowAndTheTile() =
+        runBlocking<Unit> {
+            val part = TEST_MIN_MOVABLE.value / 3 + 1
+            val spread = testPools(transparent = 0L, orchard = part, sapling = part, ironwood = part)
+
+            assertEquals(true, entry(pools = spread).observeMoveState().first()?.hasMovableFunds)
+        }
+
+    @Test
+    fun shieldedPoolsAtExactlyTheThresholdTogetherAreEnoughForTheMoreRowAndTheTile() =
+        runBlocking<Unit> {
+            val third = TEST_MIN_MOVABLE.value / 3
+            val exact =
+                testPools(
+                    transparent = 0L,
+                    orchard = third,
+                    sapling = third,
+                    ironwood = TEST_MIN_MOVABLE.value - 2 * third
+                )
+
+            assertEquals(true, entry(pools = exact).observeMoveState().first()?.hasMovableFunds)
+        }
+
+    @Test
     fun homePromptShowsForAConfirmedWalletWithAMovableBalance() =
         runBlocking<Unit> {
             assertEquals(true, entry().observeIsHomePromptVisible().first())
@@ -196,19 +242,79 @@ class PqMigrationEntryImplTest {
         }
 
     @Test
-    fun homePromptCountsTransparentSaplingAndOrchardTogether() =
+    fun homePromptShowsForTransparentAloneAtTheThreshold() =
         runBlocking<Unit> {
-            // Each part is below the threshold, but one move is one transaction with one fee, so the sum counts.
+            val transparentOnly = balance(transparent = TEST_MIN_MOVABLE.value, orchard = wallet())
+
+            assertEquals(true, entry(accountBalance = transparentOnly).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesForTransparentAloneJustBelowTheThreshold() =
+        runBlocking<Unit> {
+            val transparentOnly = balance(transparent = TEST_MIN_MOVABLE.value - 1, orchard = wallet())
+
+            assertEquals(false, entry(accountBalance = transparentOnly).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptShowsForSaplingAndOrchardAtExactlyTheThreshold() =
+        runBlocking<Unit> {
+            val half = TEST_MIN_MOVABLE.value / 2
+            val exact =
+                balance(
+                    transparent = 0L,
+                    orchard = wallet(half),
+                    sapling = wallet(TEST_MIN_MOVABLE.value - half)
+                )
+
+            assertEquals(true, entry(accountBalance = exact).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesForSaplingAndOrchardJustBelowTheThreshold() =
+        runBlocking<Unit> {
+            val half = TEST_MIN_MOVABLE.value / 2
+            val below =
+                balance(
+                    transparent = 0L,
+                    orchard = wallet(half),
+                    sapling = wallet(TEST_MIN_MOVABLE.value - half - 1)
+                )
+
+            assertEquals(false, entry(accountBalance = below).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptShowsForSaplingAndOrchardTogether() =
+        runBlocking<Unit> {
             val part = TEST_MIN_MOVABLE.value / 2 + 1
-            val together = balance(transparent = part, orchard = wallet(part), sapling = wallet(0L))
+            val together = balance(transparent = 0L, orchard = wallet(part), sapling = wallet(part))
 
             assertEquals(true, entry(accountBalance = together).observeIsHomePromptVisible().first())
         }
 
     @Test
-    fun homePromptHidesWhenTheSumIsStillBelowTheThreshold() =
+    fun homePromptDoesNotAddTransparentToTheShieldedPools() =
         runBlocking<Unit> {
-            // 0.00015 in Sapling and 0.00015 in Orchard would land as a coin that costs more to spend than it holds.
+            val part = TEST_MIN_MOVABLE.value / 2 + 1
+            val split = balance(transparent = part, orchard = wallet(part), sapling = wallet(0L))
+
+            assertEquals(false, entry(accountBalance = split).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptNeverCountsIronwood() =
+        runBlocking<Unit> {
+            val part = TEST_MIN_MOVABLE.value / 2 + 1
+            val withIronwood = balance(transparent = 0L, orchard = wallet(part), ironwood = wallet(part))
+
+            assertEquals(false, entry(accountBalance = withIronwood).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesWhenSaplingAndOrchardStayBelowTheThreshold() =
+        runBlocking<Unit> {
             val small = balance(transparent = 0L, orchard = wallet(15_000L), sapling = wallet(15_000L))
 
             assertEquals(false, entry(accountBalance = small).observeIsHomePromptVisible().first())

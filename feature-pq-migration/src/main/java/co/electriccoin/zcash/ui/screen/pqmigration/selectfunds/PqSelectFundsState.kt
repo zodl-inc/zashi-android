@@ -7,14 +7,16 @@ import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
-import co.electriccoin.zcash.pqmigration.R as PqR
 import co.electriccoin.zcash.ui.R as UiR
 
 data class PqSelectFundsState(
     val appBarTitle: StringResource,
     val title: StringResource,
     val subtitle: StringResource,
-    /** The Transparent card comes first. A card is null (not shown) when its balance is 0 or too small to move. */
+    /**
+     * The Transparent card comes first. A card is null (not shown) when it cannot move on its own: Transparent below
+     * the movable threshold, Shielded (Sapling, Orchard and Ironwood together) below it.
+     */
     val transparent: PqPoolCardState?,
     val shielded: PqPoolCardState?,
     val totalLabel: StringResource,
@@ -35,8 +37,11 @@ data class PqSelectFundsState(
 
         val previewNothingChecked = preview(transparentChecked = false, shieldedChecked = false)
 
-        /** Only Shielded is shown (frame 4a): the Transparent row is hidden. */
-        val previewShieldedOnly = preview(transparentChecked = false, shieldedChecked = true, showTransparent = false)
+        /**
+         * Only Shielded is shown (frame 4a): the Transparent row is hidden, so the screen opens with nothing ticked and
+         * Review disabled until the user ticks Shielded.
+         */
+        val previewShieldedOnly = preview(transparentChecked = false, shieldedChecked = false, showTransparent = false)
 
         /** After Done in the drawer: the Shielded card shows "X of Y" (frame 7). */
         val previewAfterDone =
@@ -79,6 +84,7 @@ data class PqSelectFundsState(
                         amount = it,
                         caption = null,
                         isChecked = transparentChecked,
+                        isDimmed = false,
                         // The transparent balance always moves in full.
                         editAmountButton = null,
                         onClick = onTransparentClick
@@ -92,6 +98,7 @@ data class PqSelectFundsState(
                         amount = it,
                         caption = shieldedCaption,
                         isChecked = shieldedChecked,
+                        isDimmed = !shieldedChecked,
                         editAmountButton =
                             ButtonState(
                                 text = stringRes(R.string.pqMigration_selectFunds_editAmount),
@@ -114,7 +121,7 @@ data class PqSelectFundsState(
                     ).takeIf { shieldedChecked },
                     PqNoteState(
                         icon = R.drawable.ic_info,
-                        text = stringRes(R.string.pqMigration_selectFunds_limitedSupport),
+                        text = stringRes(R.string.pqMigration_selectFunds_infoNote),
                         isWarning = false
                     ),
                 ),
@@ -164,13 +171,17 @@ data class PqSelectFundsState(
     }
 }
 
-/** One pool card: icon and title, the amount, an optional caption, an Edit Amount button and the checkbox. */
+/**
+ * One pool card: icon and title, the amount, an optional caption, an Edit Amount button and the checkbox. [isDimmed]
+ * shows the title and amount in the secondary text colour, as the Shielded card does until it is ticked.
+ */
 data class PqPoolCardState(
     val title: StringResource,
     @param:DrawableRes val icon: Int,
     val amount: StringResource,
     val caption: StringResource?,
     val isChecked: Boolean,
+    val isDimmed: Boolean,
     val editAmountButton: ButtonState?,
     val onClick: () -> Unit,
 )

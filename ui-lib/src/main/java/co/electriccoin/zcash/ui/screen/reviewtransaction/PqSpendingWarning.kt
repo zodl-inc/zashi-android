@@ -2,7 +2,10 @@ package co.electriccoin.zcash.ui.screen.reviewtransaction
 
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.common.model.WalletAccount
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
@@ -52,9 +55,40 @@ private fun Proposal.realPqSpendUse(): PqSpendUse? =
     }
 
 /**
- * The bottom sheet shown before a Send, Pay or Swap that uses PQ transparent funds (MOB-2986). It reuses the Orchard
- * privacy warning sheet: same layout, "Continue Anyway" in the destructive style over the dark "Cancel". Cancel and
- * back only dismiss it, the user stays where they are.
+ * How a Pay or Swap from ZEC of [amount] would use PQ transparent funds of [account], decided on the input screen when
+ * the user taps Review or Get a Quote, before any quote or proposal exists (MOB-2986, as iOS decides it). The debug
+ * [simulation] fakes it like [pqSpendUse] does. Otherwise it follows core's selection policy, shielded funds first and
+ * PQ transparent funds only for the rest: they are used when [amount] is more than the shielded spendable balance and
+ * the account holds spendable PQ transparent funds. [amount] is the ZEC the user spends before fees; for Pay it is the
+ * ZEC equivalent of the requested amount at current prices. `null` while the account cannot spend PQ funds, which is
+ * always the case until core can select them ([ZodlAccount.isPqSpendingEnabled], RUST-PQ(spend-input) in the SDK).
+ */
+internal fun pqSpendUseAtInput(
+    simulation: PqSpendSimulation,
+    account: WalletAccount?,
+    amount: Zatoshi?,
+): PqSpendUse? =
+    when (simulation) {
+        PqSpendSimulation.PQ_ONLY -> PqSpendUse(usesShieldedFunds = false)
+        PqSpendSimulation.SHIELDED_PLUS_PQ -> PqSpendUse(usesShieldedFunds = true)
+        PqSpendSimulation.OFF -> (account as? ZodlAccount)?.pqSpendUseOf(amount)
+    }
+
+private fun ZodlAccount.pqSpendUseOf(amount: Zatoshi?): PqSpendUse? {
+    val spendable = spendableShieldedBalance
+    if (amount == null || spendable == null || !canSpendPqFunds()) return null
+    val shielded = spendable - pqTransparentBalance.spendable
+    return if (amount.value > shielded.value) PqSpendUse(usesShieldedFunds = shielded.value > 0L) else null
+}
+
+private fun ZodlAccount.canSpendPqFunds() = isPqSpendingEnabled && pqTransparentBalance.spendable.value > 0L
+
+/**
+ * The bottom sheet shown before a Send, Pay or Swap that uses PQ transparent funds (MOB-2986): on the Send
+ * confirmation screen, over the Pay and Swap input screens when the user taps Review or Get a Quote, and over the quote
+ * at Confirm when only the proposal reveals the PQ funds and the input screen did not ask. It reuses the
+ * Orchard privacy warning sheet: same layout, "Continue Anyway" in the destructive style over the dark "Cancel". Cancel
+ * and back only dismiss it, the user stays where they are.
  */
 internal fun pqSpendingWarningSheetState(
     flow: PqSpendFlow,

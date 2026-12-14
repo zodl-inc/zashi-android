@@ -19,11 +19,10 @@ import kotlinx.coroutines.flow.Flow
 val PQ_MIGRATION_ENABLED: Boolean = BuildConfig.DEBUG
 
 /**
- * Whether the synchronizer is wrapped in the PQ mock. While it is, PQ counts as active without waiting for NU8, so
- * testers see the flow.
+ * Whether the synchronizer is wrapped in the PQ mock; what that means for PQ availability is described on
+ * [co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase].
  *
- * RUST-PQ(mock): false once `SdkSynchronizer` is Rust-backed; then `ObserveIsPqAvailableUseCase` waits for the NU8
- * height.
+ * RUST-PQ(mock): false once `SdkSynchronizer` is Rust-backed; then the use case waits for the NU8 height.
  */
 val PQ_MOCK_ENABLED: Boolean = PQ_MIGRATION_ENABLED
 
@@ -34,12 +33,16 @@ interface PqMigrationNavContributor {
 
 /**
  * What the More row and the Pool Balances tile need: the PQ transparent balance and whether anything is left to move.
- * Both are available whenever another pool holds spendable balance, including after a partial move.
+ * Both are available whenever Select Funds would show at least one row, including after a partial move; a wallet
+ * holding only dust gets neither.
  */
 data class PqMoveState(
     /** Spendable plus pending funds at the PQ transparent address. */
     val pqBalance: Zatoshi,
-    /** Whether any source pool (Transparent, Sapling, Orchard, Ironwood) holds a movable balance. */
+    /**
+     * Whether Select Funds would show a row: Transparent alone, or Sapling, Orchard and Ironwood together, reach the
+     * movable threshold.
+     */
     val hasMovableFunds: Boolean,
 )
 
@@ -59,8 +62,8 @@ interface PqMigrationEntry {
 
     /**
      * Whether the Home "New: Post Quantum Address" prompt is shown (MOB-2974): PQ is available (NU8 active), the
-     * account is a Zodl account, the wallet's funds are confirmed, it holds a movable Transparent, Sapling or Orchard
-     * balance (Ironwood and PQ Transparent do not count), and the prompt was not dismissed for good.
+     * account is a Zodl account, the wallet's funds are confirmed, Transparent alone or Sapling and Orchard together
+     * reach the movable threshold (Ironwood and PQ Transparent never count), and the prompt was not dismissed for good.
      */
     fun observeIsHomePromptVisible(): Flow<Boolean>
 

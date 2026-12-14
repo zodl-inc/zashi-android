@@ -1,10 +1,10 @@
 package co.electriccoin.zcash.ui.screen.transactionprogress
 
-import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
-import co.electriccoin.zcash.ui.design.util.imageRes
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
+import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDateTime
 import co.electriccoin.zcash.ui.design.util.withStyle
@@ -23,7 +23,8 @@ internal fun createPqMigrationSuccessState(
 ) = TransactionProgressState(
     onBack = onClose,
     background = null,
-    image = imageRes(R.drawable.pq_success_medallion),
+    image = loadingImageRes(),
+    medallion = QuantumSafeMedallionStyle.MOVED,
     title = stringRes(""),
     subtitle = stringRes("").withStyle(),
     middleButton = null,

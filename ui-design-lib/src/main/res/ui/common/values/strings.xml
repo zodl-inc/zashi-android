@@ -170,6 +170,7 @@
     <string name="authentication_use_case_export_data">Export Private Data feature</string>
     <string name="authentication_use_case_seed_recovery">Seed Recovery feature</string>
     <string name="authentication_use_case_send_funds">Send Funds feature</string>
+    <string name="authentication_use_case_move_funds">Move Funds feature</string>
     <string name="authentication_use_case_vote_submission">Vote submission</string>
     <string name="authentication_use_case_adress_book">Address Book feature</string>
     <string name="authentication_use_case_tax_export">Tax export</string>
@@ -201,7 +202,6 @@
     <string name="balance_breakdown_pool_sapling">Sapling</string>
     <string name="balance_breakdown_pool_transparent">Transparent</string>
     <string name="balance_breakdown_pool_ironwood">Ironwood</string>
-    <string name="balance_breakdown_got_it">Got it</string>
 
     <!-- ===== choose_server ===== -->
     <string name="serverSetup_title">Server</string>
@@ -1436,19 +1436,19 @@ Your vote can no longer be submitted.</string>
     <string name="whats_new_title">What\'s new</string>
 
     <!-- ===== pqMigration (post-quantum transparent migration flow) ===== -->
-    <string name="home_message_pqMigration_title">New: Post Quantum Address</string>
-    <string name="home_message_pqMigration_subtitle">Move funds at your discretion</string>
+    <string name="home_message_pqMigration_title">New post-quantum addresses</string>
+    <string name="home_message_pqMigration_subtitle">A new home for transparent funds.</string>
     <string name="home_message_pqMigration_button">View</string>
     <string name="pqMigration_announcement_title">Say Hello to Post Quantum</string>
-    <string name="pqMigration_announcement_body">A new transparent address in your wallet, built to stay secure against future quantum computers.</string>
-    <string name="pqMigration_announcement_point1_title">Built for the quantum era</string>
-    <string name="pqMigration_announcement_point1_text">Ready for a future with quantum computers.</string>
-    <string name="pqMigration_announcement_point2_title">You choose what moves</string>
-    <string name="pqMigration_announcement_point2_text">Only the balances you choose will move.</string>
-    <string name="pqMigration_announcement_point3_title">You can move back later</string>
-    <string name="pqMigration_announcement_point3_text">You can send funds back to your Shielded balance anytime. Fees may be higher.</string>
-    <string name="pqMigration_announcement_point4_title">Directly spendable</string>
-    <string name="pqMigration_announcement_point4_text">No shielding needed. A temporary exception until the post-quantum shielded pool arrives.</string>
+    <string name="pqMigration_announcement_body">Your wallet now has a new transparent address, designed with future quantum computers in mind.</string>
+    <string name="pqMigration_announcement_point1_title">Post-Quantum Transparent Address</string>
+    <string name="pqMigration_announcement_point1_text">Uses Bonsai, a new post-quantum signature scheme designed to resist quantum attacks.</string>
+    <string name="pqMigration_announcement_point2_title">Choose which funds to move</string>
+    <string name="pqMigration_announcement_point2_text">Move transparent or shielded funds. Return them to your shielded balance anytime.</string>
+    <string name="pqMigration_announcement_point3_title">Moving shielded ZEC makes it public</string>
+    <string name="pqMigration_announcement_point3_text">Shielded funds moved to your PQ address become transparent and public.</string>
+    <string name="pqMigration_announcement_point4_title">Funds are spendable</string>
+    <string name="pqMigration_announcement_point4_text">Post-quantum transparent funds stay spendable until a PQ shielded pool arrives.</string>
     <string name="pqMigration_help_title">Moving Funds to a Post Quantum Transparent Address</string>
     <string name="pqMigration_help_body">Choose which balances to move, and how much.</string>
     <string name="pqMigration_help_point1_title">Move all or part</string>
@@ -1456,7 +1456,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_help_point2_title">Shielded funds become public</string>
     <string name="pqMigration_help_point2_text">Once moved, the amount and any future payments are visible on the blockchain.</string>
     <string name="pqMigration_help_point3_title">You can move back later</string>
-    <string name="pqMigration_help_point3_text">Send funds back to your shielded balance anytime, for the usual network fee.</string>
+    <string name="pqMigration_help_point3_text">Send funds back to your shielded balance anytime. Fees are significantly higher.</string>
     <string name="pqMigration_help_point4_title">Limited support for now</string>
     <string name="pqMigration_help_point4_text">Many exchanges and wallets cannot send to Post Quantum transparent addresses yet.</string>
     <string name="pqMigration_help_gotIt">Got It</string>
@@ -1492,7 +1492,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_selectFunds_ofTotal">of %1$s</string>
     <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">in %1$d pools</string>
-    <string name="pqMigration_selectFunds_limitedSupport">Post Quantum (PQ) transparent addresses have limited support. Many exchanges can\'t send to them yet.</string>
+    <string name="pqMigration_selectFunds_infoNote">Sending from a Post Quantum (PQ) transparent address, including back to Shielded, costs significantly more than a normal transaction. Many exchanges don’t support PQ addresses yet.</string>
     <string name="pqMigration_editAmount_title">Shielded Amount</string>
     <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
     <string name="pqMigration_editAmount_spendable">%1$s spendable</string>
@@ -1506,6 +1506,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_useFullBalance">Use Full Balance</string>
     <string name="pqMigration_editAmount_ironwoodNote">Ironwood funds are shielded and designed to be quantum-recoverable, without needing to move. Moving them to a PQ address makes them transparent and public.</string>
     <string name="pqMigration_editAmount_done">Done</string>
+    <string name="pqMigration_editAmount_minimum">Minimum to move is %1$s</string>
     <string name="pqMigration_review_title">Review</string>
     <string name="pqMigration_review_subtitle">Check the details below before you move your funds.</string>
     <string name="pqMigration_review_yourAddress">PQ Transparent Address</string>
@@ -1520,7 +1521,6 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_success_viewBalances">View Balances</string>
     <string name="pqMigration_success_to">To</string>
     <string name="pqMigration_success_time">Time</string>
-    <string name="pqMigration_progress_subtitle">You can close this screen. Progress shows on Home.</string>
     <string name="pqMigration_success_title">Successfully moved</string>
     <string name="pqMigration_success_subtitle">Your funds are now at your PQ transparent address.</string>
     <string name="pqMigration_progress_done">Done</string>

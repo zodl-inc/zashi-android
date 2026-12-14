@@ -15,8 +15,7 @@ import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvid
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.isMovable
-import co.electriccoin.zcash.ui.common.repository.shielded
-import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.repository.showsAnyRow
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
@@ -56,10 +55,10 @@ class PqMigrationNavContributorImpl : PqMigrationNavContributor {
 }
 
 /**
- * Entry points of the PQ migration. They are hidden until PQ is available ([ObserveIsPqAvailableUseCase]: the build
- * enables it and NU8 is active, or the PQ mock is on) and for every account but a [ZodlAccount]: Keystone, Ledger and
- * view-only accounts do not get the migration (no PCZT or hardware-wallet path), so for them the address is never
- * requested, the move state is null and the Home prompt stays hidden.
+ * Entry points of the PQ migration. They are hidden until PQ is available ([ObserveIsPqAvailableUseCase]) and for
+ * every account but a [ZodlAccount]: Keystone, Ledger and view-only accounts do not get the migration (no PCZT or
+ * hardware-wallet path), so for them the address is never requested, the move state is null and the Home prompt stays
+ * hidden.
  */
 @Suppress("TooManyFunctions")
 class PqMigrationEntryImpl(
@@ -97,7 +96,7 @@ class PqMigrationEntryImpl(
             if (isAvailable && account is ZodlAccount && pools != null) {
                 PqMoveState(
                     pqBalance = pq?.total ?: Zatoshi(0L),
-                    hasMovableFunds = pools.hasMovableFunds(minMovable)
+                    hasMovableFunds = pools.showsAnyRow(minMovable)
                 )
             } else {
                 null
@@ -151,17 +150,14 @@ class PqMigrationEntryImpl(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
 
-/** A row of Select Funds would show: Transparent, or the shielded total (Ironwood included), is movable. */
-private fun BalancePools.hasMovableFunds(minMovable: Zatoshi) =
-    transparent.isMovable(minMovable) || shielded.isMovable(minMovable)
-
 /** No pool of the account has a pending part: every fund the Home prompt counts is confirmed. */
 private fun AccountBalance.isConfirmed() =
     listOf(sapling, orchard, ironwood).all { it.pending.value == 0L }
 
 /**
- * Transparent, Sapling and Orchard together are movable: one move is one transaction with one fee. Ironwood (already
- * quantum recoverable) and PQ Transparent funds do not count for the prompt.
+ * Transparent alone is movable, or Sapling and Orchard together are. Ironwood (already quantum recoverable) and PQ
+ * Transparent funds never count for the prompt.
  */
 private fun AccountBalance.hasMovableFunds(minMovable: Zatoshi) =
-    Zatoshi(unshielded.value + sapling.available.value + orchard.available.value).isMovable(minMovable)
+    unshielded.isMovable(minMovable) ||
+        Zatoshi(sapling.available.value + orchard.available.value).isMovable(minMovable)

@@ -172,7 +172,12 @@ private fun ColumnScope.BalanceCardContent(state: BalanceBreakdownItemState) {
         balance = state.amount,
         isHideBalances = LocalBalancesAvailable.current.not(),
         showDust = true,
-        textColor = ZashiColors.Text.textPrimary,
+        textColor =
+            if (state.isAmountShownDimmed(LocalBalancesAvailable.current)) {
+                ZashiColors.Text.textTertiary
+            } else {
+                ZashiColors.Text.textPrimary
+            },
         textStyle =
             StyledBalanceDefaults.textStyles(
                 mostSignificantPart = ZashiTypography.textMd.copy(fontWeight = FontWeight.SemiBold),
@@ -223,8 +228,10 @@ private fun Preview() =
                             ),
                         ),
                     positive =
-                        co.electriccoin.zcash.ui.design.component
-                            .ButtonState(stringRes("Got it")),
+                        co.electriccoin.zcash.ui.design.component.ButtonState(
+                            text = stringRes("Dismiss"),
+                            style = co.electriccoin.zcash.ui.design.component.ButtonStyle.SECONDARY
+                        ),
                     onBack = {},
                 )
         )
@@ -254,8 +261,10 @@ private fun PreviewNoFiat() =
                             BalanceBreakdownItemState(stringRes("Ironwood"), Zatoshi(406800000), null),
                         ),
                     positive =
-                        co.electriccoin.zcash.ui.design.component
-                            .ButtonState(stringRes("Got it")),
+                        co.electriccoin.zcash.ui.design.component.ButtonState(
+                            text = stringRes("Dismiss"),
+                            style = co.electriccoin.zcash.ui.design.component.ButtonStyle.SECONDARY
+                        ),
                     onBack = {},
                 )
         )

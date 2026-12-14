@@ -11,6 +11,7 @@ import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
+import co.electriccoin.zcash.ui.common.repository.isMovable
 import co.electriccoin.zcash.ui.screen.error.ErrorArgs
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.first
 /**
  * Builds the migration proposal for the current selection, adopts it as the wallet's current transaction and opens the
  * shared review screen, or shows the generic error sheet. Only a wallet with its own spending key can migrate for now.
+ * A ticked total that the live balances put below the movable threshold proposes nothing: Select Funds recomputes from
+ * the same balances and disables Review.
  */
 class CreatePqMigrationProposalUseCase(
     private val synchronizerProvider: SynchronizerProvider,
@@ -61,7 +64,10 @@ class CreatePqMigrationProposalUseCase(
     private suspend fun propose(account: Account) {
         try {
             val balances = spendablePools.observe().filterNotNull().first()
-            val sources = selectionRepository.selection.value.toSources(balances, getPqMinMovable.get())
+            val selection = selectionRepository.selection.value
+            val minMovable = getPqMinMovable.get()
+            if (!selection.total(balances, minMovable).isMovable(minMovable)) return
+            val sources = selection.toSources(balances, minMovable)
             val synchronizer = synchronizerProvider.getSynchronizer()
             zashiProposalRepository.setPqMigrationProposal(synchronizer.proposePqMigration(account, sources))
             navigationRouter.forward(ReviewTransactionArgs)
