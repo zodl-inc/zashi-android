@@ -744,6 +744,27 @@ class PayVMMaxTest {
         }
 
     @Test
+    fun theRevisedAmountsWarningIsAskedOnceAfterTheLastOfSeveralRevisions() =
+        runTest {
+            // Every revised token writes $298 into the USD field
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("298")))
+            harness.collectState(this)
+            harness.onMaxClick()
+            // The second quote is still over the cap: revised twice, the third quote fits
+            quotesWith(harness, 124_000_000, 123_600_000, 123_300_000)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("301"), "destination-address")
+
+            assertEquals(MaxQuoteSizing.MAX_REVISIONS, harness.revisedAmounts.count { it != null })
+            // Once for the requested $301 before the first quote, once for the revised $298 after the last revision
+            coVerify(exactly = 1) { harness.navigateToSwapRefundWarning(BigDecimal("298"), SwapMode.EXACT_OUTPUT) }
+            coVerify(exactly = 2) { harness.navigateToSwapRefundWarning(any(), any()) }
+            // Continue on the warning lets the request go on to the proposal
+            assertEquals(listOf(true), harness.acceptedRevisions)
+            assertFalse(harness.isMaxBannerVisible)
+        }
+
+    @Test
     fun backingOutOfTheRevisedAmountsWarningStopsQuietlyAndKeepsTheRevisedFill() =
         runTest {
             val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("298")))

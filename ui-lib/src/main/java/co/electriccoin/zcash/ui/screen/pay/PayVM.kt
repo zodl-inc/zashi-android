@@ -450,6 +450,8 @@ internal class PayVM(
      * if that amount is below the threshold and the warning was not turned off on Pay. Backing out stops the request
      * quietly; the form keeps the revised amount and the Max intent. An amount that was already below the threshold
      * had its warning before the first quote, so it is not asked twice.
+     *
+     * Called once per request, after the last revision (via `isRevisedQuoteAcceptable`), however many revisions ran.
      */
     private suspend fun isRevisedAmountConfirmed(requestedFiat: BigDecimal?, revision: MaxRevision): Boolean {
         val wasAtOrAboveThreshold = requestedFiat != null && requestedFiat >= SWAP_REFUND_WARNING_THRESHOLD_USD
