@@ -19,6 +19,10 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
+/**
+ * [GetPqMinMovableUseCase] is registered with explicit arguments: its fee lookups have defaults, which Koin's
+ * constructor reference would try to resolve.
+ */
 val featurePqMigrationModule =
     module {
         // Contract implementations (the ui-lib seam)
@@ -27,7 +31,6 @@ val featurePqMigrationModule =
 
         singleOf(::PqMigrationSelectionRepositoryImpl) bind PqMigrationSelectionRepository::class
 
-        // Explicit: the fee lookups have defaults, which Koin's constructor reference would try to resolve.
         single { GetPqMinMovableUseCase(get(), get()) }
         factoryOf(::CreatePqMigrationProposalUseCase)
 

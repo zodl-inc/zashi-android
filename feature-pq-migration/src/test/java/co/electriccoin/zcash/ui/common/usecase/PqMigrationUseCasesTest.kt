@@ -134,11 +134,11 @@ class PqMigrationUseCasesTest {
         runBlocking<Unit> {
             val pools = testPools()
             val getPqMinMovable =
-                minMovableFrom(flowOf(TEST_MIN_MOVABLE), flowOf(Zatoshi(pools.transparent.value + 1)))
+                minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(Zatoshi(pools.transparent.value + 1)) }
 
             create(pools = pools, getPqMinMovable = getPqMinMovable)()
 
-            coVerify(exactly = 1) { getPqMinMovable.get(mapOf(TransactionPool.TRANSPARENT to PqDraw.All)) }
+            verify(exactly = 1) { getPqMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
             coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
             verify(exactly = 0) { navigateToError(any(), any()) }
         }
@@ -146,7 +146,7 @@ class PqMigrationUseCasesTest {
     @Test
     fun aMoveTheSdkCannotPriceProposesNothing() =
         runBlocking<Unit> {
-            create(getPqMinMovable = minMovableFrom(flowOf(TEST_MIN_MOVABLE), flowOf(null)))()
+            create(getPqMinMovable = minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(null) })()
 
             coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
             verify(exactly = 0) { router.forward(*anyVararg()) }

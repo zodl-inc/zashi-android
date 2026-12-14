@@ -650,7 +650,7 @@ class PqEditAmountVMTest {
             val vm =
                 vm(
                     balances(orchard = 310_000_000L),
-                    getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE), MutableStateFlow(minimum))
+                    getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE)) { MutableStateFlow(minimum) }
                 )
 
             vm.pool().zecField.onValueChange(zec("0.00055"))
@@ -668,7 +668,7 @@ class PqEditAmountVMTest {
             val vm =
                 vm(
                     balances(orchard = 310_000_000L),
-                    getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE), MutableStateFlow(null))
+                    getPqMinMovable = minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE)) { MutableStateFlow(null) }
                 )
 
             assertFalse(vm.current().doneButton.isEnabled)

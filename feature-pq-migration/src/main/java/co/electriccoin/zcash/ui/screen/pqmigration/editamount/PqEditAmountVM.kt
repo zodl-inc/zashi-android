@@ -79,7 +79,7 @@ class PqEditAmountVM(
         swapRepository.requestRefreshAssets()
     }
 
-    // One held copy shared by the drawer and Done, so a sync's brief zero cannot make Done see other balances.
+    /** One held copy shared by the drawer and Done, so a sync's brief zero cannot make Done see other balances. */
     private val balances: StateFlow<BalancePools?> =
         spendablePools.observe().heldWhileEmpty().stateIn(this)
 

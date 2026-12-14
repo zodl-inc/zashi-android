@@ -379,7 +379,7 @@ class PqSelectFundsVMTest {
     fun reviewNeedsTheMinimumOfExactlyTheTickedSources() =
         runTest(UnconfinedTestDispatcher()) {
             val getPqMinMovable =
-                minMovableFrom(flowOf(TEST_MIN_MOVABLE), flowOf(Zatoshi(TEST_MIN_MOVABLE.value + 1)))
+                minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(Zatoshi(TEST_MIN_MOVABLE.value + 1)) }
             val vm =
                 PqSelectFundsVM(
                     router,
@@ -405,7 +405,7 @@ class PqSelectFundsVMTest {
                     repository,
                     spendablePoolsOf(),
                     createProposal,
-                    minMovableFrom(flowOf(TEST_MIN_MOVABLE), flowOf(null))
+                    minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(null) }
                 )
 
             val state = stateOf(vm)

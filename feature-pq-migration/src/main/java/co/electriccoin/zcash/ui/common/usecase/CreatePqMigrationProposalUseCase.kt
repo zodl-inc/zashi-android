@@ -19,6 +19,7 @@ import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Builds the migration proposal for the current selection, adopts it as the wallet's current transaction and opens the
@@ -67,14 +68,14 @@ class CreatePqMigrationProposalUseCase(
         try {
             val balances = spendablePools.observe().filterNotNull().first()
             val selection = selectionRepository.selection.value
-            val minMovable = getPqMinMovable.get()
-            val sources = selection.toSources(balances, minMovable)
-            val minimum = getPqMinMovable.get(sources)
+            val fees = getPqMinMovable.observeFees().first()
+            val sources = selection.toSources(balances, fees.minMovable)
+            val minimum = getPqMinMovable.observe(sources, flowOf(fees)).first()
             if (minimum == null) {
-                Twig.warn { "PQ migration not proposed: the move cannot be priced" }
+                if (sources.isNotEmpty()) Twig.warn { "PQ migration not proposed: the move cannot be priced" }
                 return
             }
-            if (!selection.total(balances, minMovable).isMovable(minimum)) {
+            if (!selection.total(balances, fees.minMovable).isMovable(minimum)) {
                 Twig.warn { "PQ migration not proposed: the selected total is below the minimum" }
                 return
             }

@@ -83,7 +83,7 @@ class GetPqMinMovableUseCaseTest {
         runTest {
             val heights = mutableListOf<BlockHeight>()
 
-            val min = useCase(synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT + 10)), heights).get()
+            val min = useCase(synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT + 10)), heights).observe().first()
 
             assertEquals(Zatoshi(55_000L), min)
             assertEquals(BlockHeight.new(REDUCTION_HEIGHT + 11), heights.first())
@@ -92,7 +92,7 @@ class GetPqMinMovableUseCaseTest {
     @Test
     fun beforeTheFeeReductionTheThresholdIsFiveTimesHigher() =
         runTest {
-            val min = useCase(synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT - 100))).get()
+            val min = useCase(synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT - 100))).observe().first()
 
             assertEquals(Zatoshi(275_000L), min)
         }
@@ -118,13 +118,13 @@ class GetPqMinMovableUseCaseTest {
         runTest {
             val synchronizer = MutableStateFlow<Synchronizer?>(synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT + 10)))
             val useCase = useCase(synchronizer)
-            assertEquals(Zatoshi(55_000L), useCase.get())
+            assertEquals(Zatoshi(55_000L), useCase.observe().first())
 
             synchronizer.value = null
-            assertEquals(Zatoshi(55_000L), useCase.get())
+            assertEquals(Zatoshi(55_000L), useCase.observe().first())
 
             synchronizer.value = synchronizerOf(tip = null)
-            assertEquals(Zatoshi(55_000L), useCase.get())
+            assertEquals(Zatoshi(55_000L), useCase.observe().first())
         }
 
     @Test
@@ -148,11 +148,11 @@ class GetPqMinMovableUseCaseTest {
         runTest {
             val synchronizer = MutableStateFlow<Synchronizer?>(synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT + 10)))
             val useCase = useCase(synchronizer)
-            assertEquals(Zatoshi(55_000L), useCase.get())
+            assertEquals(Zatoshi(55_000L), useCase.observe().first())
 
             synchronizer.value = synchronizerOf(tip = null, network = ZcashNetwork.Mainnet)
 
-            assertEquals(Zatoshi(275_000L), useCase.get())
+            assertEquals(Zatoshi(275_000L), useCase.observe().first())
         }
 
     private fun tipSynchronizer() = synchronizerOf(BlockHeight.new(REDUCTION_HEIGHT + 10))
@@ -163,7 +163,7 @@ class GetPqMinMovableUseCaseTest {
             val synchronizer = tipSynchronizer()
             coEvery { synchronizer.getPqMoveFee(any(), any()) } returns Zatoshi(7_000L)
 
-            val min = useCase(synchronizer).get(transparentOnly)
+            val min = useCase(synchronizer).observe(transparentOnly).first()
 
             assertEquals(Zatoshi(60_000L), min)
             coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
@@ -177,7 +177,7 @@ class GetPqMinMovableUseCaseTest {
                 synchronizer.getPqMoveFee(any(), any())
             } throws TransactionEncoderException.PqMigrationNotActiveException
 
-            assertEquals(Zatoshi(55_000L), useCase(synchronizer).get(transparentOnly))
+            assertEquals(Zatoshi(55_000L), useCase(synchronizer).observe(transparentOnly).first())
         }
 
     @Test
@@ -188,7 +188,7 @@ class GetPqMinMovableUseCaseTest {
                 synchronizer.getPqMoveFee(any(), any())
             } throws TransactionEncoderException.ProposalSyncRequiredException(IllegalStateException("sync"))
 
-            assertEquals(Zatoshi(55_000L), useCase(synchronizer).get(transparentOnly))
+            assertEquals(Zatoshi(55_000L), useCase(synchronizer).observe(transparentOnly).first())
         }
 
     @Test
@@ -199,7 +199,7 @@ class GetPqMinMovableUseCaseTest {
                 synchronizer.getPqMoveFee(any(), any())
             } throws TransactionEncoderException.PqMigrationNothingSelectedException
 
-            assertNull(useCase(synchronizer).get(transparentOnly))
+            assertNull(useCase(synchronizer).observe(transparentOnly).first())
         }
 
     @Test
@@ -207,7 +207,7 @@ class GetPqMinMovableUseCaseTest {
         runTest {
             val synchronizer = tipSynchronizer()
 
-            assertNull(useCase(synchronizer).get(emptyMap()))
+            assertNull(useCase(synchronizer).observe(emptyMap()).first())
             coVerify(exactly = 0) { synchronizer.getPqMoveFee(any(), any()) }
         }
 

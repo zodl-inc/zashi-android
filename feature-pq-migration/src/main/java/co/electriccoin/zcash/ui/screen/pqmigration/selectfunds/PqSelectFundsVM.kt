@@ -77,6 +77,7 @@ class PqSelectFundsVM(
             ::createState
         ).stateIn(this)
 
+    /** While selected, the shielded card shows what moves (it follows Edit Amount), otherwise the whole balance. */
     private fun createState(
         selection: PqSelection,
         balances: BalancePools,
@@ -89,7 +90,6 @@ class PqSelectFundsVM(
         val minimum = moveMinimum.minimumOf(selection.toSources(balances, minMovable))
         return PqSelectFundsState.create(
             transparentAmount = stringRes(balances.transparent).takeIf { balances.showsTransparent(minMovable) },
-            // While selected, the card shows what moves (it follows Edit Amount), otherwise the whole balance.
             shieldedAmount =
                 stringRes(if (shieldedMoves) shieldedMoving else balances.shielded)
                     .takeIf { balances.showsShielded(minMovable) },

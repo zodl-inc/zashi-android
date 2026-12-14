@@ -15,7 +15,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -78,8 +77,6 @@ class GetPqMinMovableUseCase(
                 }
             }.distinctUntilChanged()
 
-    suspend fun get(): Zatoshi = observe().first()
-
     /**
      * The least [sources] must move: the PQ coin spend fee plus the SDK's move fee of exactly these sources. While
      * the move is not active or the wallet must sync first, the move fee is the ZIP 317 minimum fee, as for [observe].
@@ -100,8 +97,6 @@ class GetPqMinMovableUseCase(
                 .mapLatest { fee -> moveFeeOf(sources, fee.moveFee)?.let { pqMinMovable(fee.coinSpendFee, it) } }
                 .distinctUntilChanged()
         }
-
-    suspend fun get(sources: Map<TransactionPool, PqDraw>): Zatoshi? = observe(sources).first()
 
     /** Any other failure leaves the move unpriced, so it stays disabled instead of crashing. */
     @Suppress("TooGenericExceptionCaught")
