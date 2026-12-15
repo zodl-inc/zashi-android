@@ -84,7 +84,8 @@ class ProposalDataSourcePqRecipientTest {
     fun aPqOnlyRecipientIsProposedFromASoftwareAccountOnTestnetWithoutAMemo() =
         runBlocking {
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Testnet }
-            coEvery { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) } returns mockk()
+            coEvery { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) } returns
+                proposalPaying(Zatoshi(AMOUNT))
 
             val result = dataSource(synchronizer).createProposal(account, pqSend())
 
