@@ -95,7 +95,7 @@ jobs:
   # existing inputFocus() fallback finds that field. Build the one-line fix
   # once and share the binary with both E2E phases.
   build-speedrun:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     permissions:
       contents: read
