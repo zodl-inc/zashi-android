@@ -14,6 +14,9 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
   Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the
   Ledger rejects them or the connection is lost, nothing is added. A viewing key that isn't exactly what a Ledger
   exports (a shielded and a transparent key) fails the check the same way.
+- [MOB-2999] While Send prepares the review, Review shows progress and the recipient, amount and message can't be
+  changed. If they change anyway (a picked contact, a scan) or the account switches, the review is dropped. A
+  proposal that doesn't pay exactly the amount on the form is refused.
 
 ### Removed:
 
