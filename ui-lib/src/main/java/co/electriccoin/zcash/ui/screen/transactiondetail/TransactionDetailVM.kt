@@ -57,7 +57,6 @@ import co.electriccoin.zcash.ui.screen.transactiondetail.info.TransactionDetailM
 import co.electriccoin.zcash.ui.screen.transactionnote.TransactionNote
 import co.electriccoin.zcash.ui.util.CURRENCY_TICKER
 import co.electriccoin.zcash.ui.util.loggableNot
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -66,7 +65,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Suppress("TooManyFunctions")
 class TransactionDetailVM(
@@ -131,11 +129,9 @@ class TransactionDetailVM(
 
     init {
         viewModelScope.launch {
-            withContext(Dispatchers.Default) {
-                val transaction = transaction.filterNotNull().first()
-                if (transaction.transaction.memoCount > 0) {
-                    markTxMemoAsRead(transactionDetailArgs.transactionId)
-                }
+            val transaction = transaction.filterNotNull().first()
+            if (transaction.transaction.memoCount > 0) {
+                markTxMemoAsRead(transactionDetailArgs.transactionId)
             }
         }
     }
