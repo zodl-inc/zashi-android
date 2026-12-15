@@ -177,15 +177,8 @@ class PqSpendingWarningTest {
     }
 
     @Test
-    fun theInputScreenWarningStaysOffWhileCoreCannotSpendPqFunds() {
-        val account = zodl(pq = 200_000L, isPqSpendingEnabled = false)
-
-        assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(10_000_000L)))
-    }
-
-    @Test
-    fun onceCoreSpendsPqFundsTheInputScreenComparesTheAmountWithTheShieldedFunds() {
-        val account = zodl(pq = 200_000L, isPqSpendingEnabled = true)
+    fun theInputScreenWarnsWhenTheAmountExceedsTheShieldedFunds() {
+        val account = zodl(pq = 200_000L)
 
         assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(SHIELDED)))
         assertEquals(PqSpendUse(true), pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(SHIELDED + 1L)))
@@ -194,7 +187,7 @@ class PqSpendingWarningTest {
 
     @Test
     fun withoutShieldedFundsThePqFundsAlonePay() {
-        val account = zodl(pq = 200_000L, shielded = 0L, isPqSpendingEnabled = true)
+        val account = zodl(pq = 200_000L, shielded = 0L)
 
         assertEquals(PqSpendUse(false), pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(100_000L)))
     }
@@ -202,15 +195,14 @@ class PqSpendingWarningTest {
     @Test
     fun withoutPqFundsOrForAnotherAccountTypeTheInputScreenDoesNotWarn() {
         assertNull(
-            pqSpendUseAtInput(PqSpendSimulation.OFF, zodl(pq = 0L, isPqSpendingEnabled = true), Zatoshi(SHIELDED * 2))
+            pqSpendUseAtInput(PqSpendSimulation.OFF, zodl(pq = 0L), Zatoshi(SHIELDED * 2))
         )
         assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, mockk<WalletAccount>(), Zatoshi(SHIELDED * 2)))
     }
 
     private fun zodl(
         pq: Long,
-        shielded: Long = SHIELDED,
-        isPqSpendingEnabled: Boolean = false
+        shielded: Long = SHIELDED
     ) = ZodlAccount(
         sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
         unifiedAddress = "u",
@@ -222,7 +214,6 @@ class PqSpendingWarningTest {
         transparentBalance = Zatoshi(0L),
         isSelected = true,
         pqTransparentBalance = PqTransparentBalance(spendable = Zatoshi(pq), pending = Zatoshi(0L)),
-        isPqSpendingEnabled = isPqSpendingEnabled,
     )
 }
 

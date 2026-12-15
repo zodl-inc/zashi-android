@@ -149,7 +149,6 @@ class PayVMPqSpendWarningTest {
             transparentBalance = Zatoshi(0L),
             isSelected = true,
             pqTransparentBalance = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L)),
-            isPqSpendingEnabled = true,
         )
 
     private fun TestScope.harness(simulation: PqSpendSimulation): PayVmHarness {

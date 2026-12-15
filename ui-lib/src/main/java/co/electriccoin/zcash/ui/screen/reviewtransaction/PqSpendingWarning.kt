@@ -60,8 +60,8 @@ private fun Proposal.realPqSpendUse(): PqSpendUse? =
  * [simulation] fakes it like [pqSpendUse] does. Otherwise it follows core's selection policy, shielded funds first and
  * PQ transparent funds only for the rest: they are used when [amount] is more than the shielded spendable balance and
  * the account holds spendable PQ transparent funds. [amount] is the ZEC the user spends before fees; for Pay it is the
- * ZEC equivalent of the requested amount at current prices. `null` while the account cannot spend PQ funds, which is
- * always the case until core can select them ([ZodlAccount.isPqSpendingEnabled], RUST-PQ(spend-input) in the SDK).
+ * ZEC equivalent of the requested amount at current prices. `null` while the account holds no spendable PQ transparent
+ * funds.
  */
 internal fun pqSpendUseAtInput(
     simulation: PqSpendSimulation,
@@ -76,12 +76,10 @@ internal fun pqSpendUseAtInput(
 
 private fun ZodlAccount.pqSpendUseOf(amount: Zatoshi?): PqSpendUse? {
     val spendable = spendableShieldedBalance
-    if (amount == null || spendable == null || !canSpendPqFunds()) return null
-    val shielded = spendable - pqTransparentBalance.spendable
+    if (amount == null || spendable == null || pqTransparentSpendable.value <= 0L) return null
+    val shielded = spendable - pqTransparentSpendable
     return if (amount.value > shielded.value) PqSpendUse(usesShieldedFunds = shielded.value > 0L) else null
 }
-
-private fun ZodlAccount.canSpendPqFunds() = isPqSpendingEnabled && pqTransparentBalance.spendable.value > 0L
 
 /**
  * The bottom sheet shown before a Send, Pay or Swap that uses PQ transparent funds (MOB-2986): on the Send

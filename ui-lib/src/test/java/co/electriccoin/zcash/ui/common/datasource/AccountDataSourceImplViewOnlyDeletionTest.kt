@@ -178,7 +178,6 @@ class AccountDataSourceImplViewOnlyDeletionTest {
                 }
             val synchronizer =
                 mockk<Synchronizer> {
-                    every { supportsPqSpending } returns false
                     every { accountsFlow } returns MutableStateFlow(listOf(account, viewOnlySdkAccount))
                     every { walletBalances } returns MutableStateFlow(null)
                     coEvery { getCustomUnifiedAddress(any(), any()) } returns "unified-address"

@@ -63,7 +63,7 @@ class FlexaRepositoryImpl(
 
             accountDataSource.zashiAccount
                 .mapNotNull { account ->
-                    val total = account?.totalShieldedBalance
+                    val total = account?.let { it.totalShieldedBalance?.plus(it.pqTransparentTotal) }
                     val available = account?.spendableShieldedBalance
                     if (total != null && available != null) total to available else null
                 }.collect { (total, available) ->

@@ -75,9 +75,7 @@ class AccountDataSourceImplTest {
     ): AccountDataSourceImpl {
         val synchronizer =
             mockk<Synchronizer> {
-                every { supportsPqSpending } returns false
                 every { accountsFlow } returns MutableStateFlow(listOf(sdkAccount))
-                every { supportsPqSpending } returns false
                 every { this@mockk.walletBalances } returns walletBalances
                 coEvery { getCustomUnifiedAddress(any(), capture(addressRequests)) } returns "unified-address"
                 coEvery { getTransparentAddress(any()) } returns "transparent-address"

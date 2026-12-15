@@ -132,7 +132,7 @@ class SpendableBalanceVM(
                     stringRes(balances.spendableShieldedBalance)
             ),
             when {
-                balances.totalShieldedBalance > balances.spendableShieldedBalance &&
+                balances.totalShieldedBalance > balances.spendableShieldedOnlyBalance &&
                     balances.isShieldedPending &&
                     hasPendingTransaction -> {
                     SpendableBalanceRowState(
@@ -142,12 +142,12 @@ class SpendableBalanceVM(
                     )
                 }
 
-                balances.totalShieldedBalance > balances.spendableShieldedBalance && hasPendingTransaction -> {
+                balances.totalShieldedBalance > balances.spendableShieldedOnlyBalance && hasPendingTransaction -> {
                     SpendableBalanceRowState(
                         title = stringRes(R.string.balances_pending),
                         icon = loadingImageRes(),
                         value =
-                            stringRes(balances.totalShieldedBalance - balances.spendableShieldedBalance)
+                            stringRes(balances.totalShieldedBalance - balances.spendableShieldedOnlyBalance)
                     )
                 }
 
