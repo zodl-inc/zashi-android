@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.exception.LedgerException
 import co.electriccoin.zcash.ui.common.datasource.LedgerDeviceDataSource
+import co.electriccoin.zcash.ui.common.model.LedgerKeyNotFromDeviceException
 import co.electriccoin.zcash.ui.common.model.LedgerPairingTimedOutException
 import co.electriccoin.zcash.ui.common.repository.LedgerPendingPairing
 import co.electriccoin.zcash.ui.common.repository.LedgerPendingPairingRepository
@@ -28,12 +29,24 @@ class VerifyLedgerAddressUseCase(
     /**
      * The addresses the user compares with the device's screen, derived from the exported viewing
      * key: never the address the device replies with.
+     *
+     * The key must be shaped as the Zcash app exports it, an Orchard item and a P2PKH item, or no
+     * address is derived. The device's reply checks only the Orchard item, so a key with its
+     * transparent item swapped, added to or left out is refused rather than shown in part: the
+     * pairing is dropped and nothing is stored for it.
+     *
+     * @throws LedgerKeyNotFromDeviceException if the key is not shaped as the Zcash app exports it.
      */
-    suspend fun expectedAddresses(pending: LedgerPendingPairing) =
-        LedgerExpectedAddresses(
-            shielded = ledgerDeviceDataSource.expectedAddress(pending.pairing.ufvk),
-            transparent = ledgerDeviceDataSource.expectedTransparentAddress(pending.pairing.ufvk),
-        )
+    suspend fun expectedAddresses(pending: LedgerPendingPairing): LedgerExpectedAddresses =
+        try {
+            LedgerExpectedAddresses(
+                shielded = ledgerDeviceDataSource.expectedAddress(pending.pairing.ufvk),
+                transparent = ledgerDeviceDataSource.expectedTransparentAddress(pending.pairing.ufvk),
+            )
+        } catch (e: LedgerException.InvalidInput) {
+            ledgerPendingPairingRepository.clear()
+            throw LedgerKeyNotFromDeviceException(e)
+        }
 
     /**
      * Asks the device to show the account's address and records the device's approval. A device that
@@ -66,9 +79,9 @@ class VerifyLedgerAddressUseCase(
 /**
  * @property shielded the Orchard-only unified address the device shows for the account
  * @property transparent the account's external transparent address at index 0, which the device
- *           shows next to it, or null when the key has no transparent component
+ *           shows next to it
  */
 data class LedgerExpectedAddresses(
     val shielded: String,
-    val transparent: String?,
+    val transparent: String,
 )

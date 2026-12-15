@@ -4,6 +4,7 @@ import android.app.Application
 import cash.z.ecc.android.sdk.exception.LedgerException
 import co.electriccoin.zcash.ledger.R
 import co.electriccoin.zcash.ui.NavigationRouter
+import co.electriccoin.zcash.ui.common.model.LedgerKeyNotFromDeviceException
 import co.electriccoin.zcash.ui.common.model.LedgerPairingTimedOutException
 import co.electriccoin.zcash.ui.common.repository.LedgerPendingPairing
 import co.electriccoin.zcash.ui.common.usecase.CompleteLedgerPairingResult
@@ -94,16 +95,32 @@ class LedgerVerifyAddressVMTest {
             coVerify(exactly = 0) { complete.invoke() }
         }
 
+    /**
+     * A key not shaped as the Zcash app exports it (MOB-3003) fails the check as a mismatch: no
+     * address is shown, the device is never asked, and nothing is stored.
+     */
     @Test
-    fun aTransparentAddressThatCannotBeDerivedIsLeftOut() =
+    fun aKeyNotShapedAsTheAppExportsItOpensTheMismatchSheetAndStoresNothing() =
         runTest(dispatcher) {
-            val verify = verifyUseCase(addresses = addresses.copy(transparent = null))
-            val vm = vm(verify)
+            val navigationRouter = mockk<NavigationRouter>(relaxed = true)
+            val complete = mockk<CompleteLedgerPairingUseCase>(relaxed = true)
+            val verify = verifyUseCase()
+            coEvery { verify.expectedAddresses(pending) } throws LedgerKeyNotFromDeviceException()
+            val vm = vm(verify, complete, navigationRouter)
             collect(vm)
             runCurrent()
 
-            assertNotNull(vm.state.value.address)
-            assertNull(vm.state.value.transparentAddress)
+            val state = vm.state.value
+            assertNull(state.address)
+            assertNull(state.transparentAddress)
+            val sheet = assertNotNull(state.errorSheet)
+            assertEquals(R.string.ledger_verify_error_mismatch_title, sheet.title.resourceId())
+            coVerify(exactly = 0) { verify.showOnDevice(any()) }
+            state.primaryButton.onClick()
+            runCurrent()
+
+            coVerify(exactly = 0) { complete.invoke() }
+            verify(exactly = 1) { navigationRouter.replace(LedgerHandshakeArgs) }
         }
 
     @Test

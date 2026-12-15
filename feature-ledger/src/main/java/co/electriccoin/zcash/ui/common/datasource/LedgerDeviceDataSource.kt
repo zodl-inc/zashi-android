@@ -87,15 +87,16 @@ interface LedgerDeviceDataSource {
 
     /**
      * The account's external transparent address at index 0, which the Ledger shows next to
-     * [expectedAddress], or null when [ufvk] has no transparent component. Uses no device.
+     * [expectedAddress]. Uses no device.
      *
      * The device's reply carries only the unified address, so the user comparing this address with
      * the device's screen is what ties the key's transparent component to the device; for an
      * account other than account 0, nothing else does.
      *
-     * @throws LedgerException.InvalidInput if [ufvk] does not decode for the app's network.
+     * @throws LedgerException.InvalidInput if [ufvk] does not decode for the app's network, or is
+     *   not exactly an Orchard item and a P2PKH item, the shape the Zcash app exports.
      */
-    suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String?
+    suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String
 
     /**
      * Connects to [device], opens the Zcash app on it if it is elsewhere, asks it to show the
@@ -208,7 +209,7 @@ class LedgerDeviceDataSourceImpl(
     override suspend fun expectedAddress(ufvk: UnifiedFullViewingKey): String =
         LedgerDevice.expectedUnifiedAddress(ufvk, VersionInfo.NETWORK)
 
-    override suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String? =
+    override suspend fun expectedTransparentAddress(ufvk: UnifiedFullViewingKey): String =
         LedgerDevice.expectedTransparentAddress(ufvk, VersionInfo.NETWORK)
 
     /**

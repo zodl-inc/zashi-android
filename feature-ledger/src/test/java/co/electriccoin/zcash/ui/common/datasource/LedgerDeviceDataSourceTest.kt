@@ -33,7 +33,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -493,15 +492,6 @@ class LedgerDeviceDataSourceTest {
 
             assertEquals("u1shielded", dataSource.expectedAddress(ufvk))
             assertEquals("t1transparent", dataSource.expectedTransparentAddress(ufvk))
-        }
-
-    @Test
-    fun aKeyWithoutATransparentComponentHasNoTransparentAddressToCompare() =
-        runTest {
-            val ufvk = UnifiedFullViewingKey("ufvk")
-            coEvery { LedgerDevice.expectedTransparentAddress(ufvk, any()) } returns null
-
-            assertNull(dataSource.expectedTransparentAddress(ufvk))
         }
 
     private fun checkedPairing(

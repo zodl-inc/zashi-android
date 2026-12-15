@@ -11,6 +11,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.model.LedgerIssue
 import co.electriccoin.zcash.ui.common.model.LedgerIssueContext
 import co.electriccoin.zcash.ui.common.model.LedgerIssueKind
+import co.electriccoin.zcash.ui.common.model.LedgerKeyNotFromDeviceException
 import co.electriccoin.zcash.ui.common.model.LedgerPairingTimedOutException
 import co.electriccoin.zcash.ui.common.repository.LedgerPendingPairing
 import co.electriccoin.zcash.ui.common.usecase.CompleteLedgerPairingResult
@@ -207,6 +208,9 @@ class LedgerVerifyAddressVM(
             throw e
         } catch (e: LedgerException.DeviceMismatch) {
             Twig.warn { "Ledger address check: the device does not hold the exported key: ${e.reason}" }
+            showIssue(LedgerIssue.addressMismatch)
+        } catch (e: LedgerKeyNotFromDeviceException) {
+            Twig.warn { "Ledger address check: ${e.message}" }
             showIssue(LedgerIssue.addressMismatch)
         } catch (e: LedgerException.UserRejected) {
             Twig.warn { "Ledger address check: rejected on the device: ${e.reason}" }

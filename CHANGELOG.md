@@ -12,7 +12,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 - [MOB-3000] Connecting a Ledger now ends with an address check. Zodl shows the account's private (shielded) and public
   (transparent) addresses in full and asks the Ledger to show its own. Nothing is added or reconnected until the
   Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the
-  Ledger rejects them or the connection is lost, nothing is added.
+  Ledger rejects them or the connection is lost, nothing is added. A viewing key that isn't exactly what a Ledger
+  exports (a shielded and a transparent key) fails the check the same way.
 
 ### Removed:
 
