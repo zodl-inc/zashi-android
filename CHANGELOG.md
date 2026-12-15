@@ -10,6 +10,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 ### Removed:
 
 - The "Ironwood is ready" announcement screen that was shown once after the Ironwood upgrade.
+- [MOB-1396] Swap from ZEC no longer offers Maya DEX and goes through NEAR Intents only. Maya swaps made before this
+  change still show their saved amounts and status.
 
 ### Added:
 
