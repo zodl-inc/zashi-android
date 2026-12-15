@@ -23,8 +23,8 @@ import com.flexa.identity.buildIdentity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -64,7 +64,8 @@ class FlexaRepositoryImpl(
             Twig.info { "Flexa initialized" }
 
             accountDataSource.zashiAccount
-                .mapNotNull { account -> account?.flexaBalances() }
+                .mapNotNull { it?.flexaBalances() }
+                .distinctUntilChanged()
                 .collect { (total, available) ->
                     val totalZec = total.convertZatoshiToZec().toDouble()
                     val availableZec = available.convertZatoshiToZec().toDouble()

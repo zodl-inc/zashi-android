@@ -1,12 +1,9 @@
 package co.electriccoin.zcash.ui.screen.pay
 
-import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
-import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.zodlAccount
 import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -138,17 +135,9 @@ class PayVMPqSpendWarningTest {
      * [ABOVE_SHIELDED_TOKEN_AMOUNT] about 3.3 ZEC.
      */
     private fun pqSpendingAccount() =
-        ZodlAccount(
-            sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
-            unifiedAddress = "u",
-            transparentAddress = "t",
-            saplingAddress = "s",
-            orchardBalance = WalletBalance(Zatoshi(SHIELDED_ZATOSHI), Zatoshi(0L), Zatoshi(0L)),
-            saplingBalance = WalletBalance(Zatoshi(0L), Zatoshi(0L), Zatoshi(0L)),
-            ironwoodBalance = WalletBalance(Zatoshi(0L), Zatoshi(0L), Zatoshi(0L)),
-            transparentBalance = Zatoshi(0L),
-            isSelected = true,
-            pqTransparentBalance = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L)),
+        zodlAccount(
+            shielded = SHIELDED_ZATOSHI,
+            pq = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L))
         )
 
     private fun TestScope.harness(simulation: PqSpendSimulation): PayVmHarness {
@@ -176,5 +165,3 @@ private val ABOVE_SHIELDED_TOKEN_AMOUNT = BigDecimal("0.001")
 private const val SHIELDED_ZATOSHI = 100_000_000L
 
 private const val PQ_ZATOSHI = 500_000_000L
-
-private const val ACCOUNT_UUID_SIZE = 16

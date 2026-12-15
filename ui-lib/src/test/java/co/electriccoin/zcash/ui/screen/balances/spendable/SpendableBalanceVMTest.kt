@@ -1,16 +1,13 @@
 package co.electriccoin.zcash.ui.screen.balances.spendable
 
-import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
-import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.LoadedAccountBalances
 import co.electriccoin.zcash.ui.common.model.WalletAccount
-import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.zodlAccount
 import co.electriccoin.zcash.ui.common.repository.SendTransaction
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionsUseCase
 import co.electriccoin.zcash.ui.common.usecase.ListTransactionData
@@ -130,17 +127,10 @@ class SpendableBalanceVMTest {
     private fun zodlWithPq(
         available: Zatoshi = SHIELDED,
         valuePending: Zatoshi = Zatoshi(0)
-    ) = ZodlAccount(
-        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
-        unifiedAddress = "u",
-        transparentAddress = "t",
-        saplingAddress = "s",
-        orchardBalance = WalletBalance(available, Zatoshi(0), valuePending),
-        saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        transparentBalance = Zatoshi(0),
-        isSelected = true,
-        pqTransparentBalance = PqTransparentBalance(spendable = PQ, pending = Zatoshi(0)),
+    ) = zodlAccount(
+        shielded = available.value,
+        shieldedPending = valuePending.value,
+        pq = PqTransparentBalance(spendable = PQ, pending = Zatoshi(0))
     )
 
     private fun TestScope.stateFor(
@@ -182,7 +172,6 @@ class SpendableBalanceVMTest {
         val SHIELDED = Zatoshi(1_000_000)
         val PQ = Zatoshi(500_000)
         val SHIELDED_PENDING = Zatoshi(300_000)
-        const val ACCOUNT_UUID_SIZE = 16
 
         /** Fully synced shielded funds plus shieldable transparent funds, so only the account decides the offer. */
         val BALANCES =

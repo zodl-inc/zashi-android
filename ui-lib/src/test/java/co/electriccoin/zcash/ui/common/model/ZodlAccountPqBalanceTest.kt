@@ -1,9 +1,6 @@
 package co.electriccoin.zcash.ui.common.model
 
-import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
-import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,27 +12,11 @@ import kotlin.test.assertTrue
  * count as transparent funds to shield.
  */
 class ZodlAccountPqBalanceTest {
-    private fun wallet(
-        available: Long,
-        valuePending: Long = 0L
-    ) = WalletBalance(Zatoshi(available), Zatoshi(0), Zatoshi(valuePending))
-
     private fun account(
         pq: PqTransparentBalance,
         transparent: Long = 0L,
         shieldedPending: Long = 0L,
-    ) = ZodlAccount(
-        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
-        unifiedAddress = "u",
-        transparentAddress = "t",
-        saplingAddress = "s",
-        orchardBalance = wallet(SHIELDED, shieldedPending),
-        saplingBalance = wallet(0L),
-        ironwoodBalance = wallet(0L),
-        transparentBalance = Zatoshi(transparent),
-        isSelected = true,
-        pqTransparentBalance = pq,
-    )
+    ) = zodlAccount(shielded = SHIELDED, shieldedPending = shieldedPending, transparent = transparent, pq = pq)
 
     @Test
     fun theTotalIncludesTheQuantumSafeFundsWithTheirPendingPartOnce() {
@@ -99,8 +80,6 @@ class ZodlAccountPqBalanceTest {
         assertTrue(account.isShieldingAvailable == true)
     }
 }
-
-private const val ACCOUNT_UUID_SIZE = 16
 
 private const val SHIELDED = 500_000L
 

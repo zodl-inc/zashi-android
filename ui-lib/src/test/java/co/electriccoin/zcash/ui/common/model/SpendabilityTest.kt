@@ -1,9 +1,6 @@
 package co.electriccoin.zcash.ui.common.model
 
-import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
-import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import io.mockk.every
 import io.mockk.mockk
@@ -148,29 +145,19 @@ class SpendabilityTest {
 
     @Test
     fun pqTransparentFundsAloneAreSpendable() {
-        assertEquals(Spendability.Some(Zatoshi(PQ)), zodl(shielded = 0L, pq = PQ).spendability)
+        assertEquals(
+            Spendability.Some(Zatoshi(PQ)),
+            zodlAccount(pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L))).spendability
+        )
     }
 
     @Test
     fun shieldedAndPqTransparentFundsAreSpendableTogether() {
-        assertEquals(Spendability.Some(Zatoshi(SHIELDED + PQ)), zodl(shielded = SHIELDED, pq = PQ).spendability)
+        assertEquals(
+            Spendability.Some(Zatoshi(SHIELDED + PQ)),
+            zodlAccount(SHIELDED, pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L))).spendability
+        )
     }
-
-    private fun zodl(
-        shielded: Long,
-        pq: Long
-    ) = ZodlAccount(
-        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
-        unifiedAddress = "u",
-        transparentAddress = "t",
-        saplingAddress = "s",
-        orchardBalance = WalletBalance(Zatoshi(shielded), Zatoshi(0), Zatoshi(0)),
-        saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        transparentBalance = Zatoshi(0),
-        isSelected = true,
-        pqTransparentBalance = PqTransparentBalance(spendable = Zatoshi(pq), pending = Zatoshi(0)),
-    )
 
     private fun nothing(reason: Spendability.Nothing.Reason) = Spendability.Nothing(reason)
 
@@ -178,7 +165,6 @@ class SpendabilityTest {
         val TransparentOnly = Spendability.Nothing.Reason.TransparentOnly
         val FundsConfirming = Spendability.Nothing.Reason.FundsConfirming
         val Empty = Spendability.Nothing.Reason.Empty
-        const val ACCOUNT_UUID_SIZE = 16
         const val SHIELDED = 300_000L
         const val PQ = 500_000L
     }

@@ -1,13 +1,10 @@
 package co.electriccoin.zcash.ui.common.repository
 
 import android.app.Application
-import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
-import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.ServerConnectionMode
-import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.zodlAccount
 import co.electriccoin.zcash.ui.common.provider.FLEXA_OHTTP_PUBLISHABLE_KEY
 import co.electriccoin.zcash.ui.common.provider.FlexaOhttpInterceptor
 import co.electriccoin.zcash.ui.common.provider.IsTorEnabledStorageProvider
@@ -92,8 +89,9 @@ class FlexaRepositoryImplTest {
     fun flexaGetsTotalAndAvailableWithThePqTransparentFundsAndAvailableNeverAboveTotal() {
         val (total, available) =
             assertNotNull(
-                zodl(
-                    orchard = WalletBalance(Zatoshi(AVAILABLE), Zatoshi(0), Zatoshi(PENDING)),
+                zodlAccount(
+                    shielded = AVAILABLE,
+                    shieldedPending = PENDING,
                     pq = PqTransparentBalance(spendable = Zatoshi(PQ), pending = Zatoshi(PQ_PENDING))
                 ).flexaBalances()
             )
@@ -105,27 +103,11 @@ class FlexaRepositoryImplTest {
 
     @Test
     fun flexaGetsNothingWhileTheBalancesHaveNotLoaded() {
-        assertNull(zodl(orchard = null, pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0))).flexaBalances())
+        val account = zodlAccount(pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L))).copy(orchardBalance = null)
+
+        assertNull(account.flexaBalances())
     }
-
-    private fun zodl(
-        orchard: WalletBalance?,
-        pq: PqTransparentBalance
-    ) = ZodlAccount(
-        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
-        unifiedAddress = "u",
-        transparentAddress = "t",
-        saplingAddress = "s",
-        orchardBalance = orchard,
-        saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        transparentBalance = Zatoshi(0),
-        isSelected = true,
-        pqTransparentBalance = pq,
-    )
 }
-
-private const val ACCOUNT_UUID_SIZE = 16
 
 private const val AVAILABLE = 700_000L
 

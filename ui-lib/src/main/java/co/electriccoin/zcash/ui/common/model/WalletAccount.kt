@@ -207,7 +207,7 @@ sealed interface SaplingBalanceAccount : WalletAccount {
         get() {
             val unifiedAvailable = unifiedBalance?.available ?: return null
             val saplingAvailable = saplingBalance?.available ?: return null
-            return unifiedAvailable + saplingAvailable
+            return unifiedAvailable + saplingAvailable + pqTransparentSpendable
         }
 
     override val pendingShieldedBalance: Zatoshi?
@@ -232,9 +232,6 @@ data class ZodlAccount(
     override val isSelected: Boolean,
     val pqTransparentBalance: PqTransparentBalance = PqTransparentBalance.ZERO,
 ) : SaplingBalanceAccount {
-    override val spendableShieldedBalance: Zatoshi?
-        get() = super.spendableShieldedBalance?.let { it + pqTransparentSpendable }
-
     override val pqTransparentTotal: Zatoshi
         get() = pqTransparentBalance.total
 
