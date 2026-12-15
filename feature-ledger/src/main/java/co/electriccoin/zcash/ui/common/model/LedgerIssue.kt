@@ -51,6 +51,7 @@ enum class LedgerIssueKind(
     PERMISSIONS,
     PAIRING_FAILED,
     LOCKED,
+    FINISH_ON_DEVICE,
     APP_TOO_OLD,
     APP_NOT_INSTALLED,
     OPEN_APP_REJECTED,
@@ -250,7 +251,30 @@ fun LedgerException.toLedgerIssue(context: LedgerIssueContext): LedgerIssue =
         }
 
         is LedgerException.DeviceRefused -> {
-            if (isTransient) locked(context) else LedgerIssue.unknown
+            when {
+                // The device's own system refused the command (`0x6901`) because the Zcash app is
+                // still waiting for an answer to an earlier request, such as an address review left
+                // on screen after "They Don't Match" (MOB-3000). The device is unlocked, so the user
+                // rejects that request there and tries again, which pairs anew from a fresh export.
+                // The app query that opens the Zcash app reports this refusal as not transient, so
+                // the status word decides, not isTransient.
+                statusWord == CMD_NOT_ACCEPTED_STATUS_WORD && context != LedgerIssueContext.SIGNING -> {
+                    issue(
+                        LedgerIssueKind.FINISH_ON_DEVICE,
+                        context.appRetry,
+                        R.string.ledger_error_finishOnDevice_title,
+                        R.string.ledger_error_finishOnDevice_message,
+                    )
+                }
+
+                isTransient -> {
+                    locked(context)
+                }
+
+                else -> {
+                    LedgerIssue.unknown
+                }
+            }
         }
 
         is LedgerException.DerivationBudgetExhausted -> {
@@ -412,6 +436,11 @@ private fun locked(
         }
     }
 )
+
+/**
+ * The status word the device's own system answers with while it can't take a command yet.
+ */
+private const val CMD_NOT_ACCEPTED_STATUS_WORD = 0x6901
 
 /**
  * What Try again does once the user has fixed the app state on the device: while signing, a fresh

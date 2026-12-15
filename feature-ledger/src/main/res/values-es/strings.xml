@@ -67,6 +67,8 @@
     <string name="ledger_verify_error_mismatch_title">Las direcciones no coinciden</string>
     <string name="ledger_verify_error_mismatch_message">No se agregó nada. Las direcciones de tu Ledger no coincidieron con las que mostró Zodl, así que puede que el dispositivo que conectaste no sea tu Ledger. Si tu Ledger aún muestra las direcciones, recházalas allí. Luego asegúrate de conectar tu propio Ledger e inténtalo de nuevo.</string>
     <string name="ledger_verify_error_rejected_title">Direcciones no confirmadas</string>
+    <string name="ledger_error_finishOnDevice_title">Termina en tu Ledger</string>
+    <string name="ledger_error_finishOnDevice_message">Tu Ledger aún espera una respuesta a una solicitud anterior. Recházala en tu Ledger e inténtalo de nuevo.</string>
     <string name="ledger_verify_error_rejected_message">No se agregó nada. Rechazaste las direcciones en tu Ledger. Inténtalo de nuevo y apruébalas solo si coinciden con las que muestra Zodl.</string>
 
     <!-- Error sheets -->
