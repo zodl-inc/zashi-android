@@ -1,7 +1,13 @@
 package co.electriccoin.zcash.ui.common.repository
 
 import android.app.Application
+import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.WalletBalance
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.ServerConnectionMode
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.FLEXA_OHTTP_PUBLISHABLE_KEY
 import co.electriccoin.zcash.ui.common.provider.FlexaOhttpInterceptor
 import co.electriccoin.zcash.ui.common.provider.IsTorEnabledStorageProvider
@@ -19,6 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The Flexa SDK gets the gateway's placeholder key, and its OkHttp clients end in the OHTTP interceptor. */
@@ -80,4 +87,50 @@ class FlexaRepositoryImplTest {
         assertEquals(sdkInterceptor, interceptors[0])
         assertIs<FlexaOhttpInterceptor>(interceptors[1])
     }
+
+    @Test
+    fun flexaGetsTotalAndAvailableWithThePqTransparentFundsAndAvailableNeverAboveTotal() {
+        val (total, available) =
+            assertNotNull(
+                zodl(
+                    orchard = WalletBalance(Zatoshi(AVAILABLE), Zatoshi(0), Zatoshi(PENDING)),
+                    pq = PqTransparentBalance(spendable = Zatoshi(PQ), pending = Zatoshi(PQ_PENDING))
+                ).flexaBalances()
+            )
+
+        assertEquals(Zatoshi(AVAILABLE + PENDING + PQ + PQ_PENDING), total)
+        assertEquals(Zatoshi(AVAILABLE + PQ), available)
+        assertTrue(available <= total)
+    }
+
+    @Test
+    fun flexaGetsNothingWhileTheBalancesHaveNotLoaded() {
+        assertNull(zodl(orchard = null, pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0))).flexaBalances())
+    }
+
+    private fun zodl(
+        orchard: WalletBalance?,
+        pq: PqTransparentBalance
+    ) = ZodlAccount(
+        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
+        unifiedAddress = "u",
+        transparentAddress = "t",
+        saplingAddress = "s",
+        orchardBalance = orchard,
+        saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
+        ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
+        transparentBalance = Zatoshi(0),
+        isSelected = true,
+        pqTransparentBalance = pq,
+    )
 }
+
+private const val ACCOUNT_UUID_SIZE = 16
+
+private const val AVAILABLE = 700_000L
+
+private const val PENDING = 300_000L
+
+private const val PQ = 500_000L
+
+private const val PQ_PENDING = 100_000L

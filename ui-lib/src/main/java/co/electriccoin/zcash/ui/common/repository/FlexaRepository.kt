@@ -3,8 +3,10 @@ package co.electriccoin.zcash.ui.common.repository
 import android.app.Application
 import cash.z.ecc.android.sdk.ext.convertZatoshiToZec
 import cash.z.ecc.android.sdk.internal.Twig
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.ServerConnectionMode
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.FLEXA_OHTTP_PUBLISHABLE_KEY
 import co.electriccoin.zcash.ui.common.provider.FlexaOhttpInterceptor
 import co.electriccoin.zcash.ui.common.provider.FlexaOhttpTransportImpl
@@ -62,11 +64,8 @@ class FlexaRepositoryImpl(
             Twig.info { "Flexa initialized" }
 
             accountDataSource.zashiAccount
-                .mapNotNull { account ->
-                    val total = account?.let { it.totalShieldedBalance?.plus(it.pqTransparentTotal) }
-                    val available = account?.spendableShieldedBalance
-                    if (total != null && available != null) total to available else null
-                }.collect { (total, available) ->
+                .mapNotNull { account -> account?.flexaBalances() }
+                .collect { (total, available) ->
                     val totalZec = total.convertZatoshiToZec().toDouble()
                     val availableZec = available.convertZatoshiToZec().toDouble()
                     Flexa.updateAssetAccounts(
@@ -166,3 +165,13 @@ class FlexaRepositoryImpl(
 }
 
 private const val DEFAULT_BALANCE = .0
+
+/**
+ * The total and available balance Flexa gets, as a pair, or null while either has not loaded. Both count the PQ
+ * transparent funds, so available never exceeds total.
+ */
+internal fun ZodlAccount.flexaBalances(): Pair<Zatoshi, Zatoshi>? {
+    val total = totalShieldedBalance?.plus(pqTransparentTotal)
+    val available = spendableShieldedBalance
+    return if (total != null && available != null) total to available else null
+}

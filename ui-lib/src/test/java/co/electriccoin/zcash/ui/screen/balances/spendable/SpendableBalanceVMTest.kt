@@ -11,6 +11,7 @@ import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.LoadedAccountBalances
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.repository.SendTransaction
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionsUseCase
 import co.electriccoin.zcash.ui.common.usecase.ListTransactionData
 import co.electriccoin.zcash.ui.common.usecase.ShieldFundsUseCase
@@ -83,21 +84,69 @@ class SpendableBalanceVMTest {
             assertEquals(listOf(stringRes(SHIELDED + PQ)), state.rows.map { it.value })
         }
 
-    private fun zodlWithPq() =
-        ZodlAccount(
-            sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
-            unifiedAddress = "u",
-            transparentAddress = "t",
-            saplingAddress = "s",
-            orchardBalance = WalletBalance(SHIELDED, Zatoshi(0), Zatoshi(0)),
-            saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-            ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-            transparentBalance = Zatoshi(0),
-            isSelected = true,
-            pqTransparentBalance = PqTransparentBalance(spendable = PQ, pending = Zatoshi(0)),
-        )
+    @Test
+    fun pendingShieldedFundsNextToPqFundsShowTheShieldedPendingAmount() =
+        runTest {
+            val state =
+                stateFor(
+                    zodlWithPq(available = SHIELDED - SHIELDED_PENDING, valuePending = SHIELDED_PENDING),
+                    transactions = listOf(pendingTransaction())
+                )
 
-    private fun TestScope.stateFor(account: WalletAccount): SpendableBalanceState {
+            assertEquals(stringRes(R.string.balances_infoPending), state.message)
+            assertEquals(
+                listOf(stringRes(SHIELDED - SHIELDED_PENDING + PQ), stringRes(SHIELDED_PENDING)),
+                state.rows.map { it.value }
+            )
+        }
+
+    @Test
+    fun theUnconfirmedShieldedRowLeavesThePqFundsOut() =
+        runTest {
+            val balances =
+                LoadedAccountBalances(
+                    isAllShielded = false,
+                    totalBalance = SHIELDED + PQ,
+                    totalShieldedBalance = SHIELDED,
+                    totalTransparentBalance = Zatoshi(0),
+                    spendableShieldedBalance = SHIELDED - SHIELDED_PENDING + PQ,
+                    pendingShieldedBalance = Zatoshi(0),
+                    isShieldedPending = false,
+                    isShieldingAvailable = false,
+                    transparentBalance = Zatoshi(0),
+                    pqTransparentSpendable = PQ,
+                )
+
+            val state = stateFor(account(isSpendable = true, balances), transactions = listOf(pendingTransaction()))
+
+            assertEquals(stringRes(SHIELDED_PENDING), state.rows[1].value)
+        }
+
+    private fun pendingTransaction() =
+        mockk<ListTransactionData> {
+            every { transaction } returns mockk<SendTransaction.Pending>()
+        }
+
+    private fun zodlWithPq(
+        available: Zatoshi = SHIELDED,
+        valuePending: Zatoshi = Zatoshi(0)
+    ) = ZodlAccount(
+        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
+        unifiedAddress = "u",
+        transparentAddress = "t",
+        saplingAddress = "s",
+        orchardBalance = WalletBalance(available, Zatoshi(0), valuePending),
+        saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
+        ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
+        transparentBalance = Zatoshi(0),
+        isSelected = true,
+        pqTransparentBalance = PqTransparentBalance(spendable = PQ, pending = Zatoshi(0)),
+    )
+
+    private fun TestScope.stateFor(
+        account: WalletAccount,
+        transactions: List<ListTransactionData> = emptyList()
+    ): SpendableBalanceState {
         val accountDataSource =
             mockk<AccountDataSource> {
                 every { selectedAccount } returns MutableStateFlow(account)
@@ -105,7 +154,7 @@ class SpendableBalanceVMTest {
             }
         val getTransactions =
             mockk<GetTransactionsUseCase> {
-                every { observe() } returns MutableStateFlow<List<ListTransactionData>?>(emptyList())
+                every { observe() } returns MutableStateFlow<List<ListTransactionData>?>(transactions)
             }
         val vm =
             SpendableBalanceVM(
@@ -118,17 +167,21 @@ class SpendableBalanceVMTest {
         return checkNotNull(vm.state.value)
     }
 
-    private fun account(isSpendable: Boolean): WalletAccount =
+    private fun account(
+        isSpendable: Boolean,
+        balances: LoadedAccountBalances = BALANCES
+    ): WalletAccount =
         mockk(relaxed = true) {
             every { isSelected } returns true
             every { this@mockk.isSpendable } returns isSpendable
-            every { loadedBalances } returns BALANCES
+            every { loadedBalances } returns balances
         }
 
     private companion object {
         val TRANSPARENT = Zatoshi(500_000)
         val SHIELDED = Zatoshi(1_000_000)
-        val PQ = Zatoshi(300_000)
+        val PQ = Zatoshi(500_000)
+        val SHIELDED_PENDING = Zatoshi(300_000)
         const val ACCOUNT_UUID_SIZE = 16
 
         /** Fully synced shielded funds plus shieldable transparent funds, so only the account decides the offer. */

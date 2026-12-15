@@ -1,7 +1,12 @@
 package co.electriccoin.zcash.ui.screen.balances
 
+import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.LoadedAccountBalances
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -29,6 +34,22 @@ class SpendablePillStateTest {
     )
 
     private fun pill(balances: LoadedAccountBalances?) = spendablePillState(balances, onClick)
+
+    private fun zodl(
+        shielded: Long,
+        pq: Long
+    ) = ZodlAccount(
+        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
+        unifiedAddress = "u",
+        transparentAddress = "t",
+        saplingAddress = "s",
+        orchardBalance = WalletBalance(Zatoshi(shielded), Zatoshi(0), Zatoshi(0)),
+        saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
+        ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
+        transparentBalance = Zatoshi(0),
+        isSelected = true,
+        pqTransparentBalance = PqTransparentBalance(spendable = Zatoshi(pq), pending = Zatoshi(0)),
+    )
 
     @Test
     fun syncingShowsASpinnerPill() {
@@ -65,7 +86,22 @@ class SpendablePillStateTest {
     }
 
     @Test
+    fun thePillIncludesThePqTransparentSpendableFunds() {
+        val shieldedAndPq = zodl(shielded = SHIELDED, pq = PQ).loadedBalances
+        val pqOnly = zodl(shielded = 0L, pq = PQ).loadedBalances
+
+        assertEquals(Zatoshi(SHIELDED + PQ), assertNotNull(pill(shieldedAndPq)).amount)
+        assertEquals(Zatoshi(PQ), assertNotNull(pill(pqOnly)).amount)
+    }
+
+    @Test
     fun transparentOnlyShowsZeroNotASpinner() {
         assertEquals(Zatoshi(0), assertNotNull(pill(balances(transparent = 500))).amount)
     }
 }
+
+private const val ACCOUNT_UUID_SIZE = 16
+
+private const val SHIELDED = 300_000L
+
+private const val PQ = 500_000L
