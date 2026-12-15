@@ -146,9 +146,8 @@ class TransactionDetailVMSwapStatusTest {
     ): SendSwapState = assertIs<SendSwapState>(detailState(swap, savedRefundedAmount).info)
 
     /**
-     * Awaits the first state built from the transaction rather than reading `state.value` once: the VM's init
-     * subscribes to the same transaction flow from [Dispatchers.Default], so the state can be built on that thread
-     * after a synchronous read has already returned the empty state.
+     * Awaits the first state built from the transaction rather than reading `state.value` once, so the result does
+     * not depend on whether the state was built before the read.
      */
     private suspend fun detailState(
         swap: (TransactionSwapMetadata) -> SwapQuoteStatusData,
