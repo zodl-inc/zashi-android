@@ -440,8 +440,9 @@ jobs:
               :ui-screenshot-test:assembleZcashmainnetStoreDebug
             # The six restore screenshot tests are skipped: on the self-hosted KVM runners the
             # emulator process exits while a restored wallet starts the SDK and Slipstream (no OOM,
-            # no disk pressure), taking the whole shard down. Re-enable once the cause is known;
-            # the host diagnostics below collect the crash data for that.
+            # no disk pressure), taking the whole shard down. Re-enabling them is MOB-3015
+            # (https://linear.app/zodl/issue/MOB-3015); the host diagnostics below collect the crash
+            # data for it. "Check the skipped tests exist" fails the job if one is renamed.
             gradle-tasks: >-
               :app:connectedZcashmainnetStoreDebugAndroidTest
               :ui-screenshot-test:connectedZcashmainnetStoreDebugAndroidTest
@@ -541,6 +542,14 @@ jobs:
           df -h /
       # Boot once from a fresh AVD. The separate cache-warming boot timed out
       # before the library tests started; tests do not need a saved snapshot.
+      - name: Check the skipped tests exist
+        if: matrix.shard == 'app'
+        run: |
+          test_file=ui-screenshot-test/src/main/java/co/electroniccoin/zcash/ui/screenshot/ScreenshotTest.kt
+          for method in LightEnXA LightArXB LightEnUS LightEsSP DarkEnUS DarkEsSP; do
+            grep -q "fun takeScreenshotsForRestoreWallet${method}()" "$test_file" \
+              || { echo "::error::takeScreenshotsForRestoreWallet${method} not found in $test_file; update the notClass skip (MOB-3015)"; exit 1; }
+          done
       - name: Run instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -573,7 +582,7 @@ jobs:
           done
           # The emulator writes its crash reports under the temp dir; list them (names only).
           ls -la "${TMPDIR:-/tmp}"/android-*/ 2>/dev/null || true
-          find "${TMPDIR:-/tmp}" ~/.android -maxdepth 3 \( -name 'emu-crash*' -o -name '*.dmp' \) 2>/dev/null | head -20
+          find "${TMPDIR:-/tmp}" ~/.android -maxdepth 5 \( -name 'emu-crash*' -o -name '*.dmp' \) 2>/dev/null | head -20
           true
       - name: Collect Artifacts
         if: ${{ always() }}
@@ -585,9 +594,12 @@ jobs:
           mkdir ${ARTIFACTS_DIR_PATH}
 
           zip -r ${TEST_RESULTS_ZIP_PATH} . -i \*/build/outputs/androidTest-results/\* \*/build/reports/androidTests/\*
-          # Emulator crash reports, when the emulator process died during the run.
-          find "${TMPDIR:-/tmp}" ~/.android -maxdepth 3 \( -name 'emu-crash*' -o -name '*.dmp' \) -print0 2>/dev/null \
-            | xargs -0 -r zip -r ${ARTIFACTS_DIR_PATH}/emulator_crash_reports.zip || true
+          # Emulator crash reports, when the emulator process died during the run. They go into a
+          # separate artifact with a short retention (the emulator ran the public SeedPhraseFixture
+          # test wallet, but a crash dump is still a memory image).
+          mkdir -p ~/emulator-crash-reports
+          find "${TMPDIR:-/tmp}" ~/.android -maxdepth 5 \( -name 'emu-crash*' -o -name '*.dmp' \) -print0 2>/dev/null \
+            | xargs -0 -r zip -r ~/emulator-crash-reports/emulator_crash_reports.zip
       - name: Upload Artifacts
         if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -595,6 +607,15 @@ jobs:
         with:
           name: Test Android modules emulator results (${{ matrix.shard }})
           path: ~/artifacts
+      - name: Upload emulator crash reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        timeout-minutes: 1
+        with:
+          name: Emulator crash reports (${{ matrix.shard }})
+          path: ~/emulator-crash-reports
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Performs a button mash test on the debug build of the app with strict mode enabled.
   # Temporarily disabled — app crashes during Robo crawl (needs Firebase console to diagnose).
