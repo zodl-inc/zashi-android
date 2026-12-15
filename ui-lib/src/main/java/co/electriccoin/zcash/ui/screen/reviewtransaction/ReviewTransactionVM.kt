@@ -39,6 +39,7 @@ import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.Ellipsize
 import co.electriccoin.zcash.ui.design.util.ImageResource
+import co.electriccoin.zcash.ui.design.util.asPrivacySensitive
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByAddress
 import co.electriccoin.zcash.ui.screen.contact.AddZashiABContactArgs
@@ -341,14 +342,14 @@ class ReviewTransactionVM(
                     ?.let {
                         SummaryRowState(
                             label = stringRes(DesignR.string.pqMigration_review_fromShielded),
-                            value = stringRes(Zatoshi(it)),
+                            value = stringRes(Zatoshi(it)).asPrivacySensitive(),
                             icon = R.drawable.ic_shield_tick
                         )
                     },
                 migration.proposal.amountDrawnFrom(TransactionPool.TRANSPARENT).takeIf { it.value > 0 }?.let {
                     SummaryRowState(
                         label = stringRes(DesignR.string.pqMigration_review_fromTransparent),
-                        value = stringRes(it),
+                        value = stringRes(it).asPrivacySensitive(),
                         icon = R.drawable.ic_shield_off
                     )
                 },
@@ -358,12 +359,12 @@ class ReviewTransactionVM(
                 ),
                 SummaryRowState(
                     label = stringRes(DesignR.string.pqMigration_review_fee),
-                    value = stringRes(migration.fee)
+                    value = stringRes(migration.fee).asPrivacySensitive()
                 ),
                 DividerState,
                 SummaryRowState(
                     label = stringRes(DesignR.string.pqMigration_review_receive),
-                    value = stringRes(migration.amountReceived)
+                    value = stringRes(migration.amountReceived).asPrivacySensitive()
                 ),
             ),
         pinnedItems =
@@ -378,7 +379,11 @@ class ReviewTransactionVM(
             ),
         primaryButton =
             ButtonState(
-                text = stringRes(DesignR.string.pqMigration_review_move, stringRes(migration.amountReceived)),
+                text =
+                    stringRes(
+                        DesignR.string.pqMigration_review_move,
+                        stringRes(migration.amountReceived).asPrivacySensitive()
+                    ),
                 style = ButtonStyle.PRIMARY,
                 isEnabled = isAcknowledged,
                 onClick = ::onConfirmClick
