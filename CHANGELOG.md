@@ -7,6 +7,12 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Changed:
+
+- [MOB-2999] While Send prepares the review, Review shows progress and the recipient, amount and message can't be
+  changed. If they change anyway (a picked contact, a scan) or the account switches, the review is dropped. A
+  proposal that doesn't pay exactly the amount on the form is refused.
+
 ### Removed:
 
 - [MOB-1396] Swap from ZEC no longer offers Maya DEX and goes through NEAR Intents only. Maya swaps made before this

@@ -118,11 +118,44 @@ class ProposalDataSourceTest {
     fun aRegularProposalIsProposedWithinTheSignersBound() =
         runBlocking {
             val synchronizer = mockk<Synchronizer>()
-            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), bound) } returns mockk()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), bound) } returns
+                proposalPaying(Zatoshi(AMOUNT))
 
             dataSource(synchronizer).createProposal(account, send())
 
             coVerify(exactly = 1) { synchronizer.proposeTransfer(any(), any(), any(), any(), bound) }
+        }
+
+    /**
+     * Review shows the form's amount, so a proposal that pays anything else is refused (MOB-2999).
+     */
+    @Test
+    fun aRegularProposalThatDoesNotPayTheFormsAmountIsRefused() =
+        runBlocking {
+            listOf(Zatoshi(AMOUNT - 1), Zatoshi(AMOUNT + 1), Zatoshi(0)).forEach { paid ->
+                val synchronizer = mockk<Synchronizer>()
+                coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns proposalPaying(paid)
+
+                val thrown =
+                    assertFailsWith<TransactionProposalNotCreatedException>(paid.toString()) {
+                        dataSource(synchronizer).createProposal(account, send())
+                    }
+
+                assertTrue(thrown.cause is IllegalStateException, paid.toString())
+            }
+        }
+
+    @Test
+    fun aRegularProposalThatPaysTheFormsAmountIsKept() =
+        runBlocking {
+            val synchronizer = mockk<Synchronizer>()
+            val proposal = proposalPaying(Zatoshi(AMOUNT))
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns proposal
+
+            val created = dataSource(synchronizer).createProposal(account, send())
+
+            assertSame(proposal, created.proposal)
+            assertEquals(Zatoshi(AMOUNT), created.amount)
         }
 
     @Test
@@ -157,7 +190,8 @@ class ProposalDataSourceTest {
         runBlocking {
             val synchronizer = mockk<Synchronizer>()
             val scarce = TransactionSizeBound(maxShieldedActions = TransactionSizeBound.MIN_PROVING_ACTIONS)
-            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns mockk()
+            coEvery { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) } returns
+                proposalPaying(Zatoshi(AMOUNT))
             coEvery { signerCapabilities.forAccount(any()) } returns SignerCapabilities(bound) andThen
                 SignerCapabilities(scarce)
 
