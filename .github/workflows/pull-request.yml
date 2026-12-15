@@ -438,9 +438,14 @@ jobs:
               :app:assembleZcashmainnetStoreDebug
               :app:assembleZcashmainnetStoreDebugAndroidTest
               :ui-screenshot-test:assembleZcashmainnetStoreDebug
+            # The six restore screenshot tests are skipped: on the self-hosted KVM runners the
+            # emulator process exits while a restored wallet starts the SDK and Slipstream (no OOM,
+            # no disk pressure), taking the whole shard down. Re-enable once the cause is known;
+            # the host diagnostics below collect the crash data for that.
             gradle-tasks: >-
               :app:connectedZcashmainnetStoreDebugAndroidTest
               :ui-screenshot-test:connectedZcashmainnetStoreDebugAndroidTest
+              -Pandroid.testInstrumentationRunnerArguments.notClass=co.electroniccoin.zcash.ui.screenshot.ScreenshotTest#takeScreenshotsForRestoreWalletLightEnXA,co.electroniccoin.zcash.ui.screenshot.ScreenshotTest#takeScreenshotsForRestoreWalletLightArXB,co.electroniccoin.zcash.ui.screenshot.ScreenshotTest#takeScreenshotsForRestoreWalletLightEnUS,co.electroniccoin.zcash.ui.screenshot.ScreenshotTest#takeScreenshotsForRestoreWalletLightEsSP,co.electroniccoin.zcash.ui.screenshot.ScreenshotTest#takeScreenshotsForRestoreWalletDarkEnUS,co.electroniccoin.zcash.ui.screenshot.ScreenshotTest#takeScreenshotsForRestoreWalletDarkEsSP
     steps:
       - name: Checkout
         timeout-minutes: 1
@@ -563,9 +568,12 @@ jobs:
           sudo dmesg | grep -Ei 'out of memory|oom-kill|killed process|segfault' || true
           # On the self-hosted KVM runners dmesg is not readable and `free` shows the whole node: the
           # container's own memory limit, peak and OOM kills come from its cgroup (readable without root).
-          for f in memory.max memory.peak memory.events; do
+          for f in memory.max memory.peak memory.events memory.events.local pids.max pids.peak pids.events; do
             [ -r "/sys/fs/cgroup/$f" ] && { echo "== $f"; cat "/sys/fs/cgroup/$f"; }
           done
+          # The emulator writes its crash reports under the temp dir; list them (names only).
+          ls -la "${TMPDIR:-/tmp}"/android-*/ 2>/dev/null || true
+          find "${TMPDIR:-/tmp}" ~/.android -maxdepth 3 \( -name 'emu-crash*' -o -name '*.dmp' \) 2>/dev/null | head -20
           true
       - name: Collect Artifacts
         if: ${{ always() }}
@@ -577,6 +585,9 @@ jobs:
           mkdir ${ARTIFACTS_DIR_PATH}
 
           zip -r ${TEST_RESULTS_ZIP_PATH} . -i \*/build/outputs/androidTest-results/\* \*/build/reports/androidTests/\*
+          # Emulator crash reports, when the emulator process died during the run.
+          find "${TMPDIR:-/tmp}" ~/.android -maxdepth 3 \( -name 'emu-crash*' -o -name '*.dmp' \) -print0 2>/dev/null \
+            | xargs -0 -r zip -r ${ARTIFACTS_DIR_PATH}/emulator_crash_reports.zip || true
       - name: Upload Artifacts
         if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
