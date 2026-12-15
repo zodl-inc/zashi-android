@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.common.provider
 
 import co.electriccoin.lightwallet.client.model.OhttpConfiguration
 import co.electriccoin.zcash.ui.common.provider.OhttpBuildConfiguration.NetworkValues
+import co.electriccoin.zcash.ui.common.provider.OhttpBuildConfiguration.PostQuantumValues
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,6 +13,16 @@ import kotlin.test.assertTrue
 private const val FIRST_RELAY = "https://relay-independent.example/relay"
 private const val SECOND_RELAY = "https://relay-independent-b.example/relay"
 private val RELAY_DIGESTS = setOf(FIRST_RELAY, SECOND_RELAY).map(LightWalletEndpointProvider::sha256Hex).toSet()
+private val POST_QUANTUM =
+    PostQuantumValues(
+        signingPublicKeyV2Ed25519 = "ed25519:1:${"ab".repeat(32)}",
+        signingPublicKeyPq = "slh-dsa-sha2-256s:1:${"cd".repeat(64)}",
+        signingPublicKeyV2Ed25519Next = "ed25519:2:${"ef".repeat(32)}",
+        signingPublicKeyPqNext = "slh-dsa-sha2-256s:2:${"12".repeat(64)}",
+        minSigningGeneration = "1",
+        pqFloor = "pq1",
+        relayWeightsPublicKeyPq = "ml-dsa-87:1:${"34".repeat(2592)}",
+    )
 
 class OhttpBuildConfigurationTest {
     private val mainnet =
@@ -91,6 +102,148 @@ class OhttpBuildConfigurationTest {
                 assertFalse(shown.contains(it), shown)
             }
         }
+    }
+
+    @Test
+    fun thePostQuantumPathIsOffByDefault() {
+        assertFalse(OhttpBuildConfiguration.POST_QUANTUM_ENABLED)
+        assertTrue(mainnet.postQuantum.isEmpty())
+        assertNull(mainnet.copy(postQuantum = OhttpPostQuantumAppConfig.mainnet).postQuantumValues())
+        assertNull(testnet.copy(postQuantum = OhttpPostQuantumAppConfig.testnet).postQuantumValues())
+        assertNull(mainnet.copy(postQuantum = POST_QUANTUM).postQuantumValues())
+    }
+
+    @Test
+    fun thePackageValuesAreEmptyOrWellFormed() {
+        // app-config 1.3.0 carries the post-quantum values of a network or none of them: either way the build
+        // must not hold a partial or malformed group.
+        listOf(OhttpPostQuantumAppConfig.mainnet, OhttpPostQuantumAppConfig.testnet).forEach { values ->
+            assertTrue(values.isEmpty() || values.refusal() == null, values.refusal() ?: "")
+        }
+    }
+
+    @Test
+    fun withThePostQuantumPathOffItsValuesChangeNothing() {
+        val withValues = mainnet.copy(postQuantum = POST_QUANTUM)
+        val testnetWithValues = testnet.copy(postQuantum = POST_QUANTUM)
+        assertNull(withValues.postQuantumValues(enabled = false))
+        assertEquals(
+            OhttpBuildConfiguration.of(mainnet, testnet, postQuantumEnabled = false),
+            OhttpBuildConfiguration.of(withValues, testnetWithValues, postQuantumEnabled = false),
+        )
+        assertEquals(
+            OhttpBuildConfiguration.of(mainnet, testnet),
+            OhttpBuildConfiguration.of(withValues, testnetWithValues),
+        )
+        // Post-quantum values alone never turn OHTTP on for a network.
+        assertNull(OhttpBuildConfiguration.of(none.copy(postQuantum = POST_QUANTUM), none, postQuantumEnabled = true))
+    }
+
+    @Test
+    fun withThePostQuantumPathOnItsValuesGoToTheSdk() {
+        val withValues = mainnet.copy(postQuantum = POST_QUANTUM)
+        assertEquals(POST_QUANTUM, withValues.postQuantumValues(enabled = true))
+        assertNull(mainnet.postQuantumValues(enabled = true))
+        // The SDK has no post-quantum parameter yet: the rest of the configuration stays as it is.
+        assertEquals(
+            OhttpBuildConfiguration.of(mainnet, testnet, postQuantumEnabled = false),
+            OhttpBuildConfiguration.of(withValues, testnet, postQuantumEnabled = true),
+        )
+    }
+
+    @Test
+    fun thePostQuantumValuesAreNormalized() {
+        val written =
+            PostQuantumValues(
+                signingPublicKeyV2Ed25519 = " ${POST_QUANTUM.signingPublicKeyV2Ed25519.uppercase()} ",
+                signingPublicKeyPq = "\t${POST_QUANTUM.signingPublicKeyPq.uppercase()}",
+                signingPublicKeyV2Ed25519Next = "${POST_QUANTUM.signingPublicKeyV2Ed25519Next.uppercase()}\n",
+                signingPublicKeyPqNext = " ${POST_QUANTUM.signingPublicKeyPqNext}",
+                minSigningGeneration = " 1 ",
+                pqFloor = " PQ1",
+                relayWeightsPublicKeyPq = "${POST_QUANTUM.relayWeightsPublicKeyPq.uppercase()} ",
+            )
+        assertEquals(POST_QUANTUM, written.normalized())
+        assertEquals(POST_QUANTUM, mainnet.copy(postQuantum = written).postQuantumValues(enabled = true))
+        assertTrue(PostQuantumValues(pqFloor = " ", minSigningGeneration = "").normalized().isEmpty())
+    }
+
+    @Test
+    fun validPostQuantumValuesHaveNoRefusal() {
+        assertNull(POST_QUANTUM.refusal())
+        val minimal =
+            PostQuantumValues(
+                signingPublicKeyV2Ed25519 = POST_QUANTUM.signingPublicKeyV2Ed25519,
+                signingPublicKeyPq = POST_QUANTUM.signingPublicKeyPq,
+            )
+        assertNull(minimal.refusal())
+        assertNull(minimal.copy(pqFloor = "none", minSigningGeneration = "0").refusal())
+        assertEquals(minimal, mainnet.copy(postQuantum = minimal).postQuantumValues(enabled = true))
+    }
+
+    @Test
+    fun invalidPostQuantumValuesAreIgnoredAsAWhole() {
+        val ed = POST_QUANTUM.signingPublicKeyV2Ed25519
+        val pq = POST_QUANTUM.signingPublicKeyPq
+        val refusals =
+            listOf(
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519 = "") to "signingPublicKeyV2Ed25519: missing",
+                POST_QUANTUM.copy(signingPublicKeyPq = "") to "signingPublicKeyPq: missing",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519 = ed.dropLast(1)) to "signingPublicKeyV2Ed25519: not",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519 = "${ed}0") to "signingPublicKeyV2Ed25519: not",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519 = ed.replace("ab", "gh")) to
+                    "signingPublicKeyV2Ed25519: not",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519 = ed.replace(":1:", "::")) to
+                    "signingPublicKeyV2Ed25519: not",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519 = ed.replace(":1:", ":x:")) to
+                    "signingPublicKeyV2Ed25519: not",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519 = pq) to "signingPublicKeyV2Ed25519: not",
+                POST_QUANTUM.copy(signingPublicKeyPq = ed) to "signingPublicKeyPq: not",
+                POST_QUANTUM.copy(signingPublicKeyPq = pq.dropLast(2)) to "signingPublicKeyPq: not",
+                POST_QUANTUM.copy(signingPublicKeyPq = pq.replace(":1:", ":3:")) to
+                    "signingPublicKeyPq: generation differs",
+                POST_QUANTUM.copy(signingPublicKeyPqNext = "") to "signingPublicKeyPqNext: missing",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519Next = "") to "signingPublicKeyV2Ed25519Next: missing",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519Next = ed.dropLast(1)) to
+                    "signingPublicKeyV2Ed25519Next: not",
+                POST_QUANTUM.copy(signingPublicKeyPqNext = ed) to "signingPublicKeyPqNext: not",
+                POST_QUANTUM.copy(signingPublicKeyPqNext = pq.replace(":1:", ":3:")) to
+                    "signingPublicKeyPqNext: generation differs",
+                POST_QUANTUM.copy(signingPublicKeyV2Ed25519Next = ed, signingPublicKeyPqNext = pq) to
+                    "signingPublicKeyV2Ed25519Next: same generation",
+                POST_QUANTUM.copy(minSigningGeneration = "-1") to "minSigningGeneration: not a decimal",
+                POST_QUANTUM.copy(minSigningGeneration = "1.0") to "minSigningGeneration: not a decimal",
+                POST_QUANTUM.copy(pqFloor = "pq2") to "pqFloor: not none or pq1",
+                POST_QUANTUM.copy(relayWeightsPublicKeyPq = "ml-dsa-87:1:abcd") to "relayWeightsPublicKeyPq: not",
+                POST_QUANTUM.copy(relayWeightsPublicKeyPq = ed) to "relayWeightsPublicKeyPq: not",
+            )
+        refusals.forEach { (values, expected) ->
+            val refusal = assertNotNull(values.refusal(), "accepted: $expected")
+            assertTrue(refusal.startsWith(expected), refusal)
+            listOf(ed, pq, POST_QUANTUM.relayWeightsPublicKeyPq).forEach { assertFalse(refusal.contains(it), refusal) }
+            assertNull(mainnet.copy(postQuantum = values).postQuantumValues(enabled = true), expected)
+            // The rest of the configuration stays as it is.
+            assertEquals(
+                OhttpBuildConfiguration.of(mainnet, none, postQuantumEnabled = false),
+                OhttpBuildConfiguration.of(mainnet.copy(postQuantum = values), none, postQuantumEnabled = true),
+            )
+        }
+    }
+
+    @Test
+    fun thePostQuantumValuesAreNeverShown() {
+        val values = mainnet.copy(postQuantum = POST_QUANTUM)
+        val shown =
+            listOf(values, POST_QUANTUM, POST_QUANTUM.normalized(), OhttpBuildConfiguration.of(values, none, true))
+                .joinToString()
+        listOf(
+            POST_QUANTUM.signingPublicKeyV2Ed25519,
+            POST_QUANTUM.signingPublicKeyPq,
+            POST_QUANTUM.signingPublicKeyV2Ed25519Next,
+            POST_QUANTUM.signingPublicKeyPqNext,
+            POST_QUANTUM.relayWeightsPublicKeyPq,
+            "pq1",
+        ).forEach { assertFalse(shown.contains(it), shown) }
     }
 
     @Test

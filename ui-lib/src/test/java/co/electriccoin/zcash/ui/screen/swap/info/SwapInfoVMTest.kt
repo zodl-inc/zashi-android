@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.ExternalUrl
+import co.electriccoin.zcash.ui.util.CURRENCY_TICKER
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -43,7 +44,10 @@ class SwapInfoVMTest {
         val state = SwapInfoVM(navigationRouter = navigationRouter, swapRepository = swapRepository).state.value
 
         assertEquals(stringRes(R.string.swapAndPay_help_swapWith), state.title)
-        assertEquals(stringRes(R.string.swap_info_message), state.message)
+        assertEquals(
+            stringRes(R.string.swap_info_message_near, CURRENCY_TICKER, CURRENCY_TICKER, CURRENCY_TICKER),
+            state.message
+        )
         assertEquals(stringRes(co.electriccoin.zcash.ui.design.R.string.general_dismiss), state.primaryButton.text)
         assertEquals(stringRes(R.string.swap_info_learn_more), state.secondaryButton.text)
 
@@ -52,5 +56,28 @@ class SwapInfoVMTest {
 
         state.secondaryButton.onClick()
         verify(exactly = 1) { navigationRouter.replace(any<ExternalUrl>()) }
+    }
+
+    @Test
+    fun mayaOfferedShowsTheMayaMessage() {
+        val swapRepository =
+            mockk<SwapRepository> { every { providers } returns listOf(SwapProvider.NEAR, SwapProvider.MAYA) }
+
+        val state =
+            SwapInfoVM(navigationRouter = mockk<NavigationRouter>(relaxed = true), swapRepository = swapRepository)
+                .state.value
+
+        assertEquals(stringRes(R.string.swap_info_message), state.message)
+    }
+
+    @Test
+    fun nearAloneShowsOnlyTheNearLogo() {
+        val swapRepository = mockk<SwapRepository> { every { providers } returns listOf(SwapProvider.NEAR) }
+
+        val state =
+            SwapInfoVM(navigationRouter = mockk<NavigationRouter>(relaxed = true), swapRepository = swapRepository)
+                .state.value
+
+        assertEquals(listOf(ImageResource.ByDrawable(R.drawable.ic_provider_near)), state.providerIcons)
     }
 }
