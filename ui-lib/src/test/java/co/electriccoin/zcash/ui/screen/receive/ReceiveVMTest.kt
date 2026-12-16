@@ -34,6 +34,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The receive screen's address rows: a view-only account shows its coloured icon, the view-only
@@ -119,6 +121,63 @@ class ReceiveVMTest {
             assertEquals(2, items(EditAccountFixtures.zodl()).size)
         }
 
+    @Test
+    fun theQuantumSafeCardAppearsOnceThePqAddressAnswersAfterAnEarlyNull() =
+        runTest {
+            val entry =
+                mockk<PqMigrationEntry> {
+                    every { isEnabled } returns true
+                    coEvery { getPqAddress() } returnsMany listOf(null, "t1pqaddress")
+                }
+            val vm = viewModel(EditAccountFixtures.zodl(), entry)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
+
+            assertEquals(2, assertNotNull(vm.state.value.items).size)
+
+            testScheduler.advanceTimeBy(1.seconds)
+            testScheduler.runCurrent()
+
+            assertEquals(3, assertNotNull(vm.state.value.items).size)
+        }
+
+    @Test
+    fun theQuantumSafeCardAppearsOnceThePqAddressAnswersAfterAnEarlyFailure() =
+        runTest {
+            val entry =
+                mockk<PqMigrationEntry> {
+                    every { isEnabled } returns true
+                    coEvery { getPqAddress() } throws IllegalStateException("the wallet is not ready") andThen
+                        "t1pqaddress"
+                }
+            val vm = viewModel(EditAccountFixtures.zodl(), entry)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
+
+            assertEquals(2, assertNotNull(vm.state.value.items).size)
+
+            testScheduler.advanceTimeBy(1.seconds)
+            testScheduler.runCurrent()
+
+            assertEquals(3, assertNotNull(vm.state.value.items).size)
+        }
+
+    @Test
+    fun thePqAddressIsNotRequestedForeverWhenItNeverComes() =
+        runTest {
+            val entry =
+                mockk<PqMigrationEntry> {
+                    every { isEnabled } returns true
+                    coEvery { getPqAddress() } returns null
+                }
+            val vm = viewModel(EditAccountFixtures.zodl(), entry)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
+
+            testScheduler.advanceTimeBy(10.minutes)
+            testScheduler.runCurrent()
+
+            assertEquals(2, assertNotNull(vm.state.value.items).size)
+            coVerify(exactly = 8) { entry.getPqAddress() }
+        }
+
     private fun TestScope.items(
         account: WalletAccount,
         pqAddress: String? = null,
@@ -129,6 +188,16 @@ class ReceiveVMTest {
                 every { isEnabled } returns (pqAddress != null)
                 coEvery { getPqAddress() } returns pqAddress
             }
+        val vm = viewModel(account, pqMigrationEntry, isPqAvailable)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
+        return assertNotNull(vm.state.value.items)
+    }
+
+    private fun viewModel(
+        account: WalletAccount,
+        pqMigrationEntry: PqMigrationEntry,
+        isPqAvailable: Boolean = true
+    ): ReceiveVM {
         val vm =
             ReceiveVM(
                 observeSelectedWalletAccount =
@@ -150,8 +219,7 @@ class ReceiveVMTest {
                         every { observe() } returns flowOf(isPqAvailable)
                     },
             )
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
-        return assertNotNull(vm.state.value.items)
+        return vm
     }
 }
 
