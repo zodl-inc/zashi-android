@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.minMovableFrom
 import co.electriccoin.zcash.ui.common.minMovableOf
+import co.electriccoin.zcash.ui.common.minMovableRefusing
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
@@ -393,7 +394,7 @@ class PqSelectFundsVMTest {
 
             assertTrue(state.transparent().isChecked)
             assertFalse(state.reviewButton.isEnabled)
-            verify { getPqMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
+            verify { getPqMinMovable.observePrice(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
         }
 
     @Test
@@ -412,6 +413,51 @@ class PqSelectFundsVMTest {
 
             assertTrue(state.transparent().isChecked)
             assertFalse(state.reviewButton.isEnabled)
+        }
+
+    @Test
+    fun aSelectionTheSdkRefusesAsTooLargeShowsTheMessageAndKeepsReviewDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(),
+                    createProposal,
+                    minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == PqDraw.All }
+                )
+            val tooLarge = stringRes(R.string.pqMigration_selectFunds_tooLarge)
+            val before = stateOf(vm)
+            assertFalse(before.notes.any { it.text == tooLarge })
+            assertTrue(before.reviewButton.isEnabled)
+
+            before.shielded().onClick()
+
+            val after = assertNotNull(vm.state.value)
+            assertTrue(after.notes.any { it.text == tooLarge && it.isWarning })
+            assertFalse(after.reviewButton.isEnabled)
+        }
+
+    @Test
+    fun theTooLargeMessageGoesAwayOnceTheSelectionShrinks() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm =
+                PqSelectFundsVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(),
+                    createProposal,
+                    minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == PqDraw.All }
+                )
+            val tooLarge = stringRes(R.string.pqMigration_selectFunds_tooLarge)
+            stateOf(vm).shielded().onClick()
+            assertTrue(assertNotNull(vm.state.value).notes.any { it.text == tooLarge })
+
+            repository.setShieldedAmount(TransactionPool.ORCHARD, Zatoshi(TEST_MIN_MOVABLE.value * 10))
+
+            val shrunk = assertNotNull(vm.state.value)
+            assertFalse(shrunk.notes.any { it.text == tooLarge })
+            assertTrue(shrunk.reviewButton.isEnabled)
         }
 
     @Test

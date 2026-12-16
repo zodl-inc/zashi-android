@@ -9,6 +9,7 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
@@ -62,7 +63,8 @@ class CreatePqMigrationProposalUseCase(
         }
     }
 
-    // Whatever the SDK throws (typed failure or not) ends in the generic error sheet, never in a crash.
+    // Whatever the SDK throws (typed failure or not) ends in the generic error sheet, never in a crash. A too-large
+    // refusal is the one exception: Select Funds already says to move a smaller amount.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun propose(account: Account) {
         try {
@@ -85,7 +87,13 @@ class CreatePqMigrationProposalUseCase(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            navigateToError(ErrorArgs.General(e))
+            if (e.isProposalTooLarge()) {
+                // Select Funds shows "move a smaller amount first" for a selection the SDK refuses as too large (it
+                // prices the same sources first); this is the fallback when the refusal only comes at the proposal.
+                Twig.warn { "PQ migration not proposed: the selection is too large for one transaction" }
+            } else {
+                navigateToError(ErrorArgs.General(e))
+            }
         }
     }
 }

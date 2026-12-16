@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.repository.PqSelection
 import co.electriccoin.zcash.ui.common.repository.get
 import co.electriccoin.zcash.ui.common.repository.heldWhileEmpty
 import co.electriccoin.zcash.ui.common.repository.isMovable
+import co.electriccoin.zcash.ui.common.repository.isTooLargeFor
 import co.electriccoin.zcash.ui.common.repository.minimumOf
 import co.electriccoin.zcash.ui.common.repository.moveMinimums
 import co.electriccoin.zcash.ui.common.repository.shielded
@@ -44,7 +45,8 @@ import kotlinx.coroutines.launch
 /**
  * Select Funds. A row shows while its balance reaches the movable threshold on its own ([GetPqMinMovableUseCase]);
  * Review is enabled once the minimum of exactly the ticked sources (the PQ coin spend fee plus the SDK's move fee for
- * them) is known and the ticked total reaches it.
+ * them) is known and the ticked total reaches it. When the SDK refuses the ticked sources as too large for one
+ * transaction, Review stays disabled and a note says to move a smaller amount first.
  */
 class PqSelectFundsVM(
     private val navigationRouter: NavigationRouter,
@@ -73,7 +75,7 @@ class PqSelectFundsVM(
             minMovable,
             combine(selectionRepository.selection, balances.filterNotNull(), minMovable) { selection, pools, min ->
                 PqMoveRequest(selection.toSources(pools, min), pools)
-            }.moveMinimums { getPqMinMovable.observe(it, fees) },
+            }.moveMinimums { getPqMinMovable.observePrice(it, fees) },
             ::createState
         ).stateIn(this)
 
@@ -87,7 +89,8 @@ class PqSelectFundsVM(
         val shieldedMoves = selection.movesShielded(balances, minMovable)
         val shieldedMoving = selection.shieldedTotal(balances, minMovable)
         val total = selection.total(balances, minMovable)
-        val minimum = moveMinimum.minimumOf(selection.toSources(balances, minMovable))
+        val sources = selection.toSources(balances, minMovable)
+        val minimum = moveMinimum.minimumOf(sources)
         return PqSelectFundsState.create(
             transparentAmount = stringRes(balances.transparent).takeIf { balances.showsTransparent(minMovable) },
             shieldedAmount =
@@ -108,6 +111,7 @@ class PqSelectFundsVM(
                     stringRes(total)
                 },
             isReviewEnabled = minimum != null && total.isMovable(minimum),
+            isTooLarge = moveMinimum.isTooLargeFor(sources),
             onTransparentClick = selectionRepository::onTransparentToggled,
             onShieldedClick = selectionRepository::onShieldedToggled,
             onEditAmountClick = ::onEditAmountClick,

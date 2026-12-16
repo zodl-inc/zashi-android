@@ -1446,6 +1446,7 @@
     <string name="pqMigration_editAmount_amount">Monto</string>
     <string name="pqMigration_editAmount_done">Listo</string>
     <string name="pqMigration_editAmount_minimum">El mínimo para mover es %1$s</string>
+    <string name="pqMigration_editAmount_tooLarge">Esta cantidad es demasiado grande para moverla en una sola transacción. Introduce una cantidad menor.</string>
     <string name="pqMigration_editAmount_ironwoodNote">Los fondos de Ironwood están protegidos y diseñados para ser recuperables ante computadoras cuánticas, sin necesidad de moverlos. Moverlos a una dirección PQ los hace transparentes y públicos.</string>
     <string name="pqMigration_editAmount_moving">Moviendo %1$s de %2$s</string>
     <string name="pqMigration_editAmount_spendable">%1$s disponibles</string>
@@ -1490,6 +1491,7 @@
     <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">en %1$d pools</string>
     <string name="pqMigration_selectFunds_infoNote">Enviar desde una dirección transparente poscuántica (PQ), incluso de vuelta a protegido, cuesta mucho más que una transacción normal. Muchos exchanges aún no admiten direcciones PQ.</string>
+    <string name="pqMigration_selectFunds_tooLarge">Estos fondos están repartidos en demasiados pagos pequeños para moverlos en una sola transacción. Mueve primero una cantidad menor.</string>
     <string name="pqMigration_selectFunds_quantumSafeAddress">Dirección Transparente PQ</string>
     <string name="pqMigration_selectFunds_review">Revisar</string>
     <string name="pqMigration_selectFunds_sendTo">Enviar a</string>

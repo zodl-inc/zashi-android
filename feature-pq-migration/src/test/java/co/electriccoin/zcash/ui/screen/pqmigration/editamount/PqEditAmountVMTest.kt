@@ -9,6 +9,7 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.migration.MigrationNavigator
 import co.electriccoin.zcash.ui.common.minMovableFrom
+import co.electriccoin.zcash.ui.common.minMovableRefusing
 import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepositoryImpl
@@ -18,6 +19,7 @@ import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
+import co.electriccoin.zcash.ui.common.usecase.PqMovePrice
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -620,7 +623,7 @@ class PqEditAmountVMTest {
             assertTrue(vm.pool().isIncluded)
             assertFalse(vm.current().doneButton.isEnabled)
             assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
-            verify(exactly = 0) { getPqMinMovable.observe(emptyMap()) }
+            verify(exactly = 0) { getPqMinMovable.observePrice(emptyMap()) }
         }
 
     @Test
@@ -673,7 +676,7 @@ class PqEditAmountVMTest {
             vm.pool().zecField.onValueChange(zec("0.001"))
 
             verify {
-                getPqMinMovable.observe(
+                getPqMinMovable.observePrice(
                     mapOf(
                         TransactionPool.ORCHARD to PqDraw.Amount(Zatoshi(100_000L)),
                         TransactionPool.SAPLING to PqDraw.All
@@ -702,6 +705,26 @@ class PqEditAmountVMTest {
         }
 
     @Test
+    fun anAmountTheSdkRefusesAsTooLargeShowsTheMessageAndKeepsDoneDisabled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val vm =
+                vm(
+                    balances(orchard = 310_000_000L),
+                    getPqMinMovable =
+                        minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == PqDraw.All }
+                )
+
+            assertEquals(stringRes(R.string.pqMigration_editAmount_tooLarge), vm.current().tooLargeError)
+            assertFalse(vm.current().doneButton.isEnabled)
+            assertNull(vm.current().minimumError)
+
+            vm.pool().zecField.onValueChange(zec("0.0006"))
+
+            assertNull(vm.current().tooLargeError)
+            assertTrue(vm.current().doneButton.isEnabled)
+        }
+
+    @Test
     fun aMoveTheSdkCannotPriceKeepsDoneDisabledWithoutAMinimum() =
         runTest(UnconfinedTestDispatcher()) {
             val vm =
@@ -720,11 +743,11 @@ class PqEditAmountVMTest {
             val pending = MutableSharedFlow<Zatoshi?>()
             val getPqMinMovable =
                 mockk<GetPqMinMovableUseCase> {
-                    every { observe(any()) } answers {
+                    every { observePrice(any()) } answers {
                         if (firstArg<Map<TransactionPool, PqDraw>>()[TransactionPool.ORCHARD] == PqDraw.All) {
-                            flowOf(TEST_MIN_MOVABLE)
+                            flowOf(PqMovePrice.Minimum(TEST_MIN_MOVABLE))
                         } else {
-                            pending
+                            pending.map { it?.let(PqMovePrice::Minimum) ?: PqMovePrice.Unpriced }
                         }
                     }
                 }

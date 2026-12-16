@@ -21,12 +21,14 @@ import co.electriccoin.zcash.ui.common.repository.drawsOf
 import co.electriccoin.zcash.ui.common.repository.get
 import co.electriccoin.zcash.ui.common.repository.heldWhileEmpty
 import co.electriccoin.zcash.ui.common.repository.isMovable
+import co.electriccoin.zcash.ui.common.repository.isTooLargeFor
 import co.electriccoin.zcash.ui.common.repository.minimumOf
 import co.electriccoin.zcash.ui.common.repository.moveMinimums
 import co.electriccoin.zcash.ui.common.repository.shielded
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
+import co.electriccoin.zcash.ui.common.usecase.PqMovePrice
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -61,7 +64,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * spend fee plus the SDK's move fee for them, see [GetPqMinMovableUseCase]. Done stays disabled until that minimum is
  * known for the current amounts and reached; below it the minimum is shown as [PqEditAmountState.minimumError]
  * describes, and the last one stays shown while the minimum of new amounts is looked up. When the ticked amounts are
- * all zero there is no move to price, so the minimum shown is the movable threshold and Done stays disabled.
+ * all zero there is no move to price, so the minimum shown is the movable threshold and Done stays disabled. When the
+ * SDK refuses the amounts as too large for one transaction, a message says so in the place of the minimum and Done
+ * stays disabled.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -97,7 +102,11 @@ class PqEditAmountVM(
                 combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
                     PqMoveRequest(pools.drawsOf(movingAmountsOf(edits, selection, pools)), pools)
                 }.moveMinimums { sources ->
-                    if (sources.isEmpty()) getPqMinMovable.observe() else getPqMinMovable.observe(sources)
+                    if (sources.isEmpty()) {
+                        getPqMinMovable.observe().map { PqMovePrice.Minimum(it) }
+                    } else {
+                        getPqMinMovable.observePrice(sources)
+                    }
                 },
                 ::createState
             ),
@@ -148,6 +157,10 @@ class PqEditAmountVM(
             minimumError =
                 shownMinimum?.let { stringRes(R.string.pqMigration_editAmount_minimum, stringRes(it)) }?.takeIf {
                     isBelowMinimum && !isMinimumHidden
+                },
+            tooLargeError =
+                stringRes(R.string.pqMigration_editAmount_tooLarge).takeIf {
+                    moveMinimum.isTooLargeFor(balances.drawsOf(movingAmounts)) && !isMinimumHidden
                 },
             warning = edited?.let { warningOf(it, ::onMoveToIronwoodClick) },
             isDoneEnabled =

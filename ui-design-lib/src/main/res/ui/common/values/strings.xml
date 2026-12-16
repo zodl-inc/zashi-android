@@ -1498,6 +1498,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">in %1$d pools</string>
     <string name="pqMigration_selectFunds_infoNote">Sending from a Post Quantum (PQ) transparent address, including back to Shielded, costs slightly more than a normal transaction. Many exchanges don’t support PQ addresses yet.</string>
+    <string name="pqMigration_selectFunds_tooLarge">These funds are spread across too many small payments to move in one transaction. Move a smaller amount first.</string>
     <string name="pqMigration_editAmount_title">Shielded Amount</string>
     <string name="pqMigration_editAmount_subtitle">Set how much to move from each pool.</string>
     <string name="pqMigration_editAmount_spendable">%1$s spendable</string>
@@ -1512,6 +1513,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_editAmount_ironwoodNote">Ironwood funds are shielded and designed to be quantum-recoverable, without needing to move. Moving them to a PQ address makes them transparent and public.</string>
     <string name="pqMigration_editAmount_done">Done</string>
     <string name="pqMigration_editAmount_minimum">Minimum to move is %1$s</string>
+    <string name="pqMigration_editAmount_tooLarge">This amount is too large to move in one transaction. Enter a smaller amount.</string>
     <string name="pqMigration_review_title">Review</string>
     <string name="pqMigration_review_subtitle">Check the details below before you move your funds.</string>
     <string name="pqMigration_review_yourAddress">PQ Transparent Address</string>
