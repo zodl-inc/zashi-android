@@ -34,7 +34,9 @@ class ZashiProposalRepositoryPqTest {
             proposalDataSource = proposalDataSource,
             zashiSpendingKeyDataSource =
                 mockk {
-                    coEvery { getZashiSeed() } returns seed
+                    coEvery { useZashiSeed<SubmitResult>(any()) } coAnswers {
+                        firstArg<suspend (FirstClassByteArray) -> SubmitResult>().invoke(seed)
+                    }
                 },
             signerCapabilitiesProvider = mockk(relaxed = true),
             pqMigrationEntry = pqEntry,

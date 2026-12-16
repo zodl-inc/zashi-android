@@ -13,10 +13,11 @@ interface ZashiSpendingKeyDataSource {
     suspend fun getZashiSpendingKey(): UnifiedSpendingKey
 
     /**
-     * The BIP 39 seed of the wallet's seed phrase, which the Zodl account was derived from. It is secret: never log
-     * it, and never call its `toString`, which prints every byte as hex.
+     * Runs [block] with the BIP 39 seed of the wallet's seed phrase, which the Zodl account was derived from, and
+     * clears its bytes when [block] returns or throws. The seed is secret: never keep it beyond [block], never log it,
+     * and never call its `toString`, which prints every byte as hex.
      */
-    suspend fun getZashiSeed(): FirstClassByteArray
+    suspend fun <T> useZashiSeed(block: suspend (FirstClassByteArray) -> T): T
 }
 
 class ZashiSpendingKeyDataSourceImpl(
@@ -35,9 +36,16 @@ class ZashiSpendingKeyDataSourceImpl(
             )
         }
 
-    override suspend fun getZashiSeed(): FirstClassByteArray =
-        withContext(Dispatchers.IO) {
-            val persistableWallet = persistableWalletProvider.requirePersistableWallet()
-            FirstClassByteArray(Mnemonics.MnemonicCode(persistableWallet.seedPhrase.joinToString()).toSeed())
+    override suspend fun <T> useZashiSeed(block: suspend (FirstClassByteArray) -> T): T {
+        val seed =
+            withContext(Dispatchers.IO) {
+                val persistableWallet = persistableWalletProvider.requirePersistableWallet()
+                Mnemonics.MnemonicCode(persistableWallet.seedPhrase.joinToString()).toSeed()
+            }
+        return try {
+            block(FirstClassByteArray(seed))
+        } finally {
+            seed.fill(0)
         }
+    }
 }

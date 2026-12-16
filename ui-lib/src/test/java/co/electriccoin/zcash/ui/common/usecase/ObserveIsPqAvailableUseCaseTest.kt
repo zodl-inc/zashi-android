@@ -8,6 +8,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -39,6 +40,18 @@ class ObserveIsPqAvailableUseCaseTest {
     fun aMainnetSynchronizerNeverHasPq() =
         runTest {
             assertEquals(false, useCaseOn(ZcashNetwork.Mainnet).observe().first())
+        }
+
+    @Test
+    fun aMainnetSynchronizerHasNoPqWithoutReadingTheChainTip() =
+        runTest {
+            assumeTrue(PQ_MIGRATION_ENABLED)
+            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Mainnet }
+            val provider =
+                mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) }
+
+            assertEquals(false, ObserveIsPqAvailableUseCase(provider).observe().first())
+            verify(exactly = 0) { synchronizer.networkHeight }
         }
 
     @Test

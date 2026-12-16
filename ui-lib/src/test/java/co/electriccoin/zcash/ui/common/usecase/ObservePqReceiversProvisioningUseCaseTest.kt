@@ -1,11 +1,8 @@
 package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.Synchronizer
-import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.FirstClassByteArray
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
-import co.electriccoin.zcash.ui.common.datasource.ZashiSpendingKeyDataSource
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import io.mockk.coEvery
@@ -22,19 +19,20 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObservePqReceiversProvisioningUseCaseTest {
-    private val seed = FirstClassByteArray(byteArrayOf(1, 2, 3))
     private val account = mockk<Account>()
     private val status = MutableStateFlow(Synchronizer.Status.SYNCING)
-    private val synchronizer =
-        mockk<Synchronizer>(relaxed = true) {
-            every { this@mockk.status } returns this@ObservePqReceiversProvisioningUseCaseTest.status
-        }
+    private val synchronizer = synchronizerWith(status)
     private val synchronizerFlow = MutableStateFlow<Synchronizer?>(synchronizer)
     private val pqAvailable = MutableStateFlow(true)
     private val zodlAccount =
         MutableStateFlow<ZodlAccount?>(
             mockk { every { sdkAccount } returns this@ObservePqReceiversProvisioningUseCaseTest.account }
         )
+    private val ensure =
+        mockk<EnsurePqReceiversProvisionedUseCase> { coEvery { this@mockk(any()) } returns PqProvisioning.PROVISIONED }
+
+    private fun synchronizerWith(status: MutableStateFlow<Synchronizer.Status>) =
+        mockk<Synchronizer> { every { this@mockk.status } returns status }
 
     private fun TestScope.start() {
         val useCase =
@@ -43,23 +41,29 @@ class ObservePqReceiversProvisioningUseCaseTest {
                     mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns synchronizerFlow },
                 isPqAvailable = mockk { every { observe() } returns pqAvailable },
                 accountDataSource = mockk<AccountDataSource> { every { zashiAccount } returns zodlAccount },
-                zashiSpendingKeyDataSource =
-                    mockk<ZashiSpendingKeyDataSource> { coEvery { getZashiSeed() } returns seed },
+                ensurePqReceiversProvisioned = ensure,
             )
         backgroundScope.launch { useCase() }
         runCurrent()
     }
 
+    private fun TestScope.syncAgain() {
+        status.value = Synchronizer.Status.SYNCING
+        runCurrent()
+        status.value = Synchronizer.Status.SYNCED
+        runCurrent()
+    }
+
     @Test
-    fun provisionsTheZodlAccountWithTheSeedOnceTheSynchronizerIsSynced() =
+    fun provisionsOnceTheSynchronizerIsSynced() =
         runTest {
             start()
-            coVerify(exactly = 0) { synchronizer.provisionPqReceivers(any(), any()) }
+            coVerify(exactly = 0) { ensure(any()) }
 
             status.value = Synchronizer.Status.SYNCED
             runCurrent()
 
-            coVerify(exactly = 1) { synchronizer.provisionPqReceivers(account, seed) }
+            coVerify(exactly = 1) { ensure(synchronizer) }
         }
 
     @Test
@@ -68,29 +72,50 @@ class ObservePqReceiversProvisioningUseCaseTest {
             status.value = Synchronizer.Status.SYNCED
             start()
 
-            status.value = Synchronizer.Status.SYNCING
-            runCurrent()
-            status.value = Synchronizer.Status.SYNCED
-            runCurrent()
+            syncAgain()
 
-            coVerify(exactly = 1) { synchronizer.provisionPqReceivers(any(), any()) }
+            coVerify(exactly = 1) { ensure(any()) }
         }
 
     @Test
-    fun aFailedProvisioningIsRetriedAtTheNextSync() =
+    fun aMoveThatIsNotAvailableYetIsTriedAgainAtTheNextSync() =
         runTest {
-            coEvery {
-                synchronizer.provisionPqReceivers(any(), any())
-            } throws TransactionEncoderException.PqMigrationNotActiveException andThen Unit
+            coEvery { ensure(any()) } returns PqProvisioning.NOT_ACTIVE andThen PqProvisioning.PROVISIONED
             status.value = Synchronizer.Status.SYNCED
             start()
 
-            status.value = Synchronizer.Status.SYNCING
-            runCurrent()
+            syncAgain()
+            syncAgain()
+
+            coVerify(exactly = 2) { ensure(any()) }
+        }
+
+    @Test
+    fun aPermanentFailureIsNotTriedAgainOnTheSameSynchronizer() =
+        runTest {
+            coEvery { ensure(any()) } returns PqProvisioning.FAILED
             status.value = Synchronizer.Status.SYNCED
+            start()
+
+            syncAgain()
+
+            coVerify(exactly = 1) { ensure(any()) }
+        }
+
+    @Test
+    fun aNewSynchronizerAfterNoneIsProvisionedAgain() =
+        runTest {
+            status.value = Synchronizer.Status.SYNCED
+            start()
+
+            synchronizerFlow.value = null
+            runCurrent()
+            val next = synchronizerWith(MutableStateFlow(Synchronizer.Status.SYNCED))
+            synchronizerFlow.value = next
             runCurrent()
 
-            coVerify(exactly = 2) { synchronizer.provisionPqReceivers(any(), any()) }
+            coVerify(exactly = 1) { ensure(synchronizer) }
+            coVerify(exactly = 1) { ensure(next) }
         }
 
     @Test
@@ -104,6 +129,6 @@ class ObservePqReceiversProvisioningUseCaseTest {
             pqAvailable.value = true
             runCurrent()
 
-            coVerify(exactly = 0) { synchronizer.provisionPqReceivers(any(), any()) }
+            coVerify(exactly = 0) { ensure(any()) }
         }
 }

@@ -9,6 +9,7 @@ import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
+import co.electriccoin.zcash.ui.common.usecase.EnsurePqReceiversProvisionedUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
@@ -45,6 +46,8 @@ class ReceiveVMTest {
     private val allMetadata = MutableStateFlow<Map<AccountUuid, MetadataV3>>(emptyMap())
 
     private lateinit var pqMigrationEntry: PqMigrationEntry
+
+    private val provisioned = MutableStateFlow(false)
 
     @BeforeTest
     fun setUp() {
@@ -119,6 +122,23 @@ class ReceiveVMTest {
             assertEquals(2, items(EditAccountFixtures.zodl()).size)
         }
 
+    @Test
+    fun thePqAddressIsRequestedAgainOnceTheReceiversAreProvisioned() =
+        runTest {
+            pqMigrationEntry =
+                mockk {
+                    every { isEnabled } returns true
+                    coEvery { getPqAddress() } returns null andThen "t1pqaddress"
+                }
+            val vm = vm(EditAccountFixtures.zodl(), isPqAvailable = true)
+            assertEquals(2, assertNotNull(vm.state.value.items).size)
+
+            provisioned.value = true
+
+            assertEquals(3, assertNotNull(vm.state.value.items).size)
+            coVerify(exactly = 2) { pqMigrationEntry.getPqAddress() }
+        }
+
     private fun TestScope.items(
         account: WalletAccount,
         pqAddress: String? = null,
@@ -129,6 +149,13 @@ class ReceiveVMTest {
                 every { isEnabled } returns (pqAddress != null)
                 coEvery { getPqAddress() } returns pqAddress
             }
+        return assertNotNull(vm(account, isPqAvailable).state.value.items)
+    }
+
+    private fun TestScope.vm(
+        account: WalletAccount,
+        isPqAvailable: Boolean
+    ): ReceiveVM {
         val vm =
             ReceiveVM(
                 observeSelectedWalletAccount =
@@ -149,9 +176,13 @@ class ReceiveVMTest {
                     mockk<ObserveIsPqAvailableUseCase> {
                         every { observe() } returns flowOf(isPqAvailable)
                     },
+                ensurePqReceiversProvisioned =
+                    mockk<EnsurePqReceiversProvisionedUseCase> {
+                        every { provisioned } returns this@ReceiveVMTest.provisioned
+                    },
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
-        return assertNotNull(vm.state.value.items)
+        return vm
     }
 }
 

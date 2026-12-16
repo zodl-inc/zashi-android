@@ -14,6 +14,7 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LceState
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.SubmitResult
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.model.groupLce
 import co.electriccoin.zcash.ui.common.model.guardLoading
 import co.electriccoin.zcash.ui.common.model.migration.MIGRATION_RESIDUAL_MIN_ZATOSHI
@@ -326,11 +327,12 @@ class MigrationCompleteVM(
     }
 
     private suspend fun submitMigrateAnyway(proposal: Proposal, amountZatoshi: Zatoshi) {
-        if (getSelectedWalletAccount() is LedgerAccount) {
+        val account = getSelectedWalletAccount()
+        if (account is LedgerAccount) {
             throw AccountOperationUnsupportedException.ledger()
         }
-        getSelectedWalletAccount().requireSpendable()
-        if (getSelectedWalletAccount() is KeystoneAccount) {
+        account.requireSpendable()
+        if (account is KeystoneAccount) {
             // Keystone can't sign in-process — adopt the already-built send-max proposal into the
             // app's existing generic external-signer pipeline exactly as an ordinary Keystone send
             // does (no migration-specific PCZT/QR machinery — one ordinary PCZT, same as any
@@ -343,11 +345,12 @@ class MigrationCompleteVM(
             navigationRouter.forward(SignKeystoneTransactionArgs)
             return
         }
-        val account = getSelectedWalletAccount()
-        val seed = zashiSpendingKeyDataSource.getZashiSeed()
+        check(account is ZodlAccount) { "Only the Zodl account signs with the wallet seed" }
         val result =
-            withContext(NonCancellable) {
-                proposalDataSource.submitTransaction(proposal, account, seed, TransactionSizeBound.CONSENSUS)
+            zashiSpendingKeyDataSource.useZashiSeed { seed ->
+                withContext(NonCancellable) {
+                    proposalDataSource.submitTransaction(proposal, account, seed, TransactionSizeBound.CONSENSUS)
+                }
             }
         when (result) {
             is SubmitResult.Success -> navigationRouter.forward(MigrationSuccessArgs(result.txIds.lastOrNull()))

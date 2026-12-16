@@ -20,8 +20,10 @@ import co.electriccoin.zcash.ui.common.datasource.Zip321TransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.sizeBoundFor
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -175,20 +177,25 @@ class ZashiProposalRepositoryImpl(
                 } else {
                     submitState.update { SubmitProposalState.Submitting }
                     try {
-                        val account = accountDataSource.getSelectedAccount()
+                        val account =
+                            accountDataSource.getSelectedAccount() as? ZodlAccount
+                                ?: error("Only the Zodl account signs with the wallet seed")
+                        val sizeBound =
+                            signerCapabilitiesProvider.sizeBoundFor(
+                                account = account,
+                                proposal = transactionProposal
+                            )
                         val result =
                             when (transactionProposal) {
                                 is SdkTransactionProposal -> {
-                                    proposalDataSource.submitTransaction(
-                                        proposal = transactionProposal.proposal,
-                                        account = account,
-                                        seed = zashiSpendingKeyDataSource.getZashiSeed(),
-                                        sizeBound =
-                                            signerCapabilitiesProvider.sizeBoundFor(
-                                                account = account,
-                                                proposal = transactionProposal
-                                            )
-                                    )
+                                    zashiSpendingKeyDataSource.useZashiSeed { seed ->
+                                        proposalDataSource.submitTransaction(
+                                            proposal = transactionProposal.proposal,
+                                            account = account,
+                                            seed = seed,
+                                            sizeBound = sizeBound
+                                        )
+                                    }
                                 }
                             }
                         submitState.update { SubmitProposalState.Result(result) }
@@ -200,6 +207,8 @@ class ZashiProposalRepositoryImpl(
                             }
                         }
                         result
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         submitState.update { SubmitProposalState.Result(SubmitResult.Error(e)) }
                         throw e

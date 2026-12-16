@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.screen.advancedsettings.debug
 import android.content.Context
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
 import co.electriccoin.zcash.ui.common.migration.MigrationGate
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
 import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.design.util.StringResource
@@ -222,20 +223,60 @@ class DebugVMTest {
                 "PQ: simulate the spending warning: off",
                 (vm.pqItem("PQ: simulate").title as StringResource.ByString).value
             )
-            assertEquals("PQ: fail the next move: off", (vm.pqItem("PQ: fail").title as StringResource.ByString).value)
 
             vm.pqItem("PQ: simulate").onClick?.invoke()
-            tools.failNextMoveArmed.value = true
             advanceUntilIdle()
 
             assertEquals(
                 "PQ: simulate the spending warning: PQ only",
                 (vm.pqItem("PQ: simulate").title as StringResource.ByString).value
             )
-            assertEquals(
-                "PQ: fail the next move: ARMED",
-                (vm.pqItem("PQ: fail").title as StringResource.ByString).value
-            )
+            job.cancel()
+        }
+
+    @Test
+    fun the_fail_next_move_row_shows_only_while_the_pq_mock_is_on() =
+        runTest {
+            val tools = FakePqTestToolsRepository()
+            val vm = vm(tools)
+            val job = launch { vm.state.collect {} }
+            advanceUntilIdle()
+
+            if (PQ_MOCK_ENABLED) {
+                assertEquals(
+                    "PQ: fail the next move: off",
+                    (vm.pqItem("PQ: fail").title as StringResource.ByString).value
+                )
+                tools.failNextMoveArmed.value = true
+                advanceUntilIdle()
+                assertEquals(
+                    "PQ: fail the next move: ARMED",
+                    (vm.pqItem("PQ: fail").title as StringResource.ByString).value
+                )
+            } else {
+                assertTrue(
+                    vm.state.value.items.none {
+                        (it.title as? StringResource.ByString)?.value?.startsWith("PQ: fail") == true
+                    }
+                )
+            }
+            job.cancel()
+        }
+
+    @Test
+    fun the_pq_reset_row_says_what_it_resets() =
+        runTest {
+            val vm = vm()
+            val job = launch { vm.state.collect {} }
+            advanceUntilIdle()
+
+            val expected =
+                if (PQ_MOCK_ENABLED) {
+                    "PQ: reset the mock (banner, Select Funds choice, fake move)"
+                } else {
+                    "PQ: reset banner and selection"
+                }
+            assertEquals(expected, (vm.pqItem("PQ: reset").title as StringResource.ByString).value)
             job.cancel()
         }
 

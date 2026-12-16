@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
+import co.electriccoin.zcash.ui.common.usecase.EnsurePqReceiversProvisionedUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToRequestZecUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
@@ -33,6 +34,7 @@ import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Transparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Unified
 import co.electriccoin.zcash.ui.screen.receive.info.ShieldedAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.receive.info.TransparentAddressInfoArgs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,18 +55,33 @@ class ReceiveVM(
     private val observeAccountIcon: ObserveAccountIconUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
     isPqAvailable: ObserveIsPqAvailableUseCase,
+    ensurePqReceiversProvisioned: EnsurePqReceiversProvisionedUseCase,
 ) : ViewModel() {
     private val expandedIndex = MutableStateFlow(0)
 
-    /** The PQ address, requested only while PQ is available ([ObserveIsPqAvailableUseCase]); null otherwise. */
+    /**
+     * The PQ address, requested only while PQ is available ([ObserveIsPqAvailableUseCase]) and again once the receivers
+     * it is read from are provisioned ([EnsurePqReceiversProvisionedUseCase.provisioned]); null otherwise.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val pqAddress =
-        isPqAvailable.observe().flatMapLatest { isAvailable ->
-            if (isAvailable) {
-                flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
-            } else {
-                flowOf<String?>(null)
+        combine(isPqAvailable.observe(), ensurePqReceiversProvisioned.provisioned) { isAvailable, _ -> isAvailable }
+            .flatMapLatest { isAvailable ->
+                if (isAvailable) {
+                    flow { emit(getPqAddressOrNull()) }
+                } else {
+                    flowOf<String?>(null)
+                }
             }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun getPqAddressOrNull(): String? =
+        try {
+            pqMigrationEntry.getPqAddress()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
 
     internal val state =
