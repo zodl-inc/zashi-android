@@ -13,6 +13,9 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
   shown for the lower amount before it is paid.
 - On the transaction failure screen, OK on the "Too many notes to send at once" sheet now only closes the sheet, as
   back does, whether the network refused the transaction or it was never created.
+- [MOB-2999] While Send prepares the review, Review shows progress and the recipient, amount and message can't be
+  changed. If they change anyway (a picked contact, a scan) or the account switches, the review is dropped. A
+  proposal that doesn't pay exactly the amount on the form is refused.
 
 ### Removed:
 
@@ -41,6 +44,17 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 ### Fixed:
 
 - [MOB-1396] An older quote no longer comes back while a new swap or payment quote is loading.
+
+## [3.22.1 (4025)] - 2026-12-16
+
+### Changed:
+
+- Zodl keeps syncing and sending after the Zcash NU8 network upgrade, which activates on 17 December 2026. Earlier
+  versions stop syncing at the upgrade and report the server as incompatible. This version uses SDK 8.2.1 and does not
+  support Post Quantum (PQ) transparent addresses or funds yet.
+- Ledger accounts can't send after the upgrade in this version. A payment to a Sapling-only address can be sent only
+  from funds already in the Sapling pool.
+- A scheduled migration to the Ironwood pool is paused until NU8 activates. Migrating right away still works.
 
 ## [3.22.0 (4021)] - 2026-11-30
 

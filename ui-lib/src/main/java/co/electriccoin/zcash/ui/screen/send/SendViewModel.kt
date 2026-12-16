@@ -33,6 +33,8 @@ import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 import co.electriccoin.zcash.ui.screen.send.model.ResolvedMaxAmount
 import co.electriccoin.zcash.ui.screen.send.model.SendAddressBookState
 import co.electriccoin.zcash.ui.screen.send.model.SendStage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -45,8 +47,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -69,6 +74,16 @@ class SendViewModel(
     val recipientAddressState = MutableStateFlow(RecipientAddressState.new("", null))
 
     private var onCreateZecSendClickJob: Job? = null
+
+    private val mutableIsCreatingProposal = MutableStateFlow(false)
+
+    /**
+     * Whether Review is building the proposal (MOB-2999). The form shows progress on Review and keeps its recipient,
+     * amount, memo and currency switch read-only meanwhile, so what is reviewed is what the form showed at the tap.
+     * A change that still reaches the form another way (a picked contact, a scan, the account switching) cancels the
+     * proposal instead: see [cancelProposalCreation].
+     */
+    val isCreatingProposal: StateFlow<Boolean> = mutableIsCreatingProposal
 
     /** The memo text typed in the form; the Max proposal is priced with it. */
     private val memoText = MutableStateFlow("")
@@ -150,13 +165,15 @@ class SendViewModel(
         combine(
             recipientAddressState,
             getSelectedWalletAccount.observe(),
-            maxAmountRequester.isInFlight
-        ) { recipient, account, isRequesting ->
+            maxAmountRequester.isInFlight,
+            mutableIsCreatingProposal
+        ) { recipient, account, isRequesting, isCreatingProposal ->
             maxChipState(
                 spendability = account?.spendability ?: Spendability.Determining,
                 // Max also works before a recipient is entered (a preview, see MaxSendTarget.NoRecipientYet); it is
-                // only off while a typed address is not valid.
-                isExtraEnabled = recipient.address.isEmpty() || recipient.type?.isNotValid == false,
+                // only off while a typed address is not valid, and while Review builds the proposal.
+                isExtraEnabled =
+                    !isCreatingProposal && (recipient.address.isEmpty() || recipient.type?.isNotValid == false),
                 onClick = onMaxClickAction,
                 isRequesting = isRequesting
             )
@@ -233,6 +250,15 @@ class SendViewModel(
                 onRecipientAddressChanged(it)
             }
         }
+        viewModelScope.launch {
+            // A proposal built for one account must not be reviewed for another
+            getSelectedWalletAccount
+                .observe()
+                .map { it?.sdkAccount?.accountUuid }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { cancelProposalCreation() }
+        }
         exchangeRateRepository.refreshExchangeRateUsd()
     }
 
@@ -259,6 +285,7 @@ class SendViewModel(
     fun onRecipientAddressChanged(state: RecipientAddressState, repriceMax: Boolean = true) {
         val changed = recipientAddressState.value != state
         val hadMaxFill = maxAmountRequester.activeBaseline.value != null
+        if (changed) cancelProposalCreation()
         if (changed || !repriceMax) {
             maxAmountRequester.cancel()
             dropUnappliedMaxAmounts()
@@ -276,11 +303,13 @@ class SendViewModel(
     }
 
     fun onMemoChanged(text: String) {
+        if (memoText.value != text) cancelProposalCreation()
         memoText.update { text }
     }
 
     /** The user edited the amount field. */
     fun onAmountEdited() {
+        cancelProposalCreation()
         maxFeedback.clearError()
         // A request still in flight, or a result not applied yet, must not overwrite what the user just typed
         maxAmountRequester.cancel()
@@ -351,10 +380,15 @@ class SendViewModel(
         maxAmountRequester.cancel()
         dropUnappliedMaxAmounts()
         if (onCreateZecSendClickJob?.isActive == true) return
-        onCreateZecSendClickJob =
-            viewModelScope.launch {
+        mutableIsCreatingProposal.value = true
+        // Started only once it is the current job, so its own end can tell whether it is still the current one
+        val job =
+            viewModelScope.launch(start = CoroutineStart.LAZY) {
                 try {
                     createProposal(newZecSend, amountState.lastFieldChangedByUser == AmountField.FIAT)
+                } catch (e: CancellationException) {
+                    // The form or the account changed: the proposal is dropped, and that is not a failure to show
+                    throw e
                 } catch (e: Exception) {
                     setSendStage(
                         if (e.isProposalTooLarge()) {
@@ -364,8 +398,26 @@ class SendViewModel(
                         }
                     )
                     Twig.error(e) { "Error creating proposal" }
+                } finally {
+                    if (onCreateZecSendClickJob === coroutineContext[Job]) {
+                        onCreateZecSendClickJob = null
+                        mutableIsCreatingProposal.value = false
+                    }
                 }
             }
+        onCreateZecSendClickJob = job
+        job.start()
+    }
+
+    /**
+     * Drops a proposal still being built for Review (MOB-2999): the form or the account it was built from changed, so
+     * it no longer matches what the user sees. [CreateProposalUseCase] clears the proposal it stored, and its review is
+     * never opened.
+     */
+    private fun cancelProposalCreation() {
+        onCreateZecSendClickJob?.cancel()
+        onCreateZecSendClickJob = null
+        mutableIsCreatingProposal.value = false
     }
 
     /**

@@ -141,6 +141,7 @@ internal fun WrapSend(
 
     val maxFeedback by viewModel.maxFeedbackState.collectAsStateWithLifecycle()
     val tooManyNotesSheet by viewModel.tooManyNotesSheet.collectAsStateWithLifecycle()
+    val isCreatingProposal by viewModel.isCreatingProposal.collectAsStateWithLifecycle()
     val amountFocusRequester = remember { FocusRequester() }
 
     val observeClearSend = koinInject<ObserveClearSendUseCase>()
@@ -375,7 +376,8 @@ internal fun WrapSend(
             maxChipState = maxChipState,
             maxFeedback = maxFeedback,
             amountFocusRequester = amountFocusRequester,
-            onTooManyNotesOk = viewModel::onTooManyNotesOk
+            onTooManyNotesOk = viewModel::onTooManyNotesOk,
+            isCreatingProposal = isCreatingProposal
         )
         ZashiMaxTooManyNotesSheet(
             state = tooManyNotesSheet,

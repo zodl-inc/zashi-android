@@ -129,15 +129,26 @@ class ProposalDataSourceImpl(
     private val persistableWalletProvider: PersistableWalletProvider,
     private val signerCapabilitiesProvider: SignerCapabilitiesProvider,
 ) : ProposalDataSource {
+    /**
+     * Review shows [send]'s recipient, amount and memo, so a proposal whose payments do not add up to [send]'s
+     * amount is refused (MOB-2999), as [createZip321Proposal] refuses one for a payment request. The total counts
+     * what leaves the wallet for recipients, so the two steps of a TEX send add up to the amount as well.
+     */
     override suspend fun createProposal(account: WalletAccount, send: ZecSend): RegularTransactionProposal =
         withContext(Dispatchers.IO) {
             account.requireSpendable()
             getOrThrow { synchronizer ->
+                val proposal = synchronizer.proposeSend(account, send)
+                if (proposal.totalPaymentAmount() != send.amount) {
+                    throw TransactionProposalNotCreatedException(
+                        IllegalStateException("The proposal does not pay the amount to review"),
+                    )
+                }
                 RegularTransactionProposal(
                     destination = send.destination,
                     amount = send.amount,
                     memo = send.memo,
-                    proposal = synchronizer.proposeSend(account, send),
+                    proposal = proposal,
                 )
             }
         }
