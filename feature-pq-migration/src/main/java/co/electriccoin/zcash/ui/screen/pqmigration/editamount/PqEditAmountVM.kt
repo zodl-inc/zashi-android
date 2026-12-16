@@ -187,7 +187,7 @@ class PqEditAmountVM(
                 SendMaxChipState(
                     isEnabled = isIncluded && amount != balance,
                     onClick = {
-                        val full = NumberTextFieldInnerState.fromAmount(balance.convertZatoshiToZec())
+                        val full = NumberTextFieldInnerState.fromAmount(balance.convertZatoshiToZec(ZEC_SCALE))
                         onZecChange(pool, full, rate, balance)
                     }
                 ),
@@ -226,7 +226,8 @@ class PqEditAmountVM(
             included = current.included + (pool to isIncluded),
             zec =
                 if (needsFullBalance) {
-                    current.zec + (pool to NumberTextFieldInnerState.fromAmount(balances[pool].convertZatoshiToZec()))
+                    current.zec +
+                        (pool to NumberTextFieldInnerState.fromAmount(balances[pool].convertZatoshiToZec(ZEC_SCALE)))
                 } else {
                     current.zec
                 },
@@ -278,7 +279,7 @@ class PqEditAmountVM(
                     included = PqSelection.shieldedPools.associateWith { true },
                     zec =
                         PqSelection.shieldedPools.associateWith { pool ->
-                            NumberTextFieldInnerState.fromAmount(balances[pool].convertZatoshiToZec())
+                            NumberTextFieldInnerState.fromAmount(balances[pool].convertZatoshiToZec(ZEC_SCALE))
                         }
                 )
             }
@@ -426,7 +427,7 @@ private fun zecOf(
     balances: BalancePools
 ) = draft.zec[pool]
     ?: NumberTextFieldInnerState.fromAmount(
-        selection.shieldedAmount(pool, balances).convertZatoshiToZec()
+        selection.shieldedAmount(pool, balances).convertZatoshiToZec(ZEC_SCALE)
     )
 
 /** What moves from [pool]: zero when it is excluded, null when the typed amount is invalid or above its balance. */
@@ -465,6 +466,12 @@ private fun fiatInner(
 private const val SHEET_HIDE_DELAY_MS = 350L
 
 private const val FIAT_SCALE = 2
+
+/**
+ * The scale of a ZEC amount that holds every zatoshi. The field text of a balance is built with it: the default
+ * scale of `convertZatoshiToZec` is 6 and rounds half even, so a balance such as 3.9722138 ZEC showed as 3.972214,
+ * above the balance, and the card opened with an error and Done disabled.
+ */
 private const val ZEC_SCALE = 8
 
 /** What moving [pool] does to its privacy, with the exact Figma text. Orchard also offers [onMigrateOrchard]. */
