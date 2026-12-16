@@ -3,11 +3,11 @@ package co.electriccoin.zcash.ui.common.usecase
 import cash.z.ecc.android.sdk.Synchronizer
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
@@ -25,28 +25,15 @@ class ObservePqReceiversProvisioningUseCase(
     private val accountDataSource: AccountDataSource,
     private val ensurePqReceiversProvisioned: EnsurePqReceiversProvisionedUseCase,
 ) {
-    @OptIn(ExperimentalCoroutinesApi::class)
     suspend operator fun invoke() {
-        var settledOn: Synchronizer? = null
-        combine(
-            synchronizerProvider.synchronizer.flatMapLatest { synchronizer ->
-                synchronizer?.status?.map { status -> synchronizer to status } ?: flowOf(null)
-            },
-            isPqAvailable.observe(),
-            accountDataSource.zashiAccount.map { it?.sdkAccount }.distinctUntilChanged(),
-        ) { current, isAvailable, account ->
-            current?.let { (synchronizer, status) ->
-                synchronizer to (isAvailable && account != null && status == Synchronizer.Status.SYNCED)
-            }
-        }.collect { current ->
-            if (current == null) {
-                settledOn = null
-            } else {
-                val (synchronizer, isReady) = current
-                if (isReady && settledOn !== synchronizer && ensurePqReceiversProvisioned(synchronizer).isSettled()) {
-                    settledOn = synchronizer
-                }
-            }
+        synchronizerProvider.synchronizer.filterNotNull().collectLatest { synchronizer ->
+            combine(
+                synchronizer.status,
+                isPqAvailable.observe(),
+                accountDataSource.zashiAccount.map { it?.sdkAccount }.distinctUntilChanged(),
+            ) { status, isAvailable, account ->
+                isAvailable && account != null && status == Synchronizer.Status.SYNCED
+            }.first { isReady -> isReady && ensurePqReceiversProvisioned(synchronizer).isSettled() }
         }
     }
 }

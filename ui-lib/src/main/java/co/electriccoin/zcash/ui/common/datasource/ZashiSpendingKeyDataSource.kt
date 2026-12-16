@@ -25,15 +25,14 @@ class ZashiSpendingKeyDataSourceImpl(
     private val accountDataSource: AccountDataSource,
 ) : ZashiSpendingKeyDataSource {
     override suspend fun getZashiSpendingKey(): UnifiedSpendingKey =
-        withContext(Dispatchers.IO) {
-            val persistableWallet = persistableWalletProvider.requirePersistableWallet()
-
-            val bip39Seed = Mnemonics.MnemonicCode(persistableWallet.seedPhrase.joinToString()).toSeed()
-            DerivationTool.getInstance().deriveUnifiedSpendingKey(
-                seed = bip39Seed,
-                network = persistableWallet.network,
-                accountIndex = accountDataSource.getZashiAccount().hdAccountIndex,
-            )
+        useZashiSeed { seed ->
+            withContext(Dispatchers.IO) {
+                DerivationTool.getInstance().deriveUnifiedSpendingKey(
+                    seed = seed.byteArray,
+                    network = persistableWalletProvider.requirePersistableWallet().network,
+                    accountIndex = accountDataSource.getZashiAccount().hdAccountIndex,
+                )
+            }
         }
 
     override suspend fun <T> useZashiSeed(block: suspend (FirstClassByteArray) -> T): T {

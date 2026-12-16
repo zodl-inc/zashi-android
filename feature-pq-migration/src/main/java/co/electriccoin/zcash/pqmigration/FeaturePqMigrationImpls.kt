@@ -2,7 +2,6 @@ package co.electriccoin.zcash.pqmigration
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -85,19 +84,13 @@ class PqMigrationEntryImpl(
         return if (isEnabled && account is ZodlAccount) {
             val synchronizer = synchronizerProvider.getSynchronizer()
             synchronizer.getPqTransparentAddress(account.sdkAccount)
-                ?: provisionedPqAddress(synchronizer, account)
+                ?: synchronizer
+                    .takeIf { ensurePqReceiversProvisioned(it) == PqProvisioning.PROVISIONED }
+                    ?.getPqTransparentAddress(account.sdkAccount)
         } else {
             null
         }
     }
-
-    /** The address once [EnsurePqReceiversProvisionedUseCase] has stored the receivers it is read from; null before. */
-    private suspend fun provisionedPqAddress(synchronizer: Synchronizer, account: ZodlAccount): String? =
-        if (ensurePqReceiversProvisioned(synchronizer) == PqProvisioning.PROVISIONED) {
-            synchronizer.getPqTransparentAddress(account.sdkAccount)
-        } else {
-            null
-        }
 
     override fun observeMoveState(): Flow<PqMoveState?> =
         combine(

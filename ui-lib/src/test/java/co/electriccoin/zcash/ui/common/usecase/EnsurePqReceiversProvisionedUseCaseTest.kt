@@ -32,10 +32,7 @@ class EnsurePqReceiversProvisionedUseCaseTest {
     private fun useCase(accounts: List<WalletAccount> = listOf(zodl)) =
         EnsurePqReceiversProvisionedUseCase(
             synchronizerProvider =
-                mockk<SynchronizerProvider> {
-                    every { this@mockk.synchronizer } returns synchronizerFlow
-                    coEvery { getSynchronizer() } returns this@EnsurePqReceiversProvisionedUseCaseTest.synchronizer
-                },
+                mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns synchronizerFlow },
             accountDataSource = mockk<AccountDataSource> { coEvery { getAllAccounts() } returns accounts },
             zashiSpendingKeyDataSource =
                 mockk<ZashiSpendingKeyDataSource> {
@@ -50,7 +47,7 @@ class EnsurePqReceiversProvisionedUseCaseTest {
         runBlocking {
             val useCase = useCase()
 
-            assertEquals(PqProvisioning.PROVISIONED, useCase())
+            assertEquals(PqProvisioning.PROVISIONED, useCase(synchronizer))
             assertEquals(PqProvisioning.PROVISIONED, useCase(synchronizer))
 
             coVerify(exactly = 1) { synchronizer.provisionPqReceivers(account, seed) }
@@ -62,7 +59,7 @@ class EnsurePqReceiversProvisionedUseCaseTest {
         runBlocking {
             val useCase = useCase()
 
-            val results = List(CONCURRENT_CALLS) { async { useCase() } }.map { it.await() }
+            val results = List(CONCURRENT_CALLS) { async { useCase(synchronizer) } }.map { it.await() }
 
             assertEquals(List(CONCURRENT_CALLS) { PqProvisioning.PROVISIONED }, results)
             coVerify(exactly = 1) { synchronizer.provisionPqReceivers(any(), any()) }
@@ -76,9 +73,9 @@ class EnsurePqReceiversProvisionedUseCaseTest {
             } throws TransactionEncoderException.PqMigrationNotActiveException andThen Unit
             val useCase = useCase()
 
-            assertEquals(PqProvisioning.NOT_ACTIVE, useCase())
+            assertEquals(PqProvisioning.NOT_ACTIVE, useCase(synchronizer))
             assertEquals(false, useCase.provisioned.first())
-            assertEquals(PqProvisioning.PROVISIONED, useCase())
+            assertEquals(PqProvisioning.PROVISIONED, useCase(synchronizer))
             assertEquals(true, useCase.provisioned.first())
         }
 
@@ -87,13 +84,13 @@ class EnsurePqReceiversProvisionedUseCaseTest {
         runBlocking {
             coEvery { synchronizer.provisionPqReceivers(any(), any()) } throws IllegalStateException("wallet")
 
-            assertEquals(PqProvisioning.FAILED, useCase()())
+            assertEquals(PqProvisioning.FAILED, useCase()(synchronizer))
         }
 
     @Test
     fun aWalletWithoutAZodlAccountIsNeverProvisioned() =
         runBlocking {
-            assertEquals(PqProvisioning.NO_SOFTWARE_ACCOUNT, useCase(listOf(mockk<KeystoneAccount>()))())
+            assertEquals(PqProvisioning.NOT_ACTIVE, useCase(listOf(mockk<KeystoneAccount>()))(synchronizer))
 
             coVerify(exactly = 0) { synchronizer.provisionPqReceivers(any(), any()) }
         }
@@ -102,7 +99,7 @@ class EnsurePqReceiversProvisionedUseCaseTest {
     fun aNewSynchronizerIsNotProvisionedYet() =
         runBlocking {
             val useCase = useCase()
-            useCase()
+            useCase(synchronizer)
 
             synchronizerFlow.value = mockk()
 

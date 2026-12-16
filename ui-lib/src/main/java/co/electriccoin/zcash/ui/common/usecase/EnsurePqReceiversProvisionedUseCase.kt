@@ -20,11 +20,11 @@ enum class PqProvisioning {
     /** The Zodl account's receivers and the key of the one at index 0 are stored on the synchronizer. */
     PROVISIONED,
 
-    /** The move is not available for the account yet (NU8, a scanned wallet, the network); worth asking again. */
+    /**
+     * The move is not available for the account yet (NU8, a scanned wallet, the network), or the wallet has no Zodl
+     * account; worth asking again.
+     */
     NOT_ACTIVE,
-
-    /** The wallet has no Zodl account: Keystone, Ledger and view-only accounts have no seed. */
-    NO_SOFTWARE_ACCOUNT,
 
     /** The SDK refused for another reason, such as a seed the account was not derived from. */
     FAILED,
@@ -54,16 +54,13 @@ class EnsurePqReceiversProvisionedUseCase(
             current != null && current === provisioned
         }.distinctUntilChanged()
 
-    /** Provisions [synchronizer], the current one when null. */
-    suspend operator fun invoke(synchronizer: Synchronizer? = null): PqProvisioning =
+    suspend operator fun invoke(synchronizer: Synchronizer): PqProvisioning =
         mutex.withLock {
-            val target = synchronizer ?: synchronizerProvider.getSynchronizer()
-            val account = accountDataSource.getAllAccounts().filterIsInstance<ZodlAccount>().firstOrNull()
-            when {
-                provisionedOn.value === target -> PqProvisioning.PROVISIONED
-                account == null -> PqProvisioning.NO_SOFTWARE_ACCOUNT
-                else -> provision(target, account)
-            }
+            if (provisionedOn.value === synchronizer) return@withLock PqProvisioning.PROVISIONED
+            val account =
+                accountDataSource.getAllAccounts().filterIsInstance<ZodlAccount>().firstOrNull()
+                    ?: return@withLock PqProvisioning.NOT_ACTIVE
+            provision(synchronizer, account)
         }
 
     @Suppress("TooGenericExceptionCaught")
