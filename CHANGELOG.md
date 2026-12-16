@@ -7,6 +7,17 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [3.22.1 (4025)] - 2026-12-16
+
+### Changed:
+
+- Zodl keeps syncing and sending after the Zcash NU8 network upgrade, which activates on 17 December 2026. Earlier
+  versions stop syncing at the upgrade and report the server as incompatible. This version uses SDK 8.2.1 and does not
+  support Post Quantum (PQ) transparent addresses or funds yet.
+- Ledger accounts can't send after the upgrade in this version. A payment to a Sapling-only address can be sent only
+  from funds already in the Sapling pool.
+- A scheduled migration to the Ironwood pool is paused until NU8 activates. Migrating right away still works.
+
 ## [3.22.0 (4021)] - 2026-11-30
 
 ### Fixed:

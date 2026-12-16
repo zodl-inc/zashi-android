@@ -14,6 +14,13 @@ directly impact users rather than highlighting other key architectural updates.*
 
 ## [Unreleased]
 
+## [3.22.1 (4025)] - 2026-12-16
+
+### Changed:
+
+- We updated Zodl for the upcoming Zcash network upgrade (NU8), so your wallet keeps working after it activates. Please install this update before the upgrade.
+- This version doesn’t support Post Quantum (PQ) transparent addresses or funds yet. Support is coming in the next Zodl update.
+
 ## [3.22.0 (4021)] - 2026-11-30
 
 ### Changed:
