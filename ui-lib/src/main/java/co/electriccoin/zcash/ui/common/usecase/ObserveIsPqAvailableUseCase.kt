@@ -16,10 +16,10 @@ import kotlinx.coroutines.flow.map
  *
  * The SDK reads [cash.z.ecc.android.sdk.model.ZcashNetwork.nu8ActivationHeight] from the linked librustzcash: testnet
  * has NU8 at 4,726,000, mainnet has no height yet, so there this stays false until NU8 is scheduled and the chain tip
- * reaches it. While the PQ mock is on ([PQ_MOCK_ENABLED], debug builds) PQ counts as active without waiting for NU8,
- * so testers see the whole flow, but only off mainnet: mainnet has no NU8 (iOS parity, "No NU8 on mainnet"), so a
- * mainnet debug build shows no PQ entry point either. The network is the synchronizer's, so this stays false until it
- * exists.
+ * reaches it. While the PQ mock is on ([PQ_MOCK_ENABLED], off unless turned on for debug tooling) PQ counts as active
+ * without waiting for NU8, so testers see the whole flow, but only off mainnet: mainnet has no NU8 (iOS parity, "No
+ * NU8 on mainnet"), so a mainnet debug build shows no PQ entry point either. The network is the synchronizer's, so this
+ * stays false until it exists.
  */
 class ObserveIsPqAvailableUseCase(
     private val synchronizerProvider: SynchronizerProvider,

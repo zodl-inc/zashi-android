@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.common.usecase
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.BlockHeight
 import cash.z.ecc.android.sdk.model.ZcashNetwork
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import io.mockk.every
@@ -41,10 +42,10 @@ class ObserveIsPqAvailableUseCaseTest {
         }
 
     @Test
-    fun aTestnetSynchronizerHasPqWhileTheMockIsOn() =
+    fun aTestnetSynchronizerWithoutAChainTipHasPqOnlyWhileTheMockIsOn() =
         runTest {
-            assumeTrue(PQ_MOCK_ENABLED)
-            assertEquals(true, useCaseOn(ZcashNetwork.Testnet).observe().first())
+            assumeTrue(PQ_MIGRATION_ENABLED)
+            assertEquals(PQ_MOCK_ENABLED, useCaseOn(ZcashNetwork.Testnet).observe().first())
         }
 
     @Test

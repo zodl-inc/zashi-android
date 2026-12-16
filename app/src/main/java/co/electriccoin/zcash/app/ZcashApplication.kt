@@ -32,6 +32,7 @@ import co.electriccoin.zcash.ui.common.repository.WalletRepository
 import co.electriccoin.zcash.ui.common.repository.WalletSnapshotRepository
 import co.electriccoin.zcash.ui.common.usecase.ObserveKeepScreenOnSyncSessionUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpUnavailablePromptUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObservePqReceiversProvisioningUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSeedMismatchUseCase
 import co.electriccoin.zcash.ui.common.usecase.SweepOrphanedGiftCardWalletsUseCase
 import co.electriccoin.zcash.viewingkey.di.featureViewingKeyModule
@@ -61,6 +62,7 @@ class ZcashApplication : CoroutineApplication() {
     private val observeKeepScreenOnSyncSession: ObserveKeepScreenOnSyncSessionUseCase by inject()
     private val sweepOrphanedGiftCardWallets: SweepOrphanedGiftCardWalletsUseCase by inject()
     private val observeOhttpUnavailablePrompt: ObserveOhttpUnavailablePromptUseCase by inject()
+    private val observePqReceiversProvisioning: ObservePqReceiversProvisioningUseCase by inject()
 
     override fun onCreate() {
         super.onCreate()
@@ -115,6 +117,7 @@ class ZcashApplication : CoroutineApplication() {
         applicationScope.launch { observeKeepScreenOnSyncSession() }
         applicationScope.launch { sweepOrphanedGiftCardWallets() }
         applicationScope.launch { observeOhttpUnavailablePrompt() }
+        applicationScope.launch { observePqReceiversProvisioning() }
     }
 
     /**

@@ -220,7 +220,8 @@ data class ZodlAccount(
     val pqTransparentBalance: PqTransparentBalance = PqTransparentBalance.ZERO,
     /**
      * Whether payments may spend the PQ transparent funds, so the spendable value of Send, Pay and Swap includes them.
-     * RUST-PQ(spend): `Synchronizer.supportsPqSpending`, false until core can select PQ inputs.
+     * It is `Synchronizer.supportsPqSpending`, true on the SDK's synchronizers: payments select PQ coins after the
+     * shielded funds and are signed with the seed. Send max and shielding never include them.
      */
     val isPqSpendingEnabled: Boolean = false,
 ) : SaplingBalanceAccount {

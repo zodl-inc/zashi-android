@@ -28,9 +28,8 @@ internal data class PqSpendUse(
 )
 
 /**
- * `null` while the proposal does not spend PQ transparent funds, which is always the case until core can select them:
- * RUST-PQ(spend-input) in the SDK is the one switch, [Proposal.usesPqTransparentInputs] and
- * [Proposal.amountDrawnFrom] with [TransactionPool.PQ_TRANSPARENT] report them once core marks the inputs.
+ * `null` while the proposal does not spend PQ transparent funds, as [Proposal.usesPqTransparentInputs] and
+ * [Proposal.amountDrawnFrom] with [TransactionPool.PQ_TRANSPARENT] report them.
  */
 internal fun Proposal.pqSpendUse(simulation: PqSpendSimulation = PqSpendSimulation.OFF): PqSpendUse? =
     when (simulation) {
@@ -60,8 +59,8 @@ private fun Proposal.realPqSpendUse(): PqSpendUse? =
  * [simulation] fakes it like [pqSpendUse] does. Otherwise it follows core's selection policy, shielded funds first and
  * PQ transparent funds only for the rest: they are used when [amount] is more than the shielded spendable balance and
  * the account holds spendable PQ transparent funds. [amount] is the ZEC the user spends before fees; for Pay it is the
- * ZEC equivalent of the requested amount at current prices. `null` while the account cannot spend PQ funds, which is
- * always the case until core can select them ([ZodlAccount.isPqSpendingEnabled], RUST-PQ(spend-input) in the SDK).
+ * ZEC equivalent of the requested amount at current prices. `null` while the account cannot spend PQ funds
+ * ([ZodlAccount.isPqSpendingEnabled]); only a [ZodlAccount] ever can.
  */
 internal fun pqSpendUseAtInput(
     simulation: PqSpendSimulation,
