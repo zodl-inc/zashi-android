@@ -208,6 +208,7 @@ class ZashiProposalRepositoryImpl(
                         }
                         result
                     } catch (e: CancellationException) {
+                        submitState.update { SubmitProposalState.Result(SubmitResult.Error(e)) }
                         throw e
                     } catch (e: Exception) {
                         submitState.update { SubmitProposalState.Result(SubmitResult.Error(e)) }
