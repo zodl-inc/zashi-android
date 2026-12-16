@@ -7,6 +7,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [3.22.1 (4025)] - 2026-12-16
+
 ### Changed:
 
 - Zodl keeps syncing and sending after the Zcash NU8 network upgrade, which activates on 17 December 2026. Earlier

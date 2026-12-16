@@ -14,6 +14,13 @@ directly impact users rather than highlighting other key architectural updates.*
 
 ## [Unreleased]
 
+## [3.22.1 (4025)] - 2026-12-16
+
+### Cambiado:
+
+- Actualizamos Zodl para la próxima actualización de la red Zcash (NU8), para que tu billetera siga funcionando después de su activación. Instala esta versión antes de que se active.
+- Esta versión todavía no admite direcciones transparentes poscuánticas (PQ) ni sus fondos. El soporte llegará en la próxima actualización de Zodl.
+
 ## [3.22.0 (4021)] - 2026-11-30
 
 ### Cambiado:
