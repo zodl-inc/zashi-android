@@ -164,13 +164,10 @@ class GetPqMinMovableUseCase(
     /**
      * The minimum of [sources] at [fees]. While the move is not active or the wallet must sync first, the move fee is
      * the ZIP 317 minimum fee, as for [observe]. Any other failure leaves the move unpriced, so it stays disabled
-     * instead of crashing.
+     * instead of crashing. A too-large answer is final for these sources: the note count does not change with the chain
+     * tip, so it is asked again only when the fees or the balances change.
      */
     @Suppress("TooGenericExceptionCaught")
-    /**
-     * Prices [sources] with the SDK. A too-large answer is final for these sources: the note count does not change with
-     * the chain tip, so it is asked again only when the fees or the balances change.
-     */
     private suspend fun priced(
         sources: Map<TransactionPool, PqDraw>,
         fees: PqFees
