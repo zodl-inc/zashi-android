@@ -20,8 +20,6 @@ import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.model.isTransparentLike
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
-import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelProposalFlowUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetExchangeRateUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletAccountsUseCase
@@ -71,7 +69,6 @@ class ReviewTransactionVM(
     private val navigationRouter: NavigationRouter,
     private val submitProposal: SubmitProposalUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
-    private val pqTestTools: PqTestToolsRepository,
 ) : ViewModel() {
     private val isReceiverExpanded = MutableStateFlow(false)
 
@@ -158,14 +155,12 @@ class ReviewTransactionVM(
         viewModelScope.launch {
             val send =
                 observeProposal.filterSend().first {
-                    it.proposal.usesOrchardInputs() || it.sendPqSpendUse(pqTestTools.spendSimulation.value) != null
+                    it.proposal.usesOrchardInputs() || it.sendPqSpendUse() != null
                 }
-            // PQ transparent funds win when both apply: spending them makes the amount and the PQ address public.
-            // Inactive today: pqSpendUse() is null until core can spend PQ funds (RUST-PQ(spend-input) in the SDK).
             orchardWarningSheet.value =
                 pqSpendingWarningSheetState(
                     flow = PqSpendFlow.SEND,
-                    use = send.sendPqSpendUse(pqTestTools.spendSimulation.value),
+                    use = send.sendPqSpendUse(),
                     onContinue = ::onPqWarningDismiss,
                     onCancel = ::onPqWarningDismiss,
                 ) ?: orchardWarningSheetState(
@@ -320,6 +315,10 @@ class ReviewTransactionVM(
         onBack = ::onBack,
     )
 
+    /**
+     * The per-pool amounts come from the proposal's inputs. Real note-level inputs may draw slightly more than the user
+     * typed (the rest returns as change), so these are what leaves the wallet.
+     */
     private fun createPqMigrationState(
         migration: PqMigrationTransactionProposal,
         isAcknowledged: Boolean
@@ -334,8 +333,6 @@ class ReviewTransactionVM(
             ),
         items =
             listOfNotNull(
-                // RUST-PQ(proposal): per-pool draws come from the proposal's inputs; real note-level inputs may
-                // draw slightly more than the user typed (the rest returns as change), so these are what leaves.
                 listOf(TransactionPool.SAPLING, TransactionPool.ORCHARD, TransactionPool.IRONWOOD)
                     .sumOf { migration.proposal.amountDrawnFrom(it).value }
                     .takeIf { it > 0 }
@@ -429,12 +426,14 @@ class ReviewTransactionVM(
 // since the user still has to tap Confirm/Send on this screen to actually broadcast.
 
 /**
- * How a review proposal uses PQ transparent funds, for the warning on the Send confirmation screen. A Pay or Swap
+ * How a review proposal uses PQ transparent funds, for the warning on the Send confirmation screen. It follows the
+ * transparent draw of the proposal (see [pqSpendUse]) and wins over the Orchard warning when both apply, because
+ * spending PQ funds makes the amount and the PQ address public. A Pay or Swap
  * proposal never warns here: its input screen already asked when the user tapped Review or Get a Quote, so the
  * warning appears once per transaction (MOB-2986).
  */
-internal fun SendTransactionProposal.sendPqSpendUse(simulation: PqSpendSimulation): PqSpendUse? =
-    if (this is SwapTransactionProposal) null else proposal.pqSpendUse(simulation)
+internal fun SendTransactionProposal.sendPqSpendUse(): PqSpendUse? =
+    if (this is SwapTransactionProposal) null else proposal.pqSpendUse()
 
 internal fun orchardPrivacyWarningState(usesOrchardInputs: Boolean): OrchardPrivacyWarningState? =
     OrchardPrivacyWarningState(

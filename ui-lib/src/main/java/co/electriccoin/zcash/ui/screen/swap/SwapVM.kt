@@ -24,7 +24,6 @@ import co.electriccoin.zcash.ui.common.model.toSwapMode
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
 import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
-import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
@@ -99,7 +98,6 @@ internal class SwapVM(
     private val navigateToSwapRefundWarning: NavigateToSwapRefundWarningUseCase,
     private val getMaxSendAmount: GetMaxSendAmountUseCase,
     private val navigateToTooManyNotes: NavigateToTooManyNotesUseCase,
-    pqTestTools: PqTestToolsRepository,
     pqSpendWarnings: PqSpendWarningRepository,
 ) : ViewModel() {
     // VM-owned state. The externally-observed `swapAssets`/`account` fields are injected by the
@@ -146,7 +144,6 @@ internal class SwapVM(
     private val pqSpendWarning =
         PqSpendWarningGate(
             flow = PqSpendFlow.SWAP,
-            pqTestTools = pqTestTools,
             warnings = pqSpendWarnings,
         )
 

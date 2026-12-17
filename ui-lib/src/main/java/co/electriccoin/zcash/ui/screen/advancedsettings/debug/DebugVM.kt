@@ -18,13 +18,12 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_TEST_TOOLS_ENABLED
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.DebugForceBackgroundExecutionUnavailable
+import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
 import co.electriccoin.zcash.ui.common.repository.EphemeralAddressRepository
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
-import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.component.listitem.ListItemState
@@ -58,7 +57,8 @@ class DebugVM(
     private val navigationRouter: NavigationRouter,
     private val simulateSeedNotRelevant: SimulateSeedNotRelevantUseCase,
     private val lightWalletEndpointProvider: LightWalletEndpointProvider,
-    private val pqTestTools: PqTestToolsRepository,
+    private val isPqBannerDismissed: IsPqBannerDismissedStorageProvider,
+    private val pqMigrationEntry: PqMigrationEntry,
 ) : ViewModel() {
     private val confirmationDialog = MutableStateFlow<ZashiConfirmationState?>(null)
     private val isGateBypassEnabled = MutableStateFlow(false)
@@ -84,8 +84,6 @@ class DebugVM(
     private fun items(
         isBypassEnabled: Boolean,
         isBlackholeOn: Boolean,
-        pqSimulation: PqSpendSimulation,
-        isPqFailArmed: Boolean,
     ) = listOfNotNull(
         ListItemState(
             // bigIcon = imageRes(R.drawable.ic_zec_round_full),
@@ -151,24 +149,9 @@ class DebugVM(
             onClick = ::onBlackholeToggleClick
         ).takeIf { isBlackholeAvailable() },
         ListItemState(
-            title =
-                stringRes(
-                    if (PQ_MOCK_ENABLED) {
-                        "PQ: reset the mock (banner, Select Funds choice, fake move)"
-                    } else {
-                        "PQ: reset banner and selection"
-                    }
-                ),
+            title = stringRes("PQ: reset banner and selection"),
             onClick = ::onPqResetClick
         ).takeIf { PQ_TEST_TOOLS_ENABLED },
-        ListItemState(
-            title = stringRes("PQ: simulate the spending warning: ${pqSimulation.label()}"),
-            onClick = pqTestTools::cycleSpendSimulation
-        ).takeIf { PQ_TEST_TOOLS_ENABLED },
-        ListItemState(
-            title = stringRes("PQ: fail the next move: ${if (isPqFailArmed) "ARMED" else "off"}"),
-            onClick = ::onPqFailNextMoveClick
-        ).takeIf { PQ_MOCK_ENABLED },
     )
 
     val state: StateFlow<DebugState> =
@@ -176,12 +159,10 @@ class DebugVM(
             confirmationDialog,
             isGateBypassEnabled,
             isBlackholeOn,
-            pqTestTools.spendSimulation,
-            pqTestTools.observeFailNextMoveArmed(),
-        ) { dialog, isBypassEnabled, blackhole, pqSimulation, pqFailArmed ->
+        ) { dialog, isBypassEnabled, blackhole ->
             DebugState(
                 onBack = ::onBack,
-                items = items(isBypassEnabled, blackhole, pqSimulation, pqFailArmed),
+                items = items(isBypassEnabled, blackhole),
                 confirmationDialog = dialog,
             )
         }.stateIn(
@@ -190,20 +171,16 @@ class DebugVM(
             initialValue =
                 DebugState(
                     onBack = ::onBack,
-                    items = items(false, false, PqSpendSimulation.OFF, false),
+                    items = items(false, false),
                     confirmationDialog = null,
                 ),
         )
 
-    private fun onPqResetClick() = viewModelScope.launch { pqTestTools.resetMock() }
-
-    private fun onPqFailNextMoveClick() = viewModelScope.launch { pqTestTools.toggleFailNextMove() }
-
-    private fun PqSpendSimulation.label() =
-        when (this) {
-            PqSpendSimulation.OFF -> "off"
-            PqSpendSimulation.PQ_ONLY -> "PQ only"
-            PqSpendSimulation.SHIELDED_PLUS_PQ -> "Shielded + PQ"
+    /** Forgets the dismissed-banner flag and the Select Funds choice, so the Home banner comes back. */
+    private fun onPqResetClick() =
+        viewModelScope.launch {
+            isPqBannerDismissed.clear()
+            pqMigrationEntry.clearSelection()
         }
 
     private fun isBlackholeAvailable() = context.packageManager.resolveActivity(blackholeTrigger, 0) != null

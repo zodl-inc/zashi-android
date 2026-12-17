@@ -1,8 +1,10 @@
 package co.electriccoin.zcash.ui.screen.swap
 
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
+import co.electriccoin.zcash.ui.common.model.WalletAccount
+import co.electriccoin.zcash.ui.common.model.zodlAccount
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.coVerify
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +44,7 @@ class SwapVMPqSpendWarningTest {
     @Test
     fun getAQuoteShowsTheWarningBeforeAnyQuoteIsRequested() =
         runTest {
-            val harness = fromZecHarness(PqSpendSimulation.PQ_ONLY)
+            val harness = fromZecHarness(pqSpendingAccount(shielded = 0L))
             val sheet = harness.vm.pqSpendingWarning
 
             harness.onRequestSwapQuoteClick(AMOUNT, null, ADDRESS)
@@ -56,7 +58,7 @@ class SwapVMPqSpendWarningTest {
     @Test
     fun cancelKeepsTheFormAndRequestsNothing() =
         runTest {
-            val harness = fromZecHarness(PqSpendSimulation.SHIELDED_PLUS_PQ)
+            val harness = fromZecHarness(pqSpendingAccount())
             val sheet = harness.vm.pqSpendingWarning
             val before = harness.capturedState
 
@@ -75,7 +77,7 @@ class SwapVMPqSpendWarningTest {
     @Test
     fun continueAnywayRequestsTheQuoteOnce() =
         runTest {
-            val harness = fromZecHarness(PqSpendSimulation.PQ_ONLY)
+            val harness = fromZecHarness(pqSpendingAccount())
             val sheet = harness.vm.pqSpendingWarning
 
             harness.onRequestSwapQuoteClick(AMOUNT, null, ADDRESS)
@@ -91,7 +93,7 @@ class SwapVMPqSpendWarningTest {
     @Test
     fun aSwapIntoZecNeverAsks() =
         runTest {
-            val harness = swapVmHarness(pqTestTools = FakePqTestToolsRepository(PqSpendSimulation.PQ_ONLY))
+            val harness = swapVmHarness(account = pqSpendingAccount())
             harness.collectState(this)
             val sheet = harness.vm.pqSpendingWarning
 
@@ -104,9 +106,9 @@ class SwapVMPqSpendWarningTest {
         }
 
     @Test
-    fun withTheSimulationOffAndNoPqFundsTheQuoteIsRequestedRightAway() =
+    fun withoutPqFundsTheQuoteIsRequestedRightAway() =
         runTest {
-            val harness = fromZecHarness(PqSpendSimulation.OFF)
+            val harness = fromZecHarness(spendableAccount(spendable = Zatoshi(500_000_000)))
             val sheet = harness.vm.pqSpendingWarning
 
             harness.onRequestSwapQuoteClick(AMOUNT, null, ADDRESS)
@@ -119,10 +121,7 @@ class SwapVMPqSpendWarningTest {
     fun aCancelledRefundWarningNeverShowsThePqWarning() =
         runTest {
             val harness =
-                swapVmHarness(
-                    refundWarningResult = false,
-                    pqTestTools = FakePqTestToolsRepository(PqSpendSimulation.PQ_ONLY)
-                )
+                swapVmHarness(refundWarningResult = false, account = pqSpendingAccount())
             harness.collectState(this)
             harness.onChangeButtonClick()
             val sheet = harness.vm.pqSpendingWarning
@@ -132,8 +131,19 @@ class SwapVMPqSpendWarningTest {
             assertNull(sheet.value)
         }
 
-    private fun TestScope.fromZecHarness(simulation: PqSpendSimulation): SwapVmHarness {
-        val harness = swapVmHarness(pqTestTools = FakePqTestToolsRepository(simulation))
+    /**
+     * A Zodl account that can spend PQ funds: [shielded] in Orchard and [PQ_ZATOSHI] at its PQ address. [AMOUNT] is 1
+     * ZEC, so it is above the default shielded funds of half a ZEC.
+     */
+    private fun pqSpendingAccount(shielded: Long = SHIELDED_ZATOSHI) =
+        zodlAccount(
+            shielded = shielded,
+            pq = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L)),
+            isPqSpendingEnabled = true,
+        )
+
+    private fun TestScope.fromZecHarness(account: WalletAccount): SwapVmHarness {
+        val harness = swapVmHarness(account = account)
         harness.collectState(this)
         harness.onChangeButtonClick()
         return harness
@@ -143,3 +153,7 @@ class SwapVMPqSpendWarningTest {
 private val AMOUNT = BigDecimal("1")
 
 private const val ADDRESS = "destination-address"
+
+private const val SHIELDED_ZATOSHI = 50_000_000L
+
+private const val PQ_ZATOSHI = 500_000_000L

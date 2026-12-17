@@ -13,7 +13,6 @@ import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.metadata.MetadataV3
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
-import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
 import co.electriccoin.zcash.ui.common.usecase.ObserveContactByAddressUseCase
@@ -187,7 +186,6 @@ class ReviewTransactionVMTest {
         navigationRouter = mockk(relaxed = true),
         submitProposal = mockk(relaxed = true),
         pqMigrationEntry = entry,
-        pqTestTools = FakePqTestToolsRepository(),
     )
 
     private fun sender(vm: ReviewTransactionVM) =
@@ -215,7 +213,6 @@ class ReviewTransactionVMTest {
             navigationRouter = mockk(relaxed = true),
             submitProposal = mockk(relaxed = true),
             pqMigrationEntry = mockk(relaxed = true),
-            pqTestTools = FakePqTestToolsRepository(),
         )
     }
 

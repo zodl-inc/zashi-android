@@ -9,7 +9,6 @@ import cash.z.ecc.android.sdk.MigrationTransferState
 import cash.z.ecc.android.sdk.MigrationTransferStates
 import cash.z.ecc.android.sdk.NetworkPrivacyOptions
 import cash.z.ecc.android.sdk.OrchardMigrationSdk
-import cash.z.ecc.android.sdk.PqMockSynchronizer
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.TransferAttemptOutcome
 import cash.z.ecc.android.sdk.TransferResult
@@ -357,9 +356,7 @@ class MigrationDriveOnce(
                 // and only while a FRESH read confirms the app is actually foreground right now (do not
                 // trust `syncing` alone as a foreground proxy: the engine's own status is a stale
                 // last-tick value that onBackground() does not reset).
-                val provided = synchronizerProvider.getSynchronizerOrNull()
-                // RUST-PQ(mock): debug builds wrap the real synchronizer in PqMockSynchronizer.
-                val closeable = ((provided as? PqMockSynchronizer)?.inner ?: provided) as? CloseableSynchronizer
+                val closeable = synchronizerProvider.getSynchronizerOrNull() as? CloseableSynchronizer
                 if (closeable == null) {
                     val deferDelay = sdk.privacySyncBufferDuration()
                     scheduleUnlessLiveLoop(accountKeyId, deferDelay)

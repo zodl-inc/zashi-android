@@ -2,7 +2,6 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.BlockHeight
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -16,9 +15,7 @@ import kotlinx.coroutines.flow.map
  *
  * On every network PQ waits for the chain tip to reach
  * [cash.z.ecc.android.sdk.model.ZcashNetwork.nu8ActivationHeight] (3,685,000 on mainnet, 4,726,000 on testnet); the
- * SDK no longer gates mainnet (SDK #234). While the PQ mock is on ([PQ_MOCK_ENABLED], off unless turned on for debug
- * tooling) PQ counts as active without waiting for NU8, so testers see the whole flow. This stays false until the
- * synchronizer exists.
+ * SDK no longer gates mainnet (SDK #234). This stays false until the synchronizer exists.
  */
 class ObserveIsPqAvailableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
@@ -31,10 +28,6 @@ class ObserveIsPqAvailableUseCase(
                     when {
                         synchronizer == null -> {
                             flowOf(false)
-                        }
-
-                        PQ_MOCK_ENABLED -> {
-                            flowOf(true)
                         }
 
                         else -> {

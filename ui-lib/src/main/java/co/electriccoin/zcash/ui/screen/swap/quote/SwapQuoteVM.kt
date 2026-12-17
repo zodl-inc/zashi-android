@@ -22,7 +22,6 @@ import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
 import co.electriccoin.zcash.ui.common.provider.NEAR_GENERIC_QUOTE_ERROR
 import co.electriccoin.zcash.ui.common.provider.OhttpNearErrorException
 import co.electriccoin.zcash.ui.common.provider.ResponseWithNearErrorException
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
@@ -327,9 +326,8 @@ internal class SwapQuoteVM(
         }
 
     /**
-     * The warning only from the real proposal, never the debug simulation: a simulated spend already warned on the
-     * input screen. Null once the input screen or an earlier Confirm warned for this transaction. Cancel sends nothing
-     * and keeps the quote, with the user's values, as it is.
+     * The warning from the real proposal. Null once the input screen or an earlier Confirm warned for this
+     * transaction. Cancel sends nothing and keeps the quote, with the user's values, as it is.
      */
     private suspend fun createPqSpendingWarning(): ZashiConfirmationState? {
         if (pqSpendWarnings.isWarned.value) return null
@@ -337,7 +335,7 @@ internal class SwapQuoteVM(
         val use =
             (observeProposal.observeNullable().first() as? SwapTransactionProposal)
                 ?.proposal
-                ?.pqSpendUse(PqSpendSimulation.OFF)
+                ?.pqSpendUse()
         return pqSpendingWarningSheetState(
             flow = if (quote?.mode == EXACT_OUTPUT) PqSpendFlow.PAYMENT else PqSpendFlow.SWAP,
             use = use,

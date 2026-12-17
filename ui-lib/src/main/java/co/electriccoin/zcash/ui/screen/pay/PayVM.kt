@@ -20,7 +20,6 @@ import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
 import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
-import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
@@ -93,7 +92,6 @@ internal class PayVM(
     private val navigateToSwapAssetPicker: NavigateToSwapAssetPickerUseCase,
     private val navigateToSwapRefundWarning: NavigateToSwapRefundWarningUseCase,
     private val getMaxSendAmount: GetMaxSendAmountUseCase,
-    pqTestTools: PqTestToolsRepository,
     pqSpendWarnings: PqSpendWarningRepository,
 ) : ViewModel() {
     // VM-owned state. The externally-observed `swapAssets`/`account`/`isABHintVisible` fields are
@@ -151,7 +149,6 @@ internal class PayVM(
     private val pqSpendWarning =
         PqSpendWarningGate(
             flow = PqSpendFlow.PAYMENT,
-            pqTestTools = pqTestTools,
             warnings = pqSpendWarnings,
         )
 

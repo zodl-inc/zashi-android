@@ -3,9 +3,9 @@ package co.electriccoin.zcash.ui.screen.advancedsettings.debug
 import android.content.Context
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
 import co.electriccoin.zcash.ui.common.migration.MigrationGate
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
+import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
-import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
 import co.electriccoin.zcash.ui.design.util.StringResource
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -41,7 +41,10 @@ class DebugVMTest {
     private val context = mockk<Context>(relaxed = true)
     private val lightWalletEndpointProvider = mockk<LightWalletEndpointProvider>(relaxed = true)
 
-    private fun vm(pqTestTools: FakePqTestToolsRepository = FakePqTestToolsRepository()) =
+    private val isPqBannerDismissed = mockk<IsPqBannerDismissedStorageProvider>(relaxed = true)
+    private val pqMigrationEntry = mockk<PqMigrationEntry>(relaxed = true)
+
+    private fun vm() =
         DebugVM(
             copyToClipboardUseCase = mockk(relaxed = true),
             ephemeralAddressRepository = mockk(relaxed = true),
@@ -53,7 +56,8 @@ class DebugVMTest {
             navigationRouter = mockk(relaxed = true),
             simulateSeedNotRelevant = simulateSeedNotRelevant,
             lightWalletEndpointProvider = lightWalletEndpointProvider,
-            pqTestTools = pqTestTools,
+            isPqBannerDismissed = isPqBannerDismissed,
+            pqMigrationEntry = pqMigrationEntry,
         )
 
     private fun DebugVM.blackholeItem() =
@@ -212,83 +216,21 @@ class DebugVMTest {
         state.value.items.single { (it.title as? StringResource.ByString)?.value?.startsWith(prefix) == true }
 
     @Test
-    fun the_pq_test_tools_show_their_state_and_the_simulation_row_cycles() =
-        runTest {
-            val tools = FakePqTestToolsRepository()
-            val vm = vm(tools)
-            val job = launch { vm.state.collect {} }
-            advanceUntilIdle()
-
-            assertEquals(
-                "PQ: simulate the spending warning: off",
-                (vm.pqItem("PQ: simulate").title as StringResource.ByString).value
-            )
-
-            vm.pqItem("PQ: simulate").onClick?.invoke()
-            advanceUntilIdle()
-
-            assertEquals(
-                "PQ: simulate the spending warning: PQ only",
-                (vm.pqItem("PQ: simulate").title as StringResource.ByString).value
-            )
-            job.cancel()
-        }
-
-    @Test
-    fun the_fail_next_move_row_shows_only_while_the_pq_mock_is_on() =
-        runTest {
-            val tools = FakePqTestToolsRepository()
-            val vm = vm(tools)
-            val job = launch { vm.state.collect {} }
-            advanceUntilIdle()
-
-            if (PQ_MOCK_ENABLED) {
-                assertEquals(
-                    "PQ: fail the next move: off",
-                    (vm.pqItem("PQ: fail").title as StringResource.ByString).value
-                )
-                tools.failNextMoveArmed.value = true
-                advanceUntilIdle()
-                assertEquals(
-                    "PQ: fail the next move: ARMED",
-                    (vm.pqItem("PQ: fail").title as StringResource.ByString).value
-                )
-            } else {
-                assertTrue(
-                    vm.state.value.items.none {
-                        (it.title as? StringResource.ByString)?.value?.startsWith("PQ: fail") == true
-                    }
-                )
-            }
-            job.cancel()
-        }
-
-    @Test
-    fun the_pq_reset_row_says_what_it_resets() =
+    fun the_pq_reset_row_forgets_the_banner_and_the_selection() =
         runTest {
             val vm = vm()
             val job = launch { vm.state.collect {} }
             advanceUntilIdle()
 
-            val expected =
-                if (PQ_MOCK_ENABLED) {
-                    "PQ: reset the mock (banner, Select Funds choice, fake move)"
-                } else {
-                    "PQ: reset banner and selection"
-                }
-            assertEquals(expected, (vm.pqItem("PQ: reset").title as StringResource.ByString).value)
-            job.cancel()
-        }
-
-    @Test
-    fun the_pq_reset_row_resets_the_mock() =
-        runTest {
-            val tools = FakePqTestToolsRepository()
-            val vm = vm(tools)
-
+            assertEquals(
+                "PQ: reset banner and selection",
+                (vm.pqItem("PQ: reset").title as StringResource.ByString).value
+            )
             vm.pqItem("PQ: reset").onClick?.invoke()
             advanceUntilIdle()
 
-            assertEquals(1, tools.resets)
+            coVerify { isPqBannerDismissed.clear() }
+            verify { pqMigrationEntry.clearSelection() }
+            job.cancel()
         }
 }

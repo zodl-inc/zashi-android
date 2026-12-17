@@ -6,7 +6,6 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
@@ -28,31 +27,10 @@ internal data class PqSpendUse(
 )
 
 /**
- * `null` while the proposal does not spend PQ transparent funds, as [Proposal.usesPqTransparentInputs] and
- * [Proposal.amountDrawnFrom] with [TransactionPool.PQ_TRANSPARENT] report them.
+ * `null` while the proposal does not draw PQ transparent funds, see [drawsPqTransparentFunds]; otherwise whether
+ * shielded funds are spent too.
  */
-internal fun Proposal.pqSpendUse(simulation: PqSpendSimulation = PqSpendSimulation.OFF): PqSpendUse? =
-    when (simulation) {
-        // RUST-PQ(spend-input) test only: remove with the real detection. The debug menu fakes the PQ draw so testers
-        // see the warning although no proposal can spend PQ transparent funds yet.
-        PqSpendSimulation.PQ_ONLY -> PqSpendUse(usesShieldedFunds = false)
-
-        PqSpendSimulation.SHIELDED_PLUS_PQ -> PqSpendUse(usesShieldedFunds = true)
-
-        PqSpendSimulation.OFF -> realPqSpendUse()
-    }
-
-/**
- * A payment proposal of this app spends transparent coins only when they are PQ coins: an account derived from the seed
- * spends shielded funds first and then PQ transparent coins, and takes no legacy transparent coin (those can only be
- * shielded), see `quantum_safe::pq_spend::spend_policy` in the SDK. The SDK cannot mark a PQ input yet
- * (`proposal.proto` has no PQ pool, so [Proposal.usesPqTransparentInputs] is always false), so the transparent draw of
- * the proposal is the PQ draw. Only for payment proposals: a PQ move draws legacy transparent coins.
- */
-private fun Proposal.drawsPqTransparentFunds() =
-    usesPqTransparentInputs() || amountDrawnFrom(TransactionPool.TRANSPARENT).value > 0L
-
-private fun Proposal.realPqSpendUse(): PqSpendUse? =
+internal fun Proposal.pqSpendUse(): PqSpendUse? =
     if (drawsPqTransparentFunds()) {
         PqSpendUse(
             usesShieldedFunds =
@@ -64,24 +42,27 @@ private fun Proposal.realPqSpendUse(): PqSpendUse? =
     }
 
 /**
+ * There is no PQ pool in core: PQ coins are transparent-pool coins held at PQ P2SH receivers. A payment proposal of an
+ * account derived from the seed spends shielded funds first and then those PQ coins, and takes no legacy transparent
+ * coin (those can only be shielded), see `quantum_safe::pq_spend::spend_policy` in the SDK. So the transparent draw of
+ * a payment proposal is the PQ draw; [TransactionPool.PQ_TRANSPARENT] is only this app's label for it. Only for
+ * payment proposals: a PQ move draws legacy transparent coins.
+ */
+private fun Proposal.drawsPqTransparentFunds() =
+    usesPqTransparentInputs() || amountDrawnFrom(TransactionPool.TRANSPARENT).value > 0L
+
+/**
  * How a Pay or Swap from ZEC of [amount] would use PQ transparent funds of [account], decided on the input screen when
- * the user taps Review or Get a Quote, before any quote or proposal exists (MOB-2986, as iOS decides it). The debug
- * [simulation] fakes it like [pqSpendUse] does. Otherwise it follows core's selection policy, shielded funds first and
- * PQ transparent funds only for the rest: they are used when [amount] is more than the shielded spendable balance and
- * the account holds spendable PQ transparent funds. [amount] is the ZEC the user spends before fees; for Pay it is the
- * ZEC equivalent of the requested amount at current prices. `null` while the account cannot spend PQ funds
- * ([ZodlAccount.isPqSpendingEnabled]); only a [ZodlAccount] ever can.
+ * the user taps Review or Get a Quote, before any quote or proposal exists (MOB-2986, as iOS decides it). It follows
+ * core's selection policy, shielded funds first and PQ transparent funds only for the rest: they are used when
+ * [amount] is more than the shielded spendable balance and the account holds spendable PQ transparent funds. [amount]
+ * is the ZEC the user spends before fees; for Pay it is the ZEC equivalent of the requested amount at current prices.
+ * `null` while the account cannot spend PQ funds ([ZodlAccount.isPqSpendingEnabled]); only a [ZodlAccount] ever can.
  */
 internal fun pqSpendUseAtInput(
-    simulation: PqSpendSimulation,
     account: WalletAccount?,
     amount: Zatoshi?,
-): PqSpendUse? =
-    when (simulation) {
-        PqSpendSimulation.PQ_ONLY -> PqSpendUse(usesShieldedFunds = false)
-        PqSpendSimulation.SHIELDED_PLUS_PQ -> PqSpendUse(usesShieldedFunds = true)
-        PqSpendSimulation.OFF -> (account as? ZodlAccount)?.pqSpendUseOf(amount)
-    }
+): PqSpendUse? = (account as? ZodlAccount)?.pqSpendUseOf(amount)
 
 private fun ZodlAccount.pqSpendUseOf(amount: Zatoshi?): PqSpendUse? {
     val spendable = spendableShieldedBalance
