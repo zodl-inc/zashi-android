@@ -371,3 +371,10 @@ private fun PqEditAmountBelowMinimumPreview() =
     ZcashTheme {
         PqEditAmountView(PqEditAmountState.previewBelowMinimum)
     }
+
+@PreviewScreens
+@Composable
+private fun PqEditAmountTooLargePreview() =
+    ZcashTheme {
+        PqEditAmountView(PqEditAmountState.previewTooLarge)
+    }

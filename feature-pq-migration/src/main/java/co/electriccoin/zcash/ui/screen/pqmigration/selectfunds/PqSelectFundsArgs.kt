@@ -279,3 +279,10 @@ private fun PqSelectFundsAfterDonePreview() =
     ZcashTheme {
         PqSelectFundsView(PqSelectFundsState.previewAfterDone)
     }
+
+@PreviewScreens
+@Composable
+private fun PqSelectFundsTooLargePreview() =
+    ZcashTheme {
+        PqSelectFundsView(PqSelectFundsState.previewTooLarge)
+    }

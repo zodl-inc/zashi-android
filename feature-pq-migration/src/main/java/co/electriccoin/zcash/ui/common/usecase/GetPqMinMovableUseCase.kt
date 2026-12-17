@@ -167,6 +167,10 @@ class GetPqMinMovableUseCase(
      * instead of crashing.
      */
     @Suppress("TooGenericExceptionCaught")
+    /**
+     * Prices [sources] with the SDK. A too-large answer is final for these sources: the note count does not change with
+     * the chain tip, so it is asked again only when the fees or the balances change.
+     */
     private suspend fun priced(
         sources: Map<TransactionPool, PqDraw>,
         fees: PqFees
@@ -184,8 +188,6 @@ class GetPqMinMovableUseCase(
             PricedMove(PqMovePrice.Minimum(fees.minMovable), isSettled = false)
         } catch (e: Exception) {
             if (e.isProposalTooLarge()) {
-                // The note count does not change with the chain tip, so this answer is asked again only when the
-                // fees or the balances change.
                 Twig.warn { "getPqMoveFee refused the sources as too large for one transaction" }
                 PricedMove(PqMovePrice.TooLarge, isSettled = true)
             } else {

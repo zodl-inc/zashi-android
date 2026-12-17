@@ -255,7 +255,6 @@ class GetPqMinMovableUseCaseTest {
 
             assertEquals(PqMoveMinimum(transparentOnly, minimum = null, isTooLarge = true), seen.last())
             coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
-            // The plain minimum flow still answers null for the same refusal.
             assertEquals(null, useCase.observe(transparentOnly).first())
         }
 

@@ -272,8 +272,6 @@ class PqEditAmountVMTest {
     @Test
     fun aBalanceWithSevenDecimalsOpensTheCardWithoutAnError() =
         runTest(UnconfinedTestDispatcher()) {
-            // 3.9722138 ZEC: the default scale of the display conversion (6, half even) turned it into 3.972214,
-            // above the balance, so the card opened with an error and Done disabled.
             val vm = vm(sdk = balances(orchard = 397_221_380L))
 
             val field = vm.pool().zecField.innerState
