@@ -237,6 +237,28 @@ class GetPqMinMovableUseCaseTest {
         }
 
     @Test
+    fun aSelectionTheSdkRefusesAsTooLargeIsReportedAndNotAskedAgainOnTheNextTip() =
+        runTest {
+            val synchronizer = tipSynchronizer()
+            coEvery { synchronizer.getPqMoveFee(any(), any()) } throws
+                TransactionEncoderException.ProposalTooLargeException(RuntimeException("raw"))
+            val useCase = useCase(synchronizer)
+            val requests = MutableSharedFlow<PqMoveRequest>()
+            val seen = mutableListOf<PqMoveMinimum?>()
+            val job =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    requests.moveMinimums(useCase::observePrice).toList(seen)
+                }
+
+            requests.emit(PqMoveRequest(transparentOnly, testPools()))
+            job.cancel()
+
+            assertEquals(PqMoveMinimum(transparentOnly, minimum = null, isTooLarge = true), seen.last())
+            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            assertEquals(null, useCase.observe(transparentOnly).first())
+        }
+
+    @Test
     fun aBalanceChangeAsksTheSdkAgainForTheSameSources() =
         runTest {
             val synchronizer = tipSynchronizer()
@@ -246,7 +268,7 @@ class GetPqMinMovableUseCaseTest {
             val seen = mutableListOf<PqMoveMinimum?>()
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
-                    requests.moveMinimums(useCase::observe).toList(seen)
+                    requests.moveMinimums(useCase::observePrice).toList(seen)
                 }
 
             requests.emit(PqMoveRequest(transparentOnly, testPools()))
@@ -280,7 +302,7 @@ class GetPqMinMovableUseCaseTest {
             val seen = mutableListOf<PqMoveMinimum?>()
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
-                    requests.moveMinimums(useCase::observe).toList(seen)
+                    requests.moveMinimums(useCase::observePrice).toList(seen)
                 }
 
             requests.emit(PqMoveRequest(transparentOnly, testPools()))

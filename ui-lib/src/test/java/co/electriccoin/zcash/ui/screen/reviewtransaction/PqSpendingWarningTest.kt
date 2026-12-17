@@ -174,8 +174,15 @@ class PqSpendingWarningTest {
     }
 
     @Test
-    fun theInputScreenWarnsWhenTheAmountExceedsTheShieldedFunds() {
-        val account = zodl(pq = 200_000L)
+    fun theInputScreenWarningStaysOffWhileCoreCannotSpendPqFunds() {
+        val account = zodl(pq = 200_000L, isPqSpendingEnabled = false)
+
+        assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(10_000_000L)))
+    }
+
+    @Test
+    fun onceCoreSpendsPqFundsTheInputScreenComparesTheAmountWithTheShieldedFunds() {
+        val account = zodl(pq = 200_000L, isPqSpendingEnabled = true)
 
         assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(SHIELDED)))
         assertEquals(PqSpendUse(true), pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(SHIELDED + 1L)))
@@ -184,7 +191,7 @@ class PqSpendingWarningTest {
 
     @Test
     fun withoutShieldedFundsThePqFundsAlonePay() {
-        val account = zodl(pq = 200_000L, shielded = 0L)
+        val account = zodl(pq = 200_000L, shielded = 0L, isPqSpendingEnabled = true)
 
         assertEquals(PqSpendUse(false), pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(100_000L)))
     }
@@ -192,15 +199,20 @@ class PqSpendingWarningTest {
     @Test
     fun withoutPqFundsOrForAnotherAccountTypeTheInputScreenDoesNotWarn() {
         assertNull(
-            pqSpendUseAtInput(PqSpendSimulation.OFF, zodl(pq = 0L), Zatoshi(SHIELDED * 2))
+            pqSpendUseAtInput(PqSpendSimulation.OFF, zodl(pq = 0L, isPqSpendingEnabled = true), Zatoshi(SHIELDED * 2))
         )
         assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, mockk<WalletAccount>(), Zatoshi(SHIELDED * 2)))
     }
 
     private fun zodl(
         pq: Long,
-        shielded: Long = SHIELDED
-    ) = zodlAccount(shielded, pq = PqTransparentBalance(spendable = Zatoshi(pq), pending = Zatoshi(0L)))
+        shielded: Long = SHIELDED,
+        isPqSpendingEnabled: Boolean = false
+    ) = zodlAccount(
+        shielded,
+        pq = PqTransparentBalance(spendable = Zatoshi(pq), pending = Zatoshi(0L)),
+        isPqSpendingEnabled = isPqSpendingEnabled
+    )
 }
 
 private const val RECIPIENT = "recipient"

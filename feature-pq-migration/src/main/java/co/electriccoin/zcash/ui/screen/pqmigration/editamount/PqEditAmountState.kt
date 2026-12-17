@@ -32,6 +32,11 @@ data class PqEditAmountState(
      * still disables Done.
      */
     val minimumError: StringResource?,
+    /**
+     * The SDK refuses the amounts being moved as too large for one transaction: shown in the place of the minimum,
+     * with the same hiding rule, and Done is disabled.
+     */
+    val tooLargeError: StringResource?,
     /** What moving this pool does to its privacy, in red above the buttons; Orchard adds a Move to Ironwood button. */
     val warning: WarningState?,
     val doneButton: ButtonState,
@@ -76,6 +81,9 @@ data class PqEditAmountState(
         /** The shielded amount is below the movable threshold: the minimum line shows and Done is disabled. */
         val previewBelowMinimum = preview(isTwoPools = false, isBelowMinimum = true)
 
+        /** The amounts being moved are too large for one transaction: the red line shows and Done is disabled. */
+        val previewTooLarge = preview(isTwoPools = true, isTooLarge = true)
+
         @Suppress("LongParameterList")
         fun create(
             isSinglePool: Boolean,
@@ -84,6 +92,7 @@ data class PqEditAmountState(
             moving: StringResource,
             useFullBalanceButton: ButtonState?,
             minimumError: StringResource?,
+            tooLargeError: StringResource?,
             warning: WarningState?,
             isDoneEnabled: Boolean,
             onDoneClick: () -> Unit,
@@ -103,6 +112,7 @@ data class PqEditAmountState(
             moving = moving,
             useFullBalanceButton = useFullBalanceButton,
             minimumError = minimumError,
+            tooLargeError = tooLargeError,
             warning = warning,
             doneButton =
                 ButtonState(
@@ -117,7 +127,8 @@ data class PqEditAmountState(
         private fun preview(
             isTwoPools: Boolean,
             isError: Boolean = false,
-            isBelowMinimum: Boolean = false
+            isBelowMinimum: Boolean = false,
+            isTooLarge: Boolean = false
         ) =
             create(
                 isSinglePool = !isTwoPools,
@@ -152,12 +163,13 @@ data class PqEditAmountState(
                 useFullBalanceButton =
                     ButtonState(stringRes("Use Full Balance")).takeIf { isTwoPools || isBelowMinimum },
                 minimumError = stringRes("Minimum to move is 0.00055 ZEC").takeIf { isBelowMinimum },
+                tooLargeError = stringRes("This amount is too large to move in one transaction.").takeIf { isTooLarge },
                 warning =
                     WarningState(
                         text = stringRes("Orchard funds aren't quantum recoverable. Migrate to Ironwood instead."),
                         button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.SECONDARY, onClick = {})
                     ),
-                isDoneEnabled = !isError && !isBelowMinimum,
+                isDoneEnabled = !isError && !isBelowMinimum && !isTooLarge,
                 onDoneClick = {},
                 onBack = {}
             )

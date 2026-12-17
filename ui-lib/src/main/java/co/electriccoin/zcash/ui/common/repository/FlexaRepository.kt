@@ -168,8 +168,9 @@ class FlexaRepositoryImpl(
 private const val DEFAULT_BALANCE = .0
 
 /**
- * The total and available balance Flexa gets, as a pair, or null while either has not loaded. Both count the PQ
- * transparent funds, so available never exceeds total.
+ * The total and available balance Flexa gets, as a pair, or null while either has not loaded. The total counts all PQ
+ * transparent funds and available counts their spendable part while payments may spend them
+ * ([ZodlAccount.isPqSpendingEnabled]), so available never exceeds total.
  */
 internal fun ZodlAccount.flexaBalances(): Pair<Zatoshi, Zatoshi>? {
     val total = totalShieldedBalance?.plus(pqTransparentTotal)

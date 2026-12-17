@@ -21,6 +21,7 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.ImageResource
+import co.electriccoin.zcash.ui.design.util.asPrivacySensitive
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
@@ -97,18 +98,8 @@ class ReviewTransactionVMTest {
     @Test
     fun theQuantumSafeMigrationHasItsOwnHeaderRowsAndPinnedAcknowledgement() =
         runTest {
-            val proposal =
-                PqMigrationTransactionProposal(
-                    mockk<Proposal> {
-                        every { amountDrawnFrom(any()) } returns Zatoshi(0L)
-                        every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(300_000L)
-                        every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(10_000_000L)
-                        every { totalFeeRequired() } returns Zatoshi(20_000L)
-                        every { totalPaymentAmount() } returns Zatoshi(10_280_000L)
-                    }
-                )
             val entry = mockk<PqMigrationEntry>(relaxed = true)
-            val vm = pqVm(proposal, entry)
+            val vm = pqVm(pqMigrationProposal(), entry)
             collect(vm)
 
             val state = assertNotNull(vm.state.value)
@@ -131,6 +122,29 @@ class ReviewTransactionVMTest {
         }
 
     @Test
+    fun theQuantumSafeMigrationAmountsHideUnderHideBalances() =
+        runTest {
+            val vm = pqVm(pqMigrationProposal(), mockk(relaxed = true))
+            collect(vm)
+
+            val state = assertNotNull(vm.state.value)
+            assertEquals(
+                listOf(
+                    stringRes(Zatoshi(300_000L)).asPrivacySensitive(),
+                    stringRes(Zatoshi(10_000_000L)).asPrivacySensitive(),
+                    stringRes(R.string.pqMigration_review_yourAddress),
+                    stringRes(Zatoshi(20_000L)).asPrivacySensitive(),
+                    stringRes(Zatoshi(10_280_000L)).asPrivacySensitive(),
+                ),
+                state.items.filterIsInstance<SummaryRowState>().map { it.value }
+            )
+            assertEquals(
+                stringRes(R.string.pqMigration_review_move, stringRes(Zatoshi(10_280_000L)).asPrivacySensitive()),
+                state.primaryButton.text
+            )
+        }
+
+    @Test
     fun aRegularSendKeepsTheStandardLayout() =
         runTest {
             val vm = vm(metadata = emptyMap())
@@ -140,6 +154,17 @@ class ReviewTransactionVMTest {
             assertNull(state.header)
             assertTrue(state.pinnedItems.isEmpty())
         }
+
+    private fun pqMigrationProposal() =
+        PqMigrationTransactionProposal(
+            mockk<Proposal> {
+                every { amountDrawnFrom(any()) } returns Zatoshi(0L)
+                every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(300_000L)
+                every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(10_000_000L)
+                every { totalFeeRequired() } returns Zatoshi(20_000L)
+                every { totalPaymentAmount() } returns Zatoshi(10_280_000L)
+            }
+        )
 
     private suspend fun pqVm(
         proposal: PqMigrationTransactionProposal,

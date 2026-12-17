@@ -147,7 +147,7 @@ class SpendabilityTest {
     fun pqTransparentFundsAloneAreSpendable() {
         assertEquals(
             Spendability.Some(Zatoshi(PQ)),
-            zodlAccount(pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L))).spendability
+            zodlAccount(pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L)), isPqSpendingEnabled = true).spendability
         )
     }
 
@@ -155,7 +155,11 @@ class SpendabilityTest {
     fun shieldedAndPqTransparentFundsAreSpendableTogether() {
         assertEquals(
             Spendability.Some(Zatoshi(SHIELDED + PQ)),
-            zodlAccount(SHIELDED, pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L))).spendability
+            zodlAccount(
+                SHIELDED,
+                pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L)),
+                isPqSpendingEnabled = true
+            ).spendability
         )
     }
 

@@ -1,6 +1,7 @@
 package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.Synchronizer
+import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.Proposal
@@ -11,6 +12,7 @@ import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.minMovableFrom
 import co.electriccoin.zcash.ui.common.minMovableOf
+import co.electriccoin.zcash.ui.common.minMovableRefusing
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
@@ -140,6 +142,31 @@ class PqMigrationUseCasesTest {
 
             verify(exactly = 1) { getPqMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
             coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 0) { navigateToError(any(), any()) }
+        }
+
+    @Test
+    fun aSelectionTheSdkRefusesAsTooLargeProposesNothingWithoutTheGenericError() =
+        runBlocking<Unit> {
+            create(getPqMinMovable = minMovableRefusing(TEST_MIN_MOVABLE) { true })()
+
+            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
+            verify(exactly = 0) { router.forward(*anyVararg()) }
+            verify(exactly = 0) { navigateToError(any(), any()) }
+        }
+
+    @Test
+    fun aTooLargeRefusalAtTheProposalShowsNoGenericError() =
+        runBlocking<Unit> {
+            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } throws
+                TransactionEncoderException.ProposalTooLargeException(RuntimeException("raw"))
+
+            create()()
+
+            coVerify(exactly = 1) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
+            verify(exactly = 0) { router.forward(*anyVararg()) }
             verify(exactly = 0) { navigateToError(any(), any()) }
         }
 

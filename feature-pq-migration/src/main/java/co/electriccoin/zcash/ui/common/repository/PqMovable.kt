@@ -5,6 +5,7 @@ import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
+import co.electriccoin.zcash.ui.common.usecase.PqMovePrice
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -60,10 +61,14 @@ data class PqMoveRequest(
     val balances: BalancePools
 )
 
-/** The minimum [GetPqMinMovableUseCase] answered for exactly [sources]; null when the move cannot be priced. */
+/**
+ * The minimum [GetPqMinMovableUseCase] answered for exactly [sources]; null when the move cannot be priced, and then
+ * [isTooLarge] says whether the SDK refused the sources because they would spend too many notes for one transaction.
+ */
 data class PqMoveMinimum(
     val sources: Map<TransactionPool, PqDraw>,
-    val minimum: Zatoshi?
+    val minimum: Zatoshi?,
+    val isTooLarge: Boolean = false
 )
 
 /**
@@ -72,11 +77,24 @@ data class PqMoveMinimum(
  * the new one arrives, so a shown minimum does not flicker.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun Flow<PqMoveRequest>.moveMinimums(lookup: (Map<TransactionPool, PqDraw>) -> Flow<Zatoshi?>): Flow<PqMoveMinimum?> =
+fun Flow<PqMoveRequest>.moveMinimums(
+    lookup: (Map<TransactionPool, PqDraw>) -> Flow<PqMovePrice>
+): Flow<PqMoveMinimum?> =
     distinctUntilChanged()
-        .flatMapLatest { request -> lookup(request.sources).map { PqMoveMinimum(request.sources, it) } }
-        .onStart<PqMoveMinimum?> { emit(null) }
+        .flatMapLatest { request ->
+            lookup(request.sources).map { price ->
+                PqMoveMinimum(
+                    sources = request.sources,
+                    minimum = (price as? PqMovePrice.Minimum)?.amount,
+                    isTooLarge = price == PqMovePrice.TooLarge
+                )
+            }
+        }.onStart<PqMoveMinimum?> { emit(null) }
 
 /** The minimum of [sources] once it is answered for exactly them; null while it is looked up or cannot be priced. */
 fun PqMoveMinimum?.minimumOf(sources: Map<TransactionPool, PqDraw>): Zatoshi? =
     this?.takeIf { it.sources == sources }?.minimum
+
+/** Whether the SDK refused exactly [sources] as too large for one transaction; false while it is looked up. */
+fun PqMoveMinimum?.isTooLargeFor(sources: Map<TransactionPool, PqDraw>): Boolean =
+    this?.takeIf { it.sources == sources }?.isTooLarge == true

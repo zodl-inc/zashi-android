@@ -5,6 +5,7 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.PcztException
 import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.fixture.WalletAddressFixture
+import cash.z.ecc.android.sdk.model.FirstClassByteArray
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionSizeBound
@@ -244,11 +245,17 @@ class ProposalDataSourceTest {
         runBlocking {
             val broadcaster = mockk<Broadcaster>()
             val synchronizer = sdkSynchronizer { every { this@sdkSynchronizer.broadcaster } returns broadcaster }
-            coEvery { broadcaster.createProposedTransactions(any(), any(), any(), bound) } returns emptyList()
+            coEvery { broadcaster.createProposedTransactions(any(), any(), any(), any(), bound) } returns emptyList()
 
-            val result = dataSource(synchronizer).submitTransaction(mockk<Proposal>(), mockk(), bound)
+            val result =
+                dataSource(synchronizer).submitTransaction(
+                    mockk<Proposal>(),
+                    account,
+                    FirstClassByteArray(byteArrayOf(1)),
+                    bound
+                )
 
-            coVerify(exactly = 1) { broadcaster.createProposedTransactions(any(), any(), any(), bound) }
+            coVerify(exactly = 1) { broadcaster.createProposedTransactions(any(), any(), any(), any(), bound) }
             assertTrue(result is SubmitResult.Failure)
         }
 

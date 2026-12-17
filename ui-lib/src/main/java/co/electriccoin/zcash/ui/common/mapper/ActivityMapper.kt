@@ -398,10 +398,8 @@ class ActivityMapper {
 
 /**
  * A move of funds to our own PQ transparent address (MOB-2979), recognised by the SDK's
- * [cash.z.ecc.android.sdk.model.TransactionOverview.pqTransparentReceived].
- *
- * RUST-PQ(activity): only the PQ mock fills that field today; core fills it once it scans PQ outputs or the SDK records
- * its own migration at submit (see docs/pq-core-dependencies.md in the SDK).
+ * [cash.z.ecc.android.sdk.model.TransactionOverview.pqTransparentReceived], which the SDK reads from librustzcash's
+ * `v_transactions.pq_received`. Only a send counts, so a payment someone else made to our PQ address stays a receive.
  */
 private fun ActivityData.ByTransaction.isPqMove() = pqTransparentReceived() != null
 

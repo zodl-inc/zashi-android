@@ -92,13 +92,28 @@ class FlexaRepositoryImplTest {
                 zodlAccount(
                     shielded = AVAILABLE,
                     shieldedPending = PENDING,
-                    pq = PqTransparentBalance(spendable = Zatoshi(PQ), pending = Zatoshi(PQ_PENDING))
+                    pq = PqTransparentBalance(spendable = Zatoshi(PQ), pending = Zatoshi(PQ_PENDING)),
+                    isPqSpendingEnabled = true
                 ).flexaBalances()
             )
 
         assertEquals(Zatoshi(AVAILABLE + PENDING + PQ + PQ_PENDING), total)
         assertEquals(Zatoshi(AVAILABLE + PQ), available)
         assertTrue(available <= total)
+    }
+
+    @Test
+    fun flexaAvailableLeavesThePqTransparentFundsOutWhilePaymentsCannotSpendThem() {
+        val (total, available) =
+            assertNotNull(
+                zodlAccount(
+                    shielded = AVAILABLE,
+                    pq = PqTransparentBalance(spendable = Zatoshi(PQ), pending = Zatoshi(0L))
+                ).flexaBalances()
+            )
+
+        assertEquals(Zatoshi(AVAILABLE + PQ), total)
+        assertEquals(Zatoshi(AVAILABLE), available)
     }
 
     @Test

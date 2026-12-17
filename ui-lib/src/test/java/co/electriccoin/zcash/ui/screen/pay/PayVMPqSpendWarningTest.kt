@@ -137,7 +137,8 @@ class PayVMPqSpendWarningTest {
     private fun pqSpendingAccount() =
         zodlAccount(
             shielded = SHIELDED_ZATOSHI,
-            pq = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L))
+            pq = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L)),
+            isPqSpendingEnabled = true,
         )
 
     private fun TestScope.harness(simulation: PqSpendSimulation): PayVmHarness {

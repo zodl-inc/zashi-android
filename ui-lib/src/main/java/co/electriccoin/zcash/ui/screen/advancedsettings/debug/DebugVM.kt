@@ -19,6 +19,7 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.DebugForceBackgroundExecutionUnavailable
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
 import co.electriccoin.zcash.ui.common.repository.EphemeralAddressRepository
@@ -150,7 +151,14 @@ class DebugVM(
             onClick = ::onBlackholeToggleClick
         ).takeIf { isBlackholeAvailable() },
         ListItemState(
-            title = stringRes("PQ: reset the mock (banner, Select Funds choice, fake move)"),
+            title =
+                stringRes(
+                    if (PQ_MOCK_ENABLED) {
+                        "PQ: reset the mock (banner, Select Funds choice, fake move)"
+                    } else {
+                        "PQ: reset banner and selection"
+                    }
+                ),
             onClick = ::onPqResetClick
         ).takeIf { PQ_MIGRATION_ENABLED },
         ListItemState(
@@ -160,7 +168,7 @@ class DebugVM(
         ListItemState(
             title = stringRes("PQ: fail the next move: ${if (isPqFailArmed) "ARMED" else "off"}"),
             onClick = ::onPqFailNextMoveClick
-        ).takeIf { PQ_MIGRATION_ENABLED },
+        ).takeIf { PQ_MOCK_ENABLED },
     )
 
     val state: StateFlow<DebugState> =

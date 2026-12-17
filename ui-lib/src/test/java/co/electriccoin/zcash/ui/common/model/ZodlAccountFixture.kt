@@ -8,13 +8,15 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 
 /**
  * A selected [ZodlAccount] with [shielded] spendable and [shieldedPending] pending in Orchard, empty Sapling and
- * Ironwood, [transparent] legacy transparent funds and [pq] at its PQ transparent address.
+ * Ironwood, [transparent] legacy transparent funds and [pq] at its PQ transparent address. [isPqSpendingEnabled] is
+ * [ZodlAccount.isPqSpendingEnabled]: only with it do the spendable figures count [pq].
  */
 internal fun zodlAccount(
     shielded: Long = 0L,
     shieldedPending: Long = 0L,
     transparent: Long = 0L,
     pq: PqTransparentBalance = PqTransparentBalance.ZERO,
+    isPqSpendingEnabled: Boolean = false,
 ) = ZodlAccount(
     sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
     unifiedAddress = "u",
@@ -26,6 +28,7 @@ internal fun zodlAccount(
     transparentBalance = Zatoshi(transparent),
     isSelected = true,
     pqTransparentBalance = pq,
+    isPqSpendingEnabled = isPqSpendingEnabled,
 )
 
 private const val ACCOUNT_UUID_SIZE = 16

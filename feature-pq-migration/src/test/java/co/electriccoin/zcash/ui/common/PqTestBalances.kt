@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.PqFees
+import co.electriccoin.zcash.ui.common.usecase.PqMovePrice
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
@@ -51,11 +52,43 @@ fun minMovableFrom(
     every { useCase.observeFees() } returns minMovable.map { PqFees(coinSpendFee = it, moveFee = Zatoshi(0L)) }
     every { useCase.observe(any()) } answers { moveMinimumFor(firstArg(), moveMinimumOf) }
     every { useCase.observe(any(), any()) } answers { moveMinimumFor(firstArg(), moveMinimumOf) }
+    every { useCase.observePrice(any()) } answers { priceFor(firstArg(), moveMinimumOf) }
+    every { useCase.observePrice(any(), any()) } answers { priceFor(firstArg(), moveMinimumOf) }
 }
+
+/** The same answers as [moveMinimumFor], as prices: a null minimum is [PqMovePrice.Unpriced]. */
+private fun priceFor(
+    sources: Sources,
+    moveMinimumOf: (Sources) -> Flow<Zatoshi?>
+): Flow<PqMovePrice> =
+    moveMinimumFor(sources, moveMinimumOf).map { it?.let(PqMovePrice::Minimum) ?: PqMovePrice.Unpriced }
 
 private fun moveMinimumFor(
     sources: Sources,
     moveMinimumOf: (Sources) -> Flow<Zatoshi?>
 ) = if (sources.isEmpty()) flowOf(null) else moveMinimumOf(sources)
+
+/**
+ * [minMovableFrom] where the SDK refuses the exact sources [isTooLarge] accepts as too large for one transaction and
+ * prices every other non-empty request at [minMovable]. The plain minimum answers null for a refusal, like the use
+ * case.
+ */
+fun minMovableRefusing(
+    minMovable: Zatoshi,
+    isTooLarge: (Map<TransactionPool, PqDraw>) -> Boolean
+) = minMovableFrom(flowOf(minMovable)).also { useCase ->
+    fun priceOf(sources: Map<TransactionPool, PqDraw>): PqMovePrice =
+        when {
+            sources.isEmpty() -> PqMovePrice.Unpriced
+            isTooLarge(sources) -> PqMovePrice.TooLarge
+            else -> PqMovePrice.Minimum(minMovable)
+        }
+    every { useCase.observePrice(any()) } answers { flowOf(priceOf(firstArg())) }
+    every { useCase.observePrice(any(), any()) } answers { flowOf(priceOf(firstArg())) }
+    every { useCase.observe(any()) } answers { flowOf((priceOf(firstArg()) as? PqMovePrice.Minimum)?.amount) }
+    every { useCase.observe(any(), any()) } answers {
+        flowOf((priceOf(firstArg()) as? PqMovePrice.Minimum)?.amount)
+    }
+}
 
 private typealias Sources = Map<TransactionPool, PqDraw>
