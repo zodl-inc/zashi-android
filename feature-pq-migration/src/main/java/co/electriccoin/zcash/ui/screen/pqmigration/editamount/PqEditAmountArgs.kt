@@ -119,7 +119,7 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                         .padding(bottom = contentPadding.calculateBottomPadding())
             ) {
                 Spacer(8.dp)
-                innerState.minimumError?.let {
+                (innerState.tooLargeError ?: innerState.minimumError)?.let {
                     Text(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         text = it.getValue(),
@@ -370,4 +370,11 @@ private fun PqEditAmountErrorPreview() =
 private fun PqEditAmountBelowMinimumPreview() =
     ZcashTheme {
         PqEditAmountView(PqEditAmountState.previewBelowMinimum)
+    }
+
+@PreviewScreens
+@Composable
+private fun PqEditAmountTooLargePreview() =
+    ZcashTheme {
+        PqEditAmountView(PqEditAmountState.previewTooLarge)
     }

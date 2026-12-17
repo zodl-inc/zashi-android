@@ -66,6 +66,7 @@ data class PqSelectFundsState(
             shieldedChecked: Boolean,
             total: StringResource,
             isReviewEnabled: Boolean,
+            isTooLarge: Boolean,
             onTransparentClick: () -> Unit,
             onShieldedClick: () -> Unit,
             onEditAmountClick: () -> Unit,
@@ -116,6 +117,11 @@ data class PqSelectFundsState(
                 listOfNotNull(
                     PqNoteState(
                         icon = UiR.drawable.ic_warning_triangle,
+                        text = stringRes(R.string.pqMigration_selectFunds_tooLarge),
+                        isWarning = true
+                    ).takeIf { isTooLarge },
+                    PqNoteState(
+                        icon = UiR.drawable.ic_warning_triangle,
                         text = stringRes(R.string.pqMigration_selectFunds_shieldedDisclaimer),
                         isWarning = true
                     ).takeIf { shieldedChecked },
@@ -143,7 +149,8 @@ data class PqSelectFundsState(
             showTransparent: Boolean = true,
             shieldedAmount: String = "6.023 ZEC",
             shieldedCaption: String = "in 3 pools",
-            total: String? = null
+            total: String? = null,
+            isTooLarge: Boolean = false
         ) = create(
             transparentAmount = stringRes("0.100 ZEC").takeIf { showTransparent },
             shieldedAmount = stringRes(shieldedAmount),
@@ -160,7 +167,8 @@ data class PqSelectFundsState(
                             else -> "0 ZEC"
                         }
                 ),
-            isReviewEnabled = transparentChecked || shieldedChecked,
+            isReviewEnabled = (transparentChecked || shieldedChecked) && !isTooLarge,
+            isTooLarge = isTooLarge,
             onTransparentClick = {},
             onShieldedClick = {},
             onEditAmountClick = {},

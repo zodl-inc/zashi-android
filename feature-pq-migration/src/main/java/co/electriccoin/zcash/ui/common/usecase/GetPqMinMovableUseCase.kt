@@ -9,6 +9,7 @@ import cash.z.ecc.android.sdk.model.ZcashNetwork
 import cash.z.ecc.android.sdk.model.Zip317
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.model.isProposalTooLarge
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.pqMinMovable
 import kotlinx.coroutines.CancellationException
@@ -44,9 +45,23 @@ data class PqFees(
  * an answer that is null, the fallback, or priced without a tip is asked again on the next tip.
  */
 private data class PricedMove(
-    val minimum: Zatoshi?,
+    val price: PqMovePrice,
     val isSettled: Boolean
 )
+
+/** What the SDK answered when asked to price the move of exact sources. */
+sealed interface PqMovePrice {
+    /** The least the sources must move: the PQ coin spend fee plus the SDK's move fee. */
+    data class Minimum(
+        val amount: Zatoshi
+    ) : PqMovePrice
+
+    /** The SDK cannot price the move (or there is nothing to move): the move stays disabled without a message. */
+    data object Unpriced : PqMovePrice
+
+    /** The sources would spend too many notes for one transaction, so the user must move a smaller amount. */
+    data object TooLarge : PqMovePrice
+}
 
 /** The fees last computed from a known chain tip, and the network they belong to. */
 private data class KnownFees(
@@ -97,26 +112,39 @@ class GetPqMinMovableUseCase(
      */
     fun observe(sources: Map<TransactionPool, PqDraw>): Flow<Zatoshi?> = observe(sources, observeFees())
 
+    /** [observe] of [sources], with the reason when the move cannot be priced: [PqMovePrice.TooLarge] or not. */
+    fun observePrice(sources: Map<TransactionPool, PqDraw>): Flow<PqMovePrice> = observePrice(sources, observeFees())
+
     /**
      * [observe] of [sources] that follows [fees], a collection of [observeFees] the caller shares. An unsettled answer
      * (null, the fallback, or priced while the chain tip was unknown) is asked again on each new chain tip until the
      * SDK answers at a known tip; a settled one is not asked again per tip. So the SDK is called once per fees change,
      * plus once per new tip while the answer is unsettled.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(
         sources: Map<TransactionPool, PqDraw>,
         fees: Flow<PqFees>
-    ): Flow<Zatoshi?> =
+    ): Flow<Zatoshi?> = observePrice(sources, fees).map { (it as? PqMovePrice.Minimum)?.amount }.distinctUntilChanged()
+
+    /**
+     * [observe] with the reason of an unanswered price: [PqMovePrice.TooLarge] when the SDK refuses the sources as too
+     * large for one transaction (a settled answer, asked again only when the fees or the balances change),
+     * [PqMovePrice.Unpriced] for any other failure or when there is nothing to move.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observePrice(
+        sources: Map<TransactionPool, PqDraw>,
+        fees: Flow<PqFees>
+    ): Flow<PqMovePrice> =
         if (sources.isEmpty()) {
-            flowOf(null)
+            flowOf(PqMovePrice.Unpriced)
         } else {
             fees
                 .flatMapLatest { fee ->
                     retryTokens()
                         .mapLatest { priced(sources, fee) }
                         .transformWhile { priced ->
-                            emit(priced.minimum)
+                            emit(priced.price)
                             !priced.isSettled
                         }
                 }.distinctUntilChanged()
@@ -136,7 +164,8 @@ class GetPqMinMovableUseCase(
     /**
      * The minimum of [sources] at [fees]. While the move is not active or the wallet must sync first, the move fee is
      * the ZIP 317 minimum fee, as for [observe]. Any other failure leaves the move unpriced, so it stays disabled
-     * instead of crashing.
+     * instead of crashing. A too-large answer is final for these sources: the note count does not change with the chain
+     * tip, so it is asked again only when the fees or the balances change.
      */
     @Suppress("TooGenericExceptionCaught")
     private suspend fun priced(
@@ -147,16 +176,21 @@ class GetPqMinMovableUseCase(
             val synchronizer = synchronizerProvider.getSynchronizer()
             val isTipKnown = synchronizer.networkHeight.value != null
             val moveFee = synchronizer.getPqMoveFee(accountDataSource.getSelectedAccount().sdkAccount, sources)
-            PricedMove(pqMinMovable(fees.coinSpendFee, moveFee), isSettled = isTipKnown)
+            PricedMove(PqMovePrice.Minimum(pqMinMovable(fees.coinSpendFee, moveFee)), isSettled = isTipKnown)
         } catch (e: CancellationException) {
             throw e
         } catch (_: TransactionEncoderException.PqMigrationNotActiveException) {
-            PricedMove(fees.minMovable, isSettled = false)
+            PricedMove(PqMovePrice.Minimum(fees.minMovable), isSettled = false)
         } catch (_: TransactionEncoderException.ProposalSyncRequiredException) {
-            PricedMove(fees.minMovable, isSettled = false)
+            PricedMove(PqMovePrice.Minimum(fees.minMovable), isSettled = false)
         } catch (e: Exception) {
-            Twig.warn { "getPqMoveFee failed, the move stays unpriced: ${e::class.simpleName}: ${e.message}" }
-            PricedMove(null, isSettled = false)
+            if (e.isProposalTooLarge()) {
+                Twig.warn { "getPqMoveFee refused the sources as too large for one transaction" }
+                PricedMove(PqMovePrice.TooLarge, isSettled = true)
+            } else {
+                Twig.warn { "getPqMoveFee failed, the move stays unpriced: ${e::class.simpleName}: ${e.message}" }
+                PricedMove(PqMovePrice.Unpriced, isSettled = false)
+            }
         }
 
     private suspend fun feesAtTip(
