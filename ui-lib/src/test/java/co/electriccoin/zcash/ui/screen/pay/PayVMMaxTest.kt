@@ -14,6 +14,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.near.NearSwapAsset
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.usecase.MaxSendTarget
+import co.electriccoin.zcash.ui.common.viewmodel.MaxFeedbackController
 import co.electriccoin.zcash.ui.design.component.MaxFeedback
 import co.electriccoin.zcash.ui.design.component.MaxVariant
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
@@ -21,12 +22,14 @@ import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.swap.quote.FakeSwapQuote
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,6 +37,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.test.AfterTest
@@ -157,7 +161,7 @@ class PayVMMaxTest {
             harness.collectState(this)
             coEvery { harness.getMaxSendAmount(any()) } coAnswers {
                 harness.curatedAssets.value = SwapAssetTestFixture.assetsData(zecAsset = null)
-                MaxSendAmount(maxZatoshi, Zatoshi(10_000))
+                MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000))
             }
 
             harness.onMaxClick()
@@ -243,9 +247,54 @@ class PayVMMaxTest {
 
             harness.onMaxClick()
             harness.onMaxClick()
-            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000)))
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
 
             coVerify(exactly = 1) { harness.getMaxSendAmount(any()) }
+            assertEquals(expectedToken, harness.capturedState.amount.amount)
+        }
+
+    /**
+     * Through the callbacks, a request is only in flight after an accepted tap that already cleared the Review ceiling
+     * and the failure line, so both are put back by hand here to check that the ignored tap leaves them alone.
+     */
+    @Test
+    fun aTapIgnoredWhileMaxIsInFlightKeepsTheReviewCeilingAndTheFailureLine() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            val gate = CompletableDeferred<MaxSendAmount>()
+            coEvery { harness.getMaxSendAmount(any()) } coAnswers { gate.await() }
+            harness.onMaxClick()
+            val ceiling = Zatoshi(100_000_000)
+            harness.setReviewCeiling(ceiling)
+            harness.showMaxFailureLine()
+            assertTrue(harness.isMaxBannerVisible)
+
+            harness.onMaxClick()
+
+            assertEquals(ceiling, harness.reviewCeiling())
+            assertTrue(harness.isMaxBannerVisible)
+            coVerify(exactly = 1) { harness.getMaxSendAmount(any()) }
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
+        }
+
+    @Test
+    fun anAcceptedRetapClearsTheReviewCeilingAndTheFailureLine() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000)
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+            assertNotNull(harness.reviewCeiling())
+            harness.showMaxFailureLine()
+            assertTrue(harness.isMaxBannerVisible)
+
+            harness.onMaxClick()
+
+            assertNull(harness.reviewCeiling())
+            assertFalse(harness.isMaxBannerVisible)
+            // Nothing caps the new fill: it is the full baseline again
             assertEquals(expectedToken, harness.capturedState.amount.amount)
         }
 
@@ -260,9 +309,55 @@ class PayVMMaxTest {
             harness.onMaxClick()
 
             harness.onTextFieldChange(typed, NumberTextFieldInnerState())
-            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000)))
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
 
             assertEquals(BigDecimal("2"), harness.capturedState.amount.amount)
+        }
+
+    @Test
+    fun aRetapThatReviewCancelsLeavesNoEarlierMaxIntent() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            assertTrue(harness.isMaxHintVisible)
+            coEvery { harness.getMaxSendAmount(any()) } coAnswers { awaitCancellation() }
+
+            // The second tap is accepted, then Review cancels it before it resolves
+            harness.onMaxClick()
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+
+            // The first tap's baseline no longer drives the form: no hint, and a balance change refills nothing
+            assertFalse(harness.isMaxHintVisible)
+            val shown = harness.capturedState.amount.amount
+            harness.account.value = account(spendable = maxZatoshi.value / 2, pending = 0)
+            assertEquals(shown, harness.capturedState.amount.amount)
+        }
+
+    /**
+     * The accepted retap ends the earlier intent, and the requester drops a cancelled call's late answer: together a
+     * retap that Review cancels, but whose call still returns, leaves no Max intent at all, neither the earlier nor
+     * its own.
+     */
+    @Test
+    fun aRetapThatReviewCancelsButStillReturnsPinsNoMaxIntent() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            assertTrue(harness.isMaxHintVisible)
+            val late = CompletableDeferred<MaxSendAmount>()
+            // A call that outlives its cancellation, as the non cancellable native call does
+            coEvery { harness.getMaxSendAmount(any()) } coAnswers { withContext(NonCancellable) { late.await() } }
+
+            harness.onMaxClick()
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+            late.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
+
+            assertFalse(harness.isMaxHintVisible)
+            val shown = harness.capturedState.amount.amount
+            harness.account.value = account(spendable = maxZatoshi.value / 2, pending = 0)
+            assertEquals(shown, harness.capturedState.amount.amount)
         }
 
     /**
@@ -543,6 +638,33 @@ class PayVMMaxTest {
         }
 
     @Test
+    fun aSecondQuoteOverTheCapThatCannotBeRevisedFurtherIsNotAccepted() =
+        runTest {
+            val harness = maxHarness()
+            harness.collectState(this)
+            harness.onMaxClick()
+            harness.revisedAmounts.clear()
+            coEvery {
+                harness.requestSwapQuote.requestExactOutput(any(), any(), any(), any(), any(), any(), any(), any())
+            } coAnswers {
+                val revise = arg<suspend (SwapQuote) -> BigDecimal?>(5)
+                val accept = arg<suspend (SwapQuote) -> Boolean>(6)
+                harness.revisedAmounts += revise(fakeQuote(124_000_000))
+                // The ZEC price disappears: the second quote, still over the cap, gets no next amount
+                harness.curatedAssets.value = SwapAssetTestFixture.assetsData(zecAsset = null)
+                harness.revisedAmounts += revise(fakeQuote(123_600_000))
+                harness.acceptedRevisions += accept(fakeQuote(123_600_000))
+                null
+            }
+
+            harness.onRequestSwapQuoteClick(expectedToken, null, "destination-address")
+
+            assertNull(harness.revisedAmounts[1])
+            assertEquals(listOf(false), harness.acceptedRevisions)
+            assertTrue(harness.isMaxBannerVisible)
+        }
+
+    @Test
     fun aQuoteThatFitsAfterTheFirstRevisionEndsTheRevisions() =
         runTest {
             val harness = maxHarness()
@@ -601,6 +723,76 @@ class PayVMMaxTest {
 
             assertEquals(listOf(true), harness.acceptedRevisions)
             assertFalse(harness.isMaxBannerVisible)
+        }
+
+    @Test
+    fun aRevisionBelowTheRefundThresholdShowsTheWarningForTheRevisedAmount() =
+        runTest {
+            // Applying the revised token writes $298 into the USD field
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("298")))
+            harness.collectState(this)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000, secondAmountIn = 123_456_789)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("301"), "destination-address")
+
+            coVerifyOrder {
+                harness.navigateToSwapRefundWarning(BigDecimal("301"), SwapMode.EXACT_OUTPUT)
+                harness.navigateToSwapRefundWarning(BigDecimal("298"), SwapMode.EXACT_OUTPUT)
+            }
+            assertEquals(listOf(true), harness.acceptedRevisions)
+        }
+
+    @Test
+    fun theRevisedAmountsWarningIsAskedOnceAfterTheLastOfSeveralRevisions() =
+        runTest {
+            // Every revised token writes $298 into the USD field
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("298")))
+            harness.collectState(this)
+            harness.onMaxClick()
+            // The second quote is still over the cap: revised twice, the third quote fits
+            quotesWith(harness, 124_000_000, 123_600_000, 123_300_000)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("301"), "destination-address")
+
+            assertEquals(MaxQuoteSizing.MAX_REVISIONS, harness.revisedAmounts.count { it != null })
+            // Once for the requested $301 before the first quote, once for the revised $298 after the last revision
+            coVerify(exactly = 1) { harness.navigateToSwapRefundWarning(BigDecimal("298"), SwapMode.EXACT_OUTPUT) }
+            coVerify(exactly = 2) { harness.navigateToSwapRefundWarning(any(), any()) }
+            // Continue on the warning lets the request go on to the proposal
+            assertEquals(listOf(true), harness.acceptedRevisions)
+            assertFalse(harness.isMaxBannerVisible)
+        }
+
+    @Test
+    fun backingOutOfTheRevisedAmountsWarningStopsQuietlyAndKeepsTheRevisedFill() =
+        runTest {
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("298")))
+            harness.collectState(this)
+            coEvery { harness.navigateToSwapRefundWarning(any(), any()) } returnsMany listOf(true, false)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000, secondAmountIn = 123_456_789)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("301"), "destination-address")
+
+            assertEquals(listOf(false), harness.acceptedRevisions)
+            assertFalse(harness.isMaxBannerVisible)
+            assertEquals(BigDecimal("3.31980390"), harness.capturedState.amount.amount)
+            assertTrue(harness.isMaxHintVisible)
+        }
+
+    @Test
+    fun anAmountAlreadyBelowTheRefundThresholdIsNotWarnedTwice() =
+        runTest {
+            val harness = maxHarness(fiat = NumberTextFieldInnerState.fromAmount(BigDecimal("98")))
+            harness.collectState(this)
+            harness.onMaxClick()
+            quoteWith(harness, amountIn = 124_000_000, secondAmountIn = 123_456_789)
+
+            harness.onRequestSwapQuoteClick(expectedToken, BigDecimal("100"), "destination-address")
+
+            coVerify(exactly = 1) { harness.navigateToSwapRefundWarning(any(), any()) }
+            assertEquals(listOf(true), harness.acceptedRevisions)
         }
 
     @Test
@@ -945,7 +1137,7 @@ class PayVMMaxTest {
             harness.onMaxClick()
 
             assertFalse(harness.isMaxBannerVisible)
-            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000)))
+            gate.complete(MaxSendAmount(maxZatoshi, Zatoshi(10_000), buffer = Zatoshi(10_000)))
             assertFalse(harness.isMaxBannerVisible)
             assertEquals(expectedToken, harness.capturedState.amount.amount)
         }
@@ -1014,6 +1206,20 @@ class PayVMMaxTest {
             assertTrue(harness.isMaxBannerVisible)
         }
 
+    // The Review ceiling and the failure line are private to the VM; see
+    // aTapIgnoredWhileMaxIsInFlightKeepsTheReviewCeilingAndTheFailureLine for why they are reached directly
+    private fun PayVmHarness.reviewCeilingField() =
+        PayVM::class.java.getDeclaredField("reviewCeiling").apply { isAccessible = true }
+
+    private fun PayVmHarness.reviewCeiling(): Zatoshi? = reviewCeilingField().get(vm) as Zatoshi?
+
+    private fun PayVmHarness.setReviewCeiling(ceiling: Zatoshi) = reviewCeilingField().set(vm, ceiling)
+
+    private fun PayVmHarness.showMaxFailureLine() {
+        val field = PayVM::class.java.getDeclaredField("maxFeedback").apply { isAccessible = true }
+        (field.get(vm) as MaxFeedbackController).onFailed(MaxSendAmountFailure.OTHER)
+    }
+
     private fun account(spendable: Long?, pending: Long?) =
         mockk<WalletAccount> {
             every { spendableShieldedBalance } returns spendable?.let { Zatoshi(it) }
@@ -1027,7 +1233,7 @@ class PayVMMaxTest {
         max: Zatoshi = maxZatoshi,
         tokenPrice: BigDecimal? = BigDecimal("11"),
         zecAsset: SwapAsset? = SwapAssetTestFixture.zecAsset(),
-        // At the tap the account holds the max plus the 20_000 reserve (fee and buffer), so the reserve is 20_000
+        // The proposal reserves 20_000 (its 10_000 fee plus the 10_000 buffer); the account holds the max plus that
         account: WalletAccount? = account(spendable = max.value + 20_000, pending = 0),
         fiat: NumberTextFieldInnerState = NumberTextFieldInnerState(),
         assetResult: SwapAsset? = null,
@@ -1039,7 +1245,7 @@ class PayVMMaxTest {
             fiatRecompute = fiat,
             account = account,
             assetResult = assetResult,
-            maxAmount = MaxSendAmount(max, Zatoshi(10_000)),
+            maxAmount = MaxSendAmount(max, fee = Zatoshi(10_000), buffer = Zatoshi(10_000)),
         )
     }
 }

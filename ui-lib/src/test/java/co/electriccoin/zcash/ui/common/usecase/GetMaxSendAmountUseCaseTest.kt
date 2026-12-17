@@ -169,7 +169,9 @@ class GetMaxSendAmountUseCaseTest {
         runTest {
             val result = useCase(MaxSendTarget.OwnTransparentReceiver)
 
-            assertEquals(MaxSendAmount(Zatoshi(90_000), Zatoshi(10_000)), result)
+            assertEquals(MaxSendAmount(Zatoshi(90_000), Zatoshi(10_000), buffer = Zatoshi(10_000)), result)
+            // what Swap and Pay subtract from a later balance: the proposal's fee plus the buffer
+            assertEquals(Zatoshi(20_000), result.reserve)
             coVerify { maxSendAmountDataSource.proposeMaxSendAmount(account, ownRecipient, null, bound) }
         }
 
