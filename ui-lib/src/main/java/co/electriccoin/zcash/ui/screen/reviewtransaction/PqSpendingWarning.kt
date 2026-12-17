@@ -42,8 +42,18 @@ internal fun Proposal.pqSpendUse(simulation: PqSpendSimulation = PqSpendSimulati
         PqSpendSimulation.OFF -> realPqSpendUse()
     }
 
+/**
+ * A payment proposal of this app spends transparent coins only when they are PQ coins: an account derived from the seed
+ * spends shielded funds first and then PQ transparent coins, and takes no legacy transparent coin (those can only be
+ * shielded), see `quantum_safe::pq_spend::spend_policy` in the SDK. The SDK cannot mark a PQ input yet
+ * (`proposal.proto` has no PQ pool, so [Proposal.usesPqTransparentInputs] is always false), so the transparent draw of
+ * the proposal is the PQ draw. Only for payment proposals: a PQ move draws legacy transparent coins.
+ */
+private fun Proposal.drawsPqTransparentFunds() =
+    usesPqTransparentInputs() || amountDrawnFrom(TransactionPool.TRANSPARENT).value > 0L
+
 private fun Proposal.realPqSpendUse(): PqSpendUse? =
-    if (usesPqTransparentInputs()) {
+    if (drawsPqTransparentFunds()) {
         PqSpendUse(
             usesShieldedFunds =
                 listOf(TransactionPool.SAPLING, TransactionPool.ORCHARD, TransactionPool.IRONWOOD)

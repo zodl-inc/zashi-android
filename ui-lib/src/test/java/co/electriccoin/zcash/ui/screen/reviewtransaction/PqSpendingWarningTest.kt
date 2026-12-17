@@ -28,9 +28,11 @@ class PqSpendingWarningTest {
         pq: Long,
         orchard: Long = 0L,
         sapling: Long = 0L,
-        ironwood: Long = 0L
+        ironwood: Long = 0L,
+        transparent: Long = 0L,
     ) = mockk<Proposal> {
         every { usesPqTransparentInputs() } returns (pq > 0L)
+        every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(transparent)
         every { amountDrawnFrom(TransactionPool.PQ_TRANSPARENT) } returns Zatoshi(pq)
         every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(orchard)
         every { amountDrawnFrom(TransactionPool.SAPLING) } returns Zatoshi(sapling)
@@ -43,6 +45,15 @@ class PqSpendingWarningTest {
 
         assertNull(use)
         assertNull(pqSpendingWarningSheetState(PqSpendFlow.SEND, use, onContinue = {}, onCancel = {}))
+    }
+
+    @Test
+    fun aTransparentDrawIsAPqDrawBecauseAPaymentNeverTakesLegacyTransparentCoins() {
+        assertEquals(PqSpendUse(usesShieldedFunds = false), proposal(pq = 0L, transparent = 5_000L).pqSpendUse())
+        assertEquals(
+            PqSpendUse(usesShieldedFunds = true),
+            proposal(pq = 0L, transparent = 5_000L, orchard = 1_000L).pqSpendUse()
+        )
     }
 
     @Test
