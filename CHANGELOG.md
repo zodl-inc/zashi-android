@@ -9,6 +9,11 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- [MOB-3000] Connecting a Ledger now ends with an address check. Zodl shows the account's private (shielded) and public
+  (transparent) addresses in full and asks the Ledger to show its own. Nothing is added or reconnected until the
+  Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the
+  Ledger rejects them or the connection is lost, nothing is added. A viewing key that isn't exactly what a Ledger
+  exports (a shielded and a transparent key) fails the check the same way.
 - [MOB-2999] While Send prepares the review, Review shows progress and the recipient, amount and message can't be
   changed. If they change anyway (a picked contact, a scan) or the account switches, the review is dropped. A
   proposal that doesn't pay exactly the amount on the form is refused.
@@ -17,6 +22,11 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 - [MOB-1396] Swap from ZEC no longer offers Maya DEX and goes through NEAR Intents only. Maya swaps made before this
   change still show their saved amounts and status.
+
+### Fixed:
+
+- [MOB-3000] When your Ledger is still showing an earlier request, Zodl now asks you to answer it on your Ledger and
+  try again, instead of asking you to unlock a Ledger that is already unlocked.
 
 ## [3.23.0 (4116)] - 2026-12-08
 
