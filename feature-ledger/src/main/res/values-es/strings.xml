@@ -53,6 +53,24 @@
     <string name="ledger_handshake_waiting_subtitle">Revisa la pantalla de tu Ledger.</string>
     <string name="ledger_handshake_retry">Reintentar</string>
 
+    <!-- MOB-3000: needs translation review -->
+    <string name="ledger_verify_title">Comprueba las direcciones en tu Ledger</string>
+    <string name="ledger_verify_message">Tu Ledger ahora muestra las direcciones de esta cuenta. Compara cada una con las direcciones de abajo, carácter por carácter.</string>
+    <string name="ledger_verify_address_label">Dirección privada (protegida)</string>
+    <string name="ledger_verify_transparent_label">Dirección pública (transparente)</string>
+    <string name="ledger_verify_waiting_title">Esperando a tu Ledger</string>
+    <string name="ledger_verify_waiting_subtitle">Aprueba las direcciones en tu Ledger solo si coinciden.</string>
+    <string name="ledger_verify_callout_title">Confía solo en la pantalla de tu Ledger</string>
+    <string name="ledger_verify_callout_message">Continúa solo si estas direcciones aparecieron en la propia pantalla de tu Ledger. Si no apareció nada o algo es distinto, toca \"No coinciden\": puede que el dispositivo que conectaste no sea tu Ledger.</string>
+    <string name="ledger_verify_confirm_cta">Las direcciones coinciden</string>
+    <string name="ledger_verify_mismatch_cta">No coinciden</string>
+    <string name="ledger_verify_error_mismatch_title">Las direcciones no coinciden</string>
+    <string name="ledger_verify_error_mismatch_message">No se agregó nada. Las direcciones de tu Ledger no coincidieron con las que mostró Zodl, así que puede que el dispositivo que conectaste no sea tu Ledger. Si tu Ledger aún muestra las direcciones, recházalas allí. Luego asegúrate de conectar tu propio Ledger e inténtalo de nuevo.</string>
+    <string name="ledger_verify_error_rejected_title">Direcciones no confirmadas</string>
+    <string name="ledger_error_finishOnDevice_title">Termina en tu Ledger</string>
+    <string name="ledger_error_finishOnDevice_message">Tu Ledger aún espera una respuesta a una solicitud anterior. Recházala en tu Ledger e inténtalo de nuevo.</string>
+    <string name="ledger_verify_error_rejected_message">No se agregó nada. Rechazaste las direcciones en tu Ledger. Inténtalo de nuevo y apruébalas solo si coinciden con las que muestra Zodl.</string>
+
     <!-- Error sheets -->
     <string name="ledger_error_tryAgain">Intentar de nuevo</string>
     <string name="ledger_error_noDevices_title">No se encontraron dispositivos</string>

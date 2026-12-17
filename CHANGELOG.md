@@ -9,6 +9,11 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- [MOB-3000] Connecting a Ledger now ends with an address check. Zodl shows the account's private (shielded) and public
+  (transparent) addresses in full and asks the Ledger to show its own. Nothing is added or reconnected until the
+  Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the
+  Ledger rejects them or the connection is lost, nothing is added. A viewing key that isn't exactly what a Ledger
+  exports (a shielded and a transparent key) fails the check the same way.
 - [MOB-1988] Pay Max: if the Review re-quote lowers an amount of $300 or more below $300, the no-refund warning is
   shown for the lower amount before it is paid.
 - On the transaction failure screen, OK on the "Too many notes to send at once" sheet now only closes the sheet, as
@@ -24,6 +29,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Fixed:
 
+- [MOB-3000] When your Ledger is still showing an earlier request, Zodl now asks you to answer it on your Ledger and
+  try again, instead of asking you to unlock a Ledger that is already unlocked.
 - [MOB-1988] Pay Max no longer accepts a re-quote at Review that is still above what the wallet can spend; it shows
   the Max failure line instead of ending on the Insufficient Funds screen.
 
