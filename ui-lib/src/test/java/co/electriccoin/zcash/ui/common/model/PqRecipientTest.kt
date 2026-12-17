@@ -23,22 +23,15 @@ import kotlin.test.assertTrue
 
 /**
  * The rules for a PQ-only recipient (a unified address paid through a post-quantum ZIP 333 output): it is
- * transparent-like (no memo, no zero amount), needs at least the post-quantum dust threshold, and is refused on
- * mainnet and from hardware-wallet accounts.
+ * transparent-like (no memo, no zero amount), needs at least the post-quantum dust threshold, and is refused from
+ * hardware-wallet accounts.
  */
 class PqRecipientTest {
     @Test
-    fun noAccountCanPayAPqOnlyRecipientOnMainnet() {
-        listOf(mockk<ZodlAccount>(), mockk<LedgerAccount>(), mockk<KeystoneAccount>()).forEach {
-            assertEquals(PqRecipientRefusal.MAINNET, pqRecipientRefusal(it, isMainnet = true))
-        }
-    }
-
-    @Test
-    fun onTestnetOnlyHardwareWalletAccountsAreRefused() {
-        assertNull(pqRecipientRefusal(mockk<ZodlAccount>(), isMainnet = false))
-        assertEquals(PqRecipientRefusal.LEDGER, pqRecipientRefusal(mockk<LedgerAccount>(), isMainnet = false))
-        assertEquals(PqRecipientRefusal.KEYSTONE, pqRecipientRefusal(mockk<KeystoneAccount>(), isMainnet = false))
+    fun onlyHardwareWalletAccountsAreRefused() {
+        assertNull(pqRecipientRefusal(mockk<ZodlAccount>()))
+        assertEquals(PqRecipientRefusal.LEDGER, pqRecipientRefusal(mockk<LedgerAccount>()))
+        assertEquals(PqRecipientRefusal.KEYSTONE, pqRecipientRefusal(mockk<KeystoneAccount>()))
     }
 
     @Test
@@ -92,7 +85,6 @@ class PqRecipientTest {
 
     @Test
     fun eachRefusalHasItsOwnCopy() {
-        assertEquals(R.string.send_error_pqAddressMainnet, PqRecipientRefusal.MAINNET.errorMessage().resourceId())
         assertEquals(R.string.send_error_ledgerPqAddress, PqRecipientRefusal.LEDGER.errorMessage().resourceId())
         assertEquals(R.string.send_error_keystonePqAddress, PqRecipientRefusal.KEYSTONE.errorMessage().resourceId())
     }

@@ -1,7 +1,7 @@
 package co.electriccoin.zcash.ui.common.repository
 
 import cash.z.ecc.android.sdk.PqMockSynchronizer
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_TEST_TOOLS_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -30,7 +30,7 @@ enum class PqSpendSimulation {
 
 /**
  * Debug-only tools so a tester can repeat the PQ flows and force states a wallet rarely reaches. Everything is inert
- * when [PQ_MIGRATION_ENABLED] is false: the simulation stays [PqSpendSimulation.OFF] and the actions do nothing. The
+ * when [PQ_TEST_TOOLS_ENABLED] is false: the simulation stays [PqSpendSimulation.OFF] and the actions do nothing. The
  * fail-next-move switch and the faked move act only while the PQ mock is on
  * ([co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED]).
  */
@@ -57,7 +57,7 @@ class PqTestToolsRepositoryImpl(
     private val synchronizerProvider: SynchronizerProvider,
     private val isBannerDismissed: IsPqBannerDismissedStorageProvider,
     private val pqMigrationEntry: PqMigrationEntry,
-    private val isEnabled: Boolean = PQ_MIGRATION_ENABLED,
+    private val isEnabled: Boolean = PQ_TEST_TOOLS_ENABLED,
 ) : PqTestToolsRepository {
     override val spendSimulation = MutableStateFlow(PqSpendSimulation.OFF)
 

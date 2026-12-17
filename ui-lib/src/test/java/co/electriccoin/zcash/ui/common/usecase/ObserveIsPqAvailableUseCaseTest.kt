@@ -8,7 +8,6 @@ import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -37,21 +36,19 @@ class ObserveIsPqAvailableUseCaseTest {
     }
 
     @Test
-    fun aMainnetSynchronizerNeverHasPq() =
+    fun aMainnetSynchronizerHasPqOnceNu8IsReached() =
         runTest {
-            assertEquals(false, useCaseOn(ZcashNetwork.Mainnet).observe().first())
+            assumeTrue(PQ_MIGRATION_ENABLED)
+            assertEquals(true, useCaseOn(mainnet(), tip = MAINNET_NU8).observe().first())
         }
 
     @Test
-    fun aMainnetSynchronizerHasNoPqWithoutReadingTheChainTip() =
+    fun aMainnetSynchronizerHasPqOnlyWhileTheMockIsOnBeforeNu8() =
         runTest {
             assumeTrue(PQ_MIGRATION_ENABLED)
-            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Mainnet }
-            val provider =
-                mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) }
+            val beforeNu8 = BlockHeight.new(MAINNET_NU8.value - 1)
 
-            assertEquals(false, ObserveIsPqAvailableUseCase(provider).observe().first())
-            verify(exactly = 0) { synchronizer.networkHeight }
+            assertEquals(PQ_MOCK_ENABLED, useCaseOn(mainnet(), tip = beforeNu8).observe().first())
         }
 
     @Test
@@ -67,17 +64,31 @@ class ObserveIsPqAvailableUseCaseTest {
             assertEquals(false, useCaseOn(null).observe().first())
         }
 
+    /** A mainnet whose NU8 height is known, as the native library that supplies it is not loaded in unit tests. */
+    private fun mainnet(): ZcashNetwork =
+        mockk {
+            every { nu8ActivationHeight } returns MAINNET_NU8
+            every { isMainnet() } returns true
+        }
+
     /** A use case whose synchronizer runs on [network]; null means no synchronizer exists yet. */
-    private fun useCaseOn(network: ZcashNetwork?): ObserveIsPqAvailableUseCase {
+    private fun useCaseOn(
+        network: ZcashNetwork?,
+        tip: BlockHeight? = null
+    ): ObserveIsPqAvailableUseCase {
         val synchronizer =
             network?.let {
                 mockk<Synchronizer> {
                     every { this@mockk.network } returns it
-                    every { networkHeight } returns MutableStateFlow(null)
+                    every { networkHeight } returns MutableStateFlow(tip)
                 }
             }
         val provider =
             mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) }
         return ObserveIsPqAvailableUseCase(provider)
+    }
+
+    private companion object {
+        val MAINNET_NU8: BlockHeight = BlockHeight.new(3_685_000L)
     }
 }

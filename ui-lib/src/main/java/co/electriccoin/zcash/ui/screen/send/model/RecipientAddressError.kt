@@ -19,12 +19,11 @@ import co.electriccoin.zcash.ui.design.util.stringRes
  *
  * An invalid address is always an error. A TEX address is an error only for a Ledger or Keystone
  * account, which cannot sign the ephemeral transparent hop a TEX payment needs; other accounts can
- * send to it. A PQ-only address is an error on mainnet ([isMainnet]) and for a Ledger or Keystone account
+ * send to it. A PQ-only address is an error for a Ledger or Keystone account
  * (see [pqRefusal]).
  */
 internal fun RecipientAddressState.error(
-    account: WalletAccount,
-    isMainnet: Boolean
+    account: WalletAccount
 ): StringResource? =
     when {
         address.isEmpty() -> {
@@ -44,7 +43,7 @@ internal fun RecipientAddressState.error(
         }
 
         else -> {
-            pqRefusal(account, isMainnet)?.errorMessage()
+            pqRefusal(account)?.errorMessage()
         }
     }
 
@@ -53,9 +52,8 @@ internal fun RecipientAddressState.error(
  * null for any other recipient. Review stays off while it is non-null.
  */
 internal fun RecipientAddressState.pqRefusal(
-    account: WalletAccount,
-    isMainnet: Boolean
-): PqRecipientRefusal? = if (isPqTransparent) pqRecipientRefusal(account, isMainnet) else null
+    account: WalletAccount
+): PqRecipientRefusal? = if (isPqTransparent) pqRecipientRefusal(account) else null
 
 /**
  * Whether the post-quantum rules let this recipient be sent [amount] from [account]: a PQ-only recipient must not be
@@ -64,6 +62,5 @@ internal fun RecipientAddressState.pqRefusal(
  */
 internal fun RecipientAddressState.allowsPqSend(
     account: WalletAccount,
-    isMainnet: Boolean,
     amount: Zatoshi
-): Boolean = pqRefusal(account, isMainnet) == null && !isBelowPqTransparentMinimum(isPqTransparent, amount)
+): Boolean = pqRefusal(account) == null && !isBelowPqTransparentMinimum(isPqTransparent, amount)

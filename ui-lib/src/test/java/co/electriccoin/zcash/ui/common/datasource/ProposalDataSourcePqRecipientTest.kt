@@ -30,7 +30,7 @@ import kotlin.test.assertIs
 
 /**
  * The proposal backstop for a PQ-only recipient (a unified address paid through a post-quantum ZIP 333 output): it is
- * refused on mainnet and for a Ledger or Keystone account before the SDK is asked, on every path to a proposal and
+ * refused for a Ledger or Keystone account before the SDK is asked, on every path to a proposal and
  * whatever subtype the caller typed its address as.
  */
 class ProposalDataSourcePqRecipientTest {
@@ -53,17 +53,16 @@ class ProposalDataSourcePqRecipientTest {
         }
 
     @Test
-    fun aPqOnlyRecipientIsRefusedOnMainnetBeforeTheSdkIsAsked() =
+    fun aPqOnlyRecipientIsProposedFromASoftwareAccountOnMainnetWithoutAMemo() =
         runBlocking {
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Mainnet }
+            coEvery { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) } returns
+                proposalPaying(Zatoshi(AMOUNT))
 
-            val thrown =
-                assertFailsWith<TransactionProposalNotCreatedException> {
-                    dataSource(synchronizer).createProposal(account, pqSend())
-                }
+            val result = dataSource(synchronizer).createProposal(account, pqSend())
 
-            assertEquals(PqRecipientRefusal.MAINNET, assertIs<PqRecipientRefusedException>(thrown.cause).refusal)
-            coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
+            assertIs<WalletAddress.PqTransparent>(result.destination)
+            coVerify(exactly = 1) { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) }
         }
 
     @Test
@@ -110,7 +109,7 @@ class ProposalDataSourcePqRecipientTest {
         }
 
     @Test
-    fun aZip321RequestToAPqOnlyAddressIsRefusedOnMainnet() =
+    fun aZip321RequestToAPqOnlyAddressIsRefusedForALedgerAccount() =
         runBlocking {
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Mainnet }
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
@@ -119,10 +118,10 @@ class ProposalDataSourcePqRecipientTest {
 
             val thrown =
                 assertFailsWith<TransactionProposalNotCreatedException> {
-                    dataSource(synchronizer).createZip321Proposal(account, "zcash:$address?amount=1.5")
+                    dataSource(synchronizer).createZip321Proposal(ledgerAccount, "zcash:$address?amount=1.5")
                 }
 
-            assertIs<PqRecipientRefusedException>(thrown.cause)
+            assertEquals(PqRecipientRefusal.LEDGER, assertIs<PqRecipientRefusedException>(thrown.cause).refusal)
             coVerify(exactly = 0) { synchronizer.proposeFulfillingPaymentUri(any(), any(), any()) }
         }
 
@@ -131,7 +130,7 @@ class ProposalDataSourcePqRecipientTest {
      * one, so the backstop asks the SDK rather than trusting the caller's subtype.
      */
     @Test
-    fun aPqOnlyRecipientTypedAsUnifiedIsRefusedOnMainnetBeforeTheSdkIsAsked() =
+    fun aPqOnlyRecipientTypedAsUnifiedIsRefusedForALedgerAccountBeforeTheSdkIsAsked() =
         runBlocking {
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Mainnet }
             coEvery { synchronizer.isPqTransparentAddress(RECIPIENT) } returns true
@@ -140,18 +139,18 @@ class ProposalDataSourcePqRecipientTest {
             val refusals =
                 listOf(
                     assertFailsWith<TransactionProposalNotCreatedException> {
-                        dataSource.createProposal(account, send())
+                        dataSource.createProposal(ledgerAccount, send())
                     },
                     assertFailsWith<TransactionProposalNotCreatedException> {
-                        dataSource.createExactInputProposal(account, send(), mockk())
+                        dataSource.createExactInputProposal(ledgerAccount, send(), mockk())
                     },
                     assertFailsWith<TransactionProposalNotCreatedException> {
-                        dataSource.createExactOutputProposal(account, send(), mockk())
+                        dataSource.createExactOutputProposal(ledgerAccount, send(), mockk())
                     },
                 )
 
             refusals.forEach {
-                assertEquals(PqRecipientRefusal.MAINNET, assertIs<PqRecipientRefusedException>(it.cause).refusal)
+                assertEquals(PqRecipientRefusal.LEDGER, assertIs<PqRecipientRefusedException>(it.cause).refusal)
             }
             coVerify(exactly = 0) { synchronizer.proposeTransfer(any(), any(), any(), any(), any()) }
         }
@@ -177,18 +176,24 @@ class ProposalDataSourcePqRecipientTest {
         }
 
     @Test
-    fun aMemoNoteDepositToAPqOnlyVaultIsRefusedOnMainnetBeforeTheSdkIsAsked() =
+    fun aMemoNoteDepositToAPqOnlyVaultIsRefusedForAKeystoneAccount() =
         runBlocking {
+            val keystoneAccount =
+                mockk<KeystoneAccount> {
+                    every { sdkAccount } returns mockk(relaxed = true)
+                    every { isSpendable } returns true
+                }
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Mainnet }
             coEvery { synchronizer.validateAddress(VAULT) } returns AddressType.Unified
             coEvery { synchronizer.isPqTransparentAddress(VAULT) } returns true
 
             val thrown =
                 assertFailsWith<TransactionProposalNotCreatedException> {
-                    dataSource(synchronizer).createExactInputMemoNoteProposal(account, memoNoteRequest(), mockk())
+                    dataSource(synchronizer)
+                        .createExactInputMemoNoteProposal(keystoneAccount, memoNoteRequest(), mockk())
                 }
 
-            assertEquals(PqRecipientRefusal.MAINNET, assertIs<PqRecipientRefusedException>(thrown.cause).refusal)
+            assertEquals(PqRecipientRefusal.KEYSTONE, assertIs<PqRecipientRefusedException>(thrown.cause).refusal)
             coVerify(exactly = 0) { synchronizer.proposeFulfillingPaymentUri(any(), any(), any()) }
         }
 

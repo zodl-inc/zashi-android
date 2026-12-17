@@ -11,10 +11,13 @@ import kotlinx.coroutines.flow.Flow
  */
 
 /**
- * Whether the PQ migration is reachable. Debug builds only: the move runs on the real SDK, but users must not reach it
- * before it ships.
+ * Whether the PQ migration is reachable in every build. Its entry points still wait for the NU8 height, on every
+ * network, in [co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase].
  */
-val PQ_MIGRATION_ENABLED: Boolean = BuildConfig.DEBUG
+const val PQ_MIGRATION_ENABLED = true
+
+/** Whether the debug-only PQ tools (the spending warning simulation, the resets) are available: debug builds only. */
+val PQ_TEST_TOOLS_ENABLED: Boolean = BuildConfig.DEBUG
 
 /**
  * Whether the synchronizer is wrapped in the SDK's PQ mock, which fakes the move for debug tooling; what that means for

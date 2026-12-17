@@ -63,9 +63,7 @@ import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.appbar.ZashiMainTopAppBarState
 import co.electriccoin.zcash.ui.common.appbar.ZashiTopAppbar
-import co.electriccoin.zcash.ui.common.model.NetworkDimension
 import co.electriccoin.zcash.ui.common.model.Spendability
-import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.isBelowPqTransparentMinimum
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
@@ -435,7 +433,7 @@ fun SendButton(
                     amountState.value.getValue().isNotBlank() &&
                     !selectedAccount.isZeroValueSendBlocked(amountState.zatoshi) &&
                     selectedAccount.canSpend(amountState.zatoshi) == true &&
-                    recipientAddressState.allowsPqSend(selectedAccount, isMainnetBuild(), amountState.zatoshi) &&
+                    recipientAddressState.allowsPqSend(selectedAccount, amountState.zatoshi) &&
                     memoState.allowsSendTo(recipientAddressState)
         )
 
@@ -540,7 +538,7 @@ fun SendFormAddressTextField(
         Spacer(modifier = Modifier.height(ZcashTheme.dimens.spacingSmall))
 
         val recipientAddressValue = recipientAddressState.address
-        val recipientAddressError = recipientAddressState.error(selectedAccount, isMainnetBuild())?.getValue()
+        val recipientAddressError = recipientAddressState.error(selectedAccount)?.getValue()
 
         ZashiTextField(
             singleLine = true,
@@ -988,6 +986,3 @@ private fun SendFailure(
         modifier = modifier
     )
 }
-
-/** Whether this build runs on mainnet, where a PQ-only recipient is refused for now. */
-private fun isMainnetBuild(): Boolean = VersionInfo.NETWORK_DIMENSION == NetworkDimension.MAINNET
