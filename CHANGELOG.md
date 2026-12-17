@@ -9,6 +9,9 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- OHTTP: the post-quantum path is switched per network by app-config 1.4.0 (`PQ_ENABLED_MAINNET`,
+  `PQ_ENABLED_TESTNET`) instead of a build constant. It stays off for a network whose post-quantum values are missing
+  or invalid, with one warning.
 - [MOB-3000] Connecting a Ledger now ends with an address check. Zodl shows the account's private (shielded) and public
   (transparent) addresses in full and asks the Ledger to show its own. Nothing is added or reconnected until the
   Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the

@@ -130,7 +130,7 @@ class ZcashApplication : CoroutineApplication() {
      * The app calls this before [preloadSdkNativeLibrary] and before Koin, so OHTTP is installed at cold start
      * without blocking the main thread. The values come from the `app-config` dependency; a network whose
      * values are empty has OHTTP off and behaves as Public only. The post-quantum values come from
-     * [OhttpPostQuantumAppConfig] and reach the SDK only with [OhttpBuildConfiguration.POST_QUANTUM_ENABLED] on.
+     * [OhttpPostQuantumAppConfig] and reach the SDK only with the network's switch on and valid values.
      */
     private fun configureOhttp() {
         OhttpBuildConfiguration.install(
@@ -143,6 +143,7 @@ class ZcashApplication : CoroutineApplication() {
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_MAINNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_MAINNET,
                     postQuantum = OhttpPostQuantumAppConfig.mainnet,
+                    postQuantumEnabled = OhttpPostQuantumAppConfig.MAINNET_ENABLED,
                 ),
             testnet =
                 OhttpBuildConfiguration.NetworkValues(
@@ -153,6 +154,7 @@ class ZcashApplication : CoroutineApplication() {
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_TESTNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_TESTNET,
                     postQuantum = OhttpPostQuantumAppConfig.testnet,
+                    postQuantumEnabled = OhttpPostQuantumAppConfig.TESTNET_ENABLED,
                 ),
         )
     }

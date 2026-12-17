@@ -106,7 +106,8 @@ class OhttpBuildConfigurationTest {
 
     @Test
     fun thePostQuantumPathIsOffByDefault() {
-        assertFalse(OhttpBuildConfiguration.POST_QUANTUM_ENABLED)
+        assertFalse(mainnet.postQuantumEnabled)
+        assertFalse(NetworkValues("", "", "", "", postQuantum = POST_QUANTUM).postQuantumEnabled)
         assertTrue(mainnet.postQuantum.isEmpty())
         assertNull(mainnet.copy(postQuantum = OhttpPostQuantumAppConfig.mainnet).postQuantumValues())
         assertNull(testnet.copy(postQuantum = OhttpPostQuantumAppConfig.testnet).postQuantumValues())
@@ -115,10 +116,24 @@ class OhttpBuildConfigurationTest {
 
     @Test
     fun thePackageValuesAreEmptyOrWellFormed() {
-        // app-config 1.3.0 carries the post-quantum values of a network or none of them: either way the build
-        // must not hold a partial or malformed group.
+        // app-config carries the post-quantum values of a network or none of them: either way the build must not
+        // hold a partial or malformed group.
         listOf(OhttpPostQuantumAppConfig.mainnet, OhttpPostQuantumAppConfig.testnet).forEach { values ->
             assertTrue(values.isEmpty() || values.refusal() == null, values.refusal() ?: "")
+        }
+    }
+
+    @Test
+    fun aSwitchOfThePackageIsOnOnlyWithValidValues() {
+        // app-config sets PQ_ENABLED_<NET> only for a network whose release carries its version 2 values.
+        listOf(
+            OhttpPostQuantumAppConfig.MAINNET_ENABLED to OhttpPostQuantumAppConfig.mainnet,
+            OhttpPostQuantumAppConfig.TESTNET_ENABLED to OhttpPostQuantumAppConfig.testnet,
+        ).forEach { (enabled, values) ->
+            if (enabled) {
+                assertFalse(values.isEmpty())
+                assertNull(values.refusal(), values.refusal() ?: "")
+            }
         }
     }
 
@@ -126,29 +141,44 @@ class OhttpBuildConfigurationTest {
     fun withThePostQuantumPathOffItsValuesChangeNothing() {
         val withValues = mainnet.copy(postQuantum = POST_QUANTUM)
         val testnetWithValues = testnet.copy(postQuantum = POST_QUANTUM)
-        assertNull(withValues.postQuantumValues(enabled = false))
-        assertEquals(
-            OhttpBuildConfiguration.of(mainnet, testnet, postQuantumEnabled = false),
-            OhttpBuildConfiguration.of(withValues, testnetWithValues, postQuantumEnabled = false),
-        )
+        assertNull(withValues.postQuantumValues())
+        assertNull(withValues.copy(postQuantumEnabled = false).postQuantumValues())
         assertEquals(
             OhttpBuildConfiguration.of(mainnet, testnet),
             OhttpBuildConfiguration.of(withValues, testnetWithValues),
         )
-        // Post-quantum values alone never turn OHTTP on for a network.
-        assertNull(OhttpBuildConfiguration.of(none.copy(postQuantum = POST_QUANTUM), none, postQuantumEnabled = true))
+        // Post-quantum values alone never turn OHTTP on for a network, even with the switch on.
+        assertNull(
+            OhttpBuildConfiguration.of(none.copy(postQuantum = POST_QUANTUM, postQuantumEnabled = true), none)
+        )
     }
 
     @Test
     fun withThePostQuantumPathOnItsValuesGoToTheSdk() {
-        val withValues = mainnet.copy(postQuantum = POST_QUANTUM)
-        assertEquals(POST_QUANTUM, withValues.postQuantumValues(enabled = true))
-        assertNull(mainnet.postQuantumValues(enabled = true))
+        val withValues = mainnet.copy(postQuantum = POST_QUANTUM, postQuantumEnabled = true)
+        assertEquals(POST_QUANTUM, withValues.postQuantumValues())
         // The SDK has no post-quantum parameter yet: the rest of the configuration stays as it is.
         assertEquals(
-            OhttpBuildConfiguration.of(mainnet, testnet, postQuantumEnabled = false),
-            OhttpBuildConfiguration.of(withValues, testnet, postQuantumEnabled = true),
+            OhttpBuildConfiguration.of(mainnet, testnet),
+            OhttpBuildConfiguration.of(withValues, testnet),
         )
+    }
+
+    @Test
+    fun withThePostQuantumPathOnButNoValuesItStaysOff() {
+        assertNull(mainnet.copy(postQuantumEnabled = true).postQuantumValues())
+        val blank = PostQuantumValues(pqFloor = " ")
+        assertNull(mainnet.copy(postQuantum = blank, postQuantumEnabled = true).postQuantumValues())
+    }
+
+    @Test
+    fun eachNetworkFollowsItsOwnSwitch() {
+        val mainnetOn = mainnet.copy(postQuantum = POST_QUANTUM, postQuantumEnabled = true)
+        val testnetOff = testnet.copy(postQuantum = POST_QUANTUM, postQuantumEnabled = false)
+        assertEquals(POST_QUANTUM, mainnetOn.postQuantumValues())
+        assertNull(testnetOff.postQuantumValues())
+        assertNull(mainnetOn.copy(postQuantumEnabled = false).postQuantumValues())
+        assertEquals(POST_QUANTUM, testnetOff.copy(postQuantumEnabled = true).postQuantumValues())
     }
 
     @Test
@@ -164,7 +194,7 @@ class OhttpBuildConfigurationTest {
                 relayWeightsPublicKeyPq = "${POST_QUANTUM.relayWeightsPublicKeyPq.uppercase()} ",
             )
         assertEquals(POST_QUANTUM, written.normalized())
-        assertEquals(POST_QUANTUM, mainnet.copy(postQuantum = written).postQuantumValues(enabled = true))
+        assertEquals(POST_QUANTUM, mainnet.copy(postQuantum = written, postQuantumEnabled = true).postQuantumValues())
         assertTrue(PostQuantumValues(pqFloor = " ", minSigningGeneration = "").normalized().isEmpty())
     }
 
@@ -178,7 +208,7 @@ class OhttpBuildConfigurationTest {
             )
         assertNull(minimal.refusal())
         assertNull(minimal.copy(pqFloor = "none", minSigningGeneration = "0").refusal())
-        assertEquals(minimal, mainnet.copy(postQuantum = minimal).postQuantumValues(enabled = true))
+        assertEquals(minimal, mainnet.copy(postQuantum = minimal, postQuantumEnabled = true).postQuantumValues())
     }
 
     @Test
@@ -221,20 +251,21 @@ class OhttpBuildConfigurationTest {
             val refusal = assertNotNull(values.refusal(), "accepted: $expected")
             assertTrue(refusal.startsWith(expected), refusal)
             listOf(ed, pq, POST_QUANTUM.relayWeightsPublicKeyPq).forEach { assertFalse(refusal.contains(it), refusal) }
-            assertNull(mainnet.copy(postQuantum = values).postQuantumValues(enabled = true), expected)
+            val switchedOn = mainnet.copy(postQuantum = values, postQuantumEnabled = true)
+            assertNull(switchedOn.postQuantumValues(), expected)
             // The rest of the configuration stays as it is.
             assertEquals(
-                OhttpBuildConfiguration.of(mainnet, none, postQuantumEnabled = false),
-                OhttpBuildConfiguration.of(mainnet.copy(postQuantum = values), none, postQuantumEnabled = true),
+                OhttpBuildConfiguration.of(mainnet, none),
+                OhttpBuildConfiguration.of(switchedOn, none),
             )
         }
     }
 
     @Test
     fun thePostQuantumValuesAreNeverShown() {
-        val values = mainnet.copy(postQuantum = POST_QUANTUM)
+        val values = mainnet.copy(postQuantum = POST_QUANTUM, postQuantumEnabled = true)
         val shown =
-            listOf(values, POST_QUANTUM, POST_QUANTUM.normalized(), OhttpBuildConfiguration.of(values, none, true))
+            listOf(values, POST_QUANTUM, POST_QUANTUM.normalized(), OhttpBuildConfiguration.of(values, none))
                 .joinToString()
         listOf(
             POST_QUANTUM.signingPublicKeyV2Ed25519,
