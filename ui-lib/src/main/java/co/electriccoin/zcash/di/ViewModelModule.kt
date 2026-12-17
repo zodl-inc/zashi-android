@@ -48,6 +48,7 @@ import co.electriccoin.zcash.ui.screen.flexa.FlexaViewModel
 import co.electriccoin.zcash.ui.screen.home.HomeVM
 import co.electriccoin.zcash.ui.screen.home.backup.WalletBackupDetailViewModel
 import co.electriccoin.zcash.ui.screen.home.backup.WalletBackupInfoViewModel
+import co.electriccoin.zcash.ui.screen.home.disconnected.WalletDisconnectedInfoVM
 import co.electriccoin.zcash.ui.screen.home.reporting.CrashReportOptInViewModel
 import co.electriccoin.zcash.ui.screen.home.restoring.WalletRestoringInfoViewModel
 import co.electriccoin.zcash.ui.screen.home.shieldfunds.ShieldFundsInfoVM
@@ -184,6 +185,7 @@ val viewModelModule =
         viewModelOf(::WalletBackupDetailViewModel)
         viewModelOf(::ErrorVM)
         viewModelOf(::SyncErrorVM)
+        viewModelOf(::WalletDisconnectedInfoVM)
         viewModelOf(::SpendableBalanceVM)
         viewModelOf(::BalanceBreakdownVM)
         viewModelOf(::CrashReportOptInViewModel)

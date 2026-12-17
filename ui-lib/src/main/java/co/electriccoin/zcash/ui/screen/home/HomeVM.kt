@@ -34,7 +34,7 @@ import co.electriccoin.zcash.ui.screen.home.backup.WalletBackupMessageState
 import co.electriccoin.zcash.ui.screen.home.coinholderpolling.CoinholderPollingMessageState
 import co.electriccoin.zcash.ui.screen.home.currency.EnableCurrencyConversionMessageState
 import co.electriccoin.zcash.ui.screen.home.disconnected.WalletDisconnectedInfo
-import co.electriccoin.zcash.ui.screen.home.disconnected.WalletDisconnectedMessageState
+import co.electriccoin.zcash.ui.screen.home.disconnected.walletDisconnectedMessageState
 import co.electriccoin.zcash.ui.screen.home.error.WalletErrorMessageState
 import co.electriccoin.zcash.ui.screen.home.ohttpoptin.OhttpOptInMessageState
 import co.electriccoin.zcash.ui.screen.home.pqmigration.PqMigrationMessageState
@@ -244,8 +244,9 @@ class HomeVM(
                 )
             }
 
-            HomeMessageData.Disconnected -> {
-                WalletDisconnectedMessageState(
+            is HomeMessageData.Disconnected -> {
+                walletDisconnectedMessageState(
+                    problem = data.problem,
                     onClick = ::onWalletDisconnectedMessageClick
                 )
             }

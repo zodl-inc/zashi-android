@@ -2,15 +2,18 @@ package co.electriccoin.zcash.ui.screen.balances.spendable
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import cash.z.ecc.sdk.extension.typicalFee
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.datasource.WalletSnapshotDataSource
 import co.electriccoin.zcash.ui.common.model.LoadedAccountBalances
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.isPending
+import co.electriccoin.zcash.ui.common.repository.isSyncingFor
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionsUseCase
 import co.electriccoin.zcash.ui.common.usecase.ListTransactionData
 import co.electriccoin.zcash.ui.common.usecase.ShieldFundsUseCase
@@ -24,7 +27,9 @@ import co.electriccoin.zcash.ui.util.CURRENCY_TICKER
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class SpendableBalanceVM(
@@ -32,13 +37,30 @@ class SpendableBalanceVM(
     getTransactions: GetTransactionsUseCase,
     private val navigationRouter: NavigationRouter,
     private val shieldFunds: ShieldFundsUseCase,
+    walletSnapshotDataSource: WalletSnapshotDataSource,
 ) : ViewModel() {
+    private val statuses = walletSnapshotDataSource.observe().map { it?.status }
+
+    /**
+     * The SDK refuses to shield while the wallet is behind the chain tip, so Shield is disabled while it syncs, and
+     * once the sync has kept going for [co.electriccoin.zcash.ui.common.repository.SYNC_NOTICE_DELAY] the sheet says
+     * why.
+     */
+    private val shieldSync =
+        combine(
+            statuses.map { it == Synchronizer.Status.SYNCING }.distinctUntilChanged(),
+            statuses.isSyncingFor(),
+        ) { isSyncing, isNoticeDue ->
+            ShieldSync(isSyncing = isSyncing, isNoticeDue = isSyncing && isNoticeDue)
+        }
+
     val state =
         combine(
             accountDataSource.selectedAccount,
-            getTransactions.observe()
-        ) { account, transactions ->
-            createState(account, transactions)
+            getTransactions.observe(),
+            shieldSync,
+        ) { account, transactions, sync ->
+            createState(account, transactions, sync)
         }.filterNotNull()
             .stateIn(
                 scope = viewModelScope,
@@ -49,29 +71,41 @@ class SpendableBalanceVM(
                             accountDataSource.allAccounts.value
                                 .orEmpty()
                                 .firstOrNull { it.isSelected },
-                        transactions = null
+                        transactions = null,
+                        sync =
+                            ShieldSync(
+                                isSyncing =
+                                    walletSnapshotDataSource.observe().value?.status ==
+                                        Synchronizer.Status.SYNCING,
+                                isNoticeDue = false
+                            )
                     )
             )
 
     @Suppress("ReturnCount")
-    private fun createState(account: WalletAccount?, transactions: List<ListTransactionData>?): SpendableBalanceState? {
+    private fun createState(
+        account: WalletAccount?,
+        transactions: List<ListTransactionData>?,
+        sync: ShieldSync,
+    ): SpendableBalanceState? {
         if (account == null) return null
         val balances = account.loadedBalances ?: return null
         val canShield = account.isSpendable && balances.isShieldingAvailable
         return SpendableBalanceState(
             title = stringRes(R.string.balances_spendableBalance_title),
-            message = createMessage(balances, transactions, canShield),
+            message = createMessage(balances, transactions, canShield, sync),
             positive = createPositiveButton(canShield),
             onBack = ::onBack,
             rows = createInfoRows(balances, transactions),
-            shieldButton = createShieldButtonState(balances, canShield)
+            shieldButton = createShieldButtonState(balances, canShield, sync)
         )
     }
 
     private fun createMessage(
         balances: LoadedAccountBalances,
         transactions: List<ListTransactionData>?,
-        canShield: Boolean
+        canShield: Boolean,
+        sync: ShieldSync,
     ): StringResource {
         val pending =
             when {
@@ -94,12 +128,16 @@ class SpendableBalanceVM(
             }
 
         val shielding =
-            stringRes(
-                R.string.balances_infoShielding,
-                CURRENCY_TICKER,
-                stringRes(Zatoshi.typicalFee, HIDDEN),
-                CURRENCY_TICKER
-            ).takeIf { canShield }
+            if (sync.isNoticeDue) {
+                stringRes(R.string.balances_shieldAfterSync)
+            } else {
+                stringRes(
+                    R.string.balances_infoShielding,
+                    CURRENCY_TICKER,
+                    stringRes(Zatoshi.typicalFee, HIDDEN),
+                    CURRENCY_TICKER
+                )
+            }.takeIf { canShield }
 
         return if (pending != null && shielding != null) {
             pending + stringRes("\n\n") + shielding
@@ -160,14 +198,22 @@ class SpendableBalanceVM(
 
     private fun createShieldButtonState(
         balances: LoadedAccountBalances,
-        canShield: Boolean
+        canShield: Boolean,
+        sync: ShieldSync,
     ): SpendableBalanceShieldButtonState? =
         SpendableBalanceShieldButtonState(
             amount = balances.transparentBalance,
-            onShieldClick = ::onShieldClick
+            onShieldClick = ::onShieldClick,
+            isEnabled = !sync.isSyncing
         ).takeIf { canShield }
 
     private fun onBack() = navigationRouter.back()
 
     private fun onShieldClick() = shieldFunds(closeCurrentScreen = true)
 }
+
+/** [isNoticeDue]: the sync has kept going for the notice delay. */
+private data class ShieldSync(
+    val isSyncing: Boolean,
+    val isNoticeDue: Boolean,
+)

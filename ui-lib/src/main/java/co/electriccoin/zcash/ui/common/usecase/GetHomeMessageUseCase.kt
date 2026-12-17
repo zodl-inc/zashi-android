@@ -12,12 +12,16 @@ import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.WalletSnapshot
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.CrashReportingStorageProvider
+import co.electriccoin.zcash.ui.common.provider.NetworkConnectivityProvider
+import co.electriccoin.zcash.ui.common.repository.ConnectionProblem
+import co.electriccoin.zcash.ui.common.repository.DISCONNECTED_GRACE
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.HomeMessageCacheRepository
 import co.electriccoin.zcash.ui.common.repository.HomeMessageData
 import co.electriccoin.zcash.ui.common.repository.MigrationHomeMessage
 import co.electriccoin.zcash.ui.common.repository.RuntimeMessage
 import co.electriccoin.zcash.ui.common.repository.isDisconnectedFor
+import co.electriccoin.zcash.ui.common.repository.isHeldFor
 import co.electriccoin.zcash.ui.common.voting.VotingHomeMessageSource
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import kotlinx.coroutines.CancellationException
@@ -53,6 +57,7 @@ class GetHomeMessageUseCase(
     private val votingHomeMessageSource: VotingHomeMessageSource,
     private val observeOhttpOptInVisible: ObserveOhttpOptInVisibleUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
+    private val networkConnectivityProvider: NetworkConnectivityProvider,
 ) {
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun observe(): Flow<HomeMessageData?> =
@@ -130,13 +135,15 @@ class GetHomeMessageUseCase(
                 }
 
                 isShieldFundsMessageEligible(account) -> {
-                    messageAvailabilityDataSource.canShowShieldMessage
-                        .map { canShowShieldMessage ->
-                            when {
-                                !canShowShieldMessage -> null
-                                else -> HomeMessageData.ShieldFunds(transparentBalance)
-                            }
+                    combine(
+                        messageAvailabilityDataSource.canShowShieldMessage,
+                        observeIsSyncing(),
+                    ) { canShowShieldMessage, isSyncing ->
+                        when {
+                            !canShowShieldMessage -> null
+                            else -> HomeMessageData.ShieldFunds(transparentBalance, isShieldEnabled = !isSyncing)
                         }
+                    }
                 }
 
                 else -> {
@@ -145,13 +152,29 @@ class GetHomeMessageUseCase(
             }
         }
 
+    /** The SDK refuses to shield while the wallet is behind the chain tip, so Shield waits while it syncs. */
+    private fun observeIsSyncing(): Flow<Boolean> =
+        walletSnapshotDataSource
+            .observe()
+            .map { it?.status == Synchronizer.Status.SYNCING }
+            .distinctUntilChanged()
+
     private data class RuntimeMessageInputs(
         val shieldFunds: HomeMessageData.ShieldFunds?,
         val migration: MigrationHomeMessage?,
         val account: WalletAccount?,
         val walletSnapshot: WalletSnapshot,
-        /** [WalletSnapshot.status] DISCONNECTED for the shared grace (see [observeRuntimeMessage]). */
+        val connection: ConnectionInputs,
+    )
+
+    /** What [disconnectedMessageFor] needs, gathered in [observeRuntimeMessage]. */
+    private data class ConnectionInputs(
+        /** [WalletSnapshot.status] DISCONNECTED for the shared grace. */
         val isDisconnectedSustained: Boolean,
+        /** The phone offline for the same grace. */
+        val isOfflineSustained: Boolean,
+        /** The phone online right now. */
+        val isOnline: Boolean,
     )
 
     /**
@@ -176,9 +199,15 @@ class GetHomeMessageUseCase(
          * treats the status as a connectivity edge.
          */
         val snapshots = walletSnapshotDataSource.observe().filterNotNull()
+        val online = networkConnectivityProvider.observeOnline()
         val snapshotsWithGrace =
-            combine(snapshots, snapshots.map { it.status }.isDisconnectedFor()) { snapshot, sustained ->
-                snapshot to sustained
+            combine(
+                snapshots,
+                snapshots.map { it.status }.isDisconnectedFor(),
+                online.map { !it }.isHeldFor(DISCONNECTED_GRACE),
+                online,
+            ) { snapshot, disconnectedSustained, offlineSustained, isOnline ->
+                snapshot to ConnectionInputs(disconnectedSustained, offlineSustained, isOnline)
             }
         return channelFlow {
             var firstSyncingMessage: HomeMessageData.Syncing? = null
@@ -187,8 +216,8 @@ class GetHomeMessageUseCase(
                 migrationHomeMessageSource.observe(),
                 accountDataSource.selectedAccount,
                 snapshotsWithGrace,
-            ) { sf, mig, acc, (ws, disconnectedSustained) ->
-                RuntimeMessageInputs(sf, mig, acc, ws, disconnectedSustained)
+            ) { sf, mig, acc, (ws, connection) ->
+                RuntimeMessageInputs(sf, mig, acc, ws, connection)
             }.collect { inputs ->
                 val shieldFundsMessage = inputs.shieldFunds
                 val migrationMessage = inputs.migration
@@ -207,7 +236,11 @@ class GetHomeMessageUseCase(
                 // Connectivity/sync states outrank migration: a user can't act on the migration banner
                 // while the wallet is disconnected, erroring, or still syncing.
                 val message =
-                    createDisconnectedMessage(inputs.isDisconnectedSustained)
+                    disconnectedMessageFor(
+                        isDisconnectedSustained = inputs.connection.isDisconnectedSustained,
+                        isOfflineSustained = inputs.connection.isOfflineSustained,
+                        isOnline = inputs.connection.isOnline,
+                    )
                         ?: createSynchronizerErrorMessage(walletSnapshot)
                         ?: createSyncingMessage(
                             walletSnapshot,
@@ -276,10 +309,6 @@ class GetHomeMessageUseCase(
 
         return HomeMessageData.Error(walletSnapshot.synchronizerError)
     }
-
-    /** Only a DISCONNECTED status sustained for the shared grace shows the banner (a blip shows nothing). */
-    private fun createDisconnectedMessage(isDisconnectedSustained: Boolean): HomeMessageData.Disconnected? =
-        if (isDisconnectedSustained) HomeMessageData.Disconnected else null
 
     private fun createSyncingMessage(
         walletSnapshot: WalletSnapshot,
@@ -377,6 +406,25 @@ internal fun prioritizeHomeMessage(
         }
     }
 }
+
+/**
+ * The disconnected banner, or `null`. It shows once the SDK status has been DISCONNECTED, or the phone offline, for the
+ * shared [DISCONNECTED_GRACE], so a failed call or a Wi-Fi to cellular handover shows nothing. The SDK's DISCONNECTED
+ * covers both an offline phone and a server that doesn't answer, so the phone's own connection decides which one the
+ * banner names: [ConnectionProblem.OFFLINE] while the phone is offline, [ConnectionProblem.SERVER_UNREACHABLE] while
+ * it is online. Offline wins while both hold.
+ */
+internal fun disconnectedMessageFor(
+    isDisconnectedSustained: Boolean,
+    isOfflineSustained: Boolean,
+    isOnline: Boolean,
+): HomeMessageData.Disconnected? =
+    when {
+        isOfflineSustained -> HomeMessageData.Disconnected(ConnectionProblem.OFFLINE)
+        !isDisconnectedSustained -> null
+        isOnline -> HomeMessageData.Disconnected(ConnectionProblem.SERVER_UNREACHABLE)
+        else -> HomeMessageData.Disconnected(ConnectionProblem.OFFLINE)
+    }
 
 /**
  * Whether [account] may be offered the shield-funds message: it must be able to spend, since

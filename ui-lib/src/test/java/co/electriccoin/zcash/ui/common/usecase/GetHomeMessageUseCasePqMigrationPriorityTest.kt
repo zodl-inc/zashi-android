@@ -1,6 +1,7 @@
 package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.Zatoshi
+import co.electriccoin.zcash.ui.common.repository.ConnectionProblem
 import co.electriccoin.zcash.ui.common.repository.HomeMessageData
 import co.electriccoin.zcash.ui.common.repository.MigrationHomeMessage
 import co.electriccoin.zcash.ui.common.repository.RuntimeMessage
@@ -60,7 +61,8 @@ class GetHomeMessageUseCasePqMigrationPriorityTest {
             HomeMessageData.Syncing(0.4f),
             HomeMessageData.Resyncing(0.4f),
             HomeMessageData.Restoring(isSpendable = true, progress = 0.4f),
-            HomeMessageData.Disconnected,
+            HomeMessageData.Disconnected(ConnectionProblem.OFFLINE),
+            HomeMessageData.Disconnected(ConnectionProblem.SERVER_UNREACHABLE),
             HomeMessageData.Updating,
         ).forEach { status -> assertEquals(status, message(runtime = status)) }
     }

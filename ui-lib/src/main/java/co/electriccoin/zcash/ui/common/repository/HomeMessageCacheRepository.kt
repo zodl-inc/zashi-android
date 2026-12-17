@@ -58,7 +58,10 @@ sealed interface HomeMessageData {
         val synchronizerError: SynchronizerError
     ) : RuntimeMessage()
 
-    data object Disconnected : RuntimeMessage()
+    /** The wallet can't sync: [problem] says whether the phone is offline or the server doesn't answer. */
+    data class Disconnected(
+        val problem: ConnectionProblem
+    ) : RuntimeMessage()
 
     data class Restoring(
         val isSpendable: Boolean,
@@ -75,8 +78,13 @@ sealed interface HomeMessageData {
 
     data object Updating : RuntimeMessage()
 
+    /**
+     * [isShieldEnabled] is `false` while the wallet syncs: the SDK refuses to shield while the wallet is behind the
+     * chain tip, so the banner stays but its Shield button waits for the sync.
+     */
     data class ShieldFunds(
-        val zatoshi: Zatoshi
+        val zatoshi: Zatoshi,
+        val isShieldEnabled: Boolean = true,
     ) : RuntimeMessage()
 
     /**
