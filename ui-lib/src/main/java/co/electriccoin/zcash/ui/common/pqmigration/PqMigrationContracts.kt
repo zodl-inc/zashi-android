@@ -11,20 +11,17 @@ import kotlinx.coroutines.flow.Flow
  */
 
 /**
- * Whether the PQ migration is reachable and the synchronizer is wrapped in the PQ mock. Debug builds only: until core
- * supports PQ transparent funds the flow runs on a mock, so users must not reach it.
- *
- * RUST-PQ(mock): replace with a real flag (the NU8 height, a remote switch) once the Rust-backed implementation lands.
+ * Whether the PQ migration is reachable. Debug builds only: the move runs on the real SDK, but users must not reach it
+ * before it ships.
  */
 val PQ_MIGRATION_ENABLED: Boolean = BuildConfig.DEBUG
 
 /**
- * Whether the synchronizer is wrapped in the PQ mock; what that means for PQ availability is described on
- * [co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase].
- *
- * RUST-PQ(mock): false once `SdkSynchronizer` is Rust-backed; then the use case waits for the NU8 height.
+ * Whether the synchronizer is wrapped in the SDK's PQ mock, which fakes the move for debug tooling; what that means for
+ * PQ availability is described on [co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase]. Off: the move
+ * runs on the real synchronizer and PQ waits for the NU8 height.
  */
-val PQ_MOCK_ENABLED: Boolean = PQ_MIGRATION_ENABLED
+const val PQ_MOCK_ENABLED = false
 
 /** Installs the PQ migration destinations into the wallet nav graph. */
 interface PqMigrationNavContributor {

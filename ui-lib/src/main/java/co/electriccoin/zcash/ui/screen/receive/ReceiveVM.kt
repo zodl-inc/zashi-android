@@ -33,6 +33,7 @@ import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Transparent
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType.Unified
 import co.electriccoin.zcash.ui.screen.receive.info.ShieldedAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.receive.info.TransparentAddressInfoArgs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,10 +62,20 @@ class ReceiveVM(
     private val pqAddress =
         isPqAvailable.observe().flatMapLatest { isAvailable ->
             if (isAvailable) {
-                flow { emit(runCatching { pqMigrationEntry.getPqAddress() }.getOrNull()) }
+                flow { emit(getPqAddressOrNull()) }
             } else {
                 flowOf<String?>(null)
             }
+        }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun getPqAddressOrNull(): String? =
+        try {
+            pqMigrationEntry.getPqAddress()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
 
     internal val state =

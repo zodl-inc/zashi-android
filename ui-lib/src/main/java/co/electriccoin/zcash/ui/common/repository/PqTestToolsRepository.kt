@@ -14,12 +14,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 
 /**
- * What the debug menu fakes for the PQ spending warning (MOB-2986) while core cannot spend PQ transparent funds.
- *
- * RUST-PQ(spend-input) test only: remove with the real detection.
+ * What the debug menu forces for the PQ spending warning (MOB-2986), on top of the real detection from the proposal and
+ * the account's balances, so testers can see the warning without holding PQ transparent funds. Test only.
  */
 enum class PqSpendSimulation {
-    /** The warning follows the proposal, which never reports PQ inputs yet. */
+    /** No override: the warning follows the proposal and the account's balances. */
     OFF,
 
     /** Every Send, Pay and Swap from ZEC shows the warning as if PQ transparent funds alone paid for it. */
@@ -30,8 +29,10 @@ enum class PqSpendSimulation {
 }
 
 /**
- * Debug-only tools so a tester can repeat the PQ flows and see what core cannot produce yet. Everything is inert when
- * [PQ_MIGRATION_ENABLED] is false: the simulation stays [PqSpendSimulation.OFF] and the actions do nothing.
+ * Debug-only tools so a tester can repeat the PQ flows and force states a wallet rarely reaches. Everything is inert
+ * when [PQ_MIGRATION_ENABLED] is false: the simulation stays [PqSpendSimulation.OFF] and the actions do nothing. The
+ * fail-next-move switch and the faked move act only while the PQ mock is on
+ * ([co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED]).
  */
 interface PqTestToolsRepository {
     val spendSimulation: StateFlow<PqSpendSimulation>
@@ -45,8 +46,8 @@ interface PqTestToolsRepository {
     suspend fun toggleFailNextMove()
 
     /**
-     * Forgets the faked move, the stored "banner dismissed" flag and the Select Funds choice, so the flow starts over:
-     * the Home banner comes back and the balances return to the wallet's real ones.
+     * Forgets the stored "banner dismissed" flag and the Select Funds choice, so the Home banner comes back, and, while
+     * the PQ mock is on, the faked move, so the balances return to the wallet's real ones.
      */
     suspend fun resetMock()
 }

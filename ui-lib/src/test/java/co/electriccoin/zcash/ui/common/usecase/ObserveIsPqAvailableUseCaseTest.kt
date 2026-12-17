@@ -3,10 +3,12 @@ package co.electriccoin.zcash.ui.common.usecase
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.BlockHeight
 import cash.z.ecc.android.sdk.model.ZcashNetwork
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -41,10 +43,22 @@ class ObserveIsPqAvailableUseCaseTest {
         }
 
     @Test
-    fun aTestnetSynchronizerHasPqWhileTheMockIsOn() =
+    fun aMainnetSynchronizerHasNoPqWithoutReadingTheChainTip() =
         runTest {
-            assumeTrue(PQ_MOCK_ENABLED)
-            assertEquals(true, useCaseOn(ZcashNetwork.Testnet).observe().first())
+            assumeTrue(PQ_MIGRATION_ENABLED)
+            val synchronizer = mockk<Synchronizer> { every { network } returns ZcashNetwork.Mainnet }
+            val provider =
+                mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) }
+
+            assertEquals(false, ObserveIsPqAvailableUseCase(provider).observe().first())
+            verify(exactly = 0) { synchronizer.networkHeight }
+        }
+
+    @Test
+    fun aTestnetSynchronizerWithoutAChainTipHasPqOnlyWhileTheMockIsOn() =
+        runTest {
+            assumeTrue(PQ_MIGRATION_ENABLED)
+            assertEquals(PQ_MOCK_ENABLED, useCaseOn(ZcashNetwork.Testnet).observe().first())
         }
 
     @Test

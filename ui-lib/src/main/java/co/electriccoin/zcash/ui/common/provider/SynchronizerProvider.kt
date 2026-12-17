@@ -8,7 +8,7 @@ import cash.z.ecc.android.sdk.model.AccountUuid
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.migration.MigrationSyncedHook
 import co.electriccoin.zcash.ui.common.model.SynchronizerError
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -104,13 +104,12 @@ class SynchronizerProviderImpl(
             )
 
     /**
-     * RUST-PQ(mock): drop this wrapper when `SdkSynchronizer` is Rust-backed (see zodl-android-wallet-sdk-private
-     * docs/pq-core-dependencies.md). Until then debug builds fake the PQ migration on top of the real synchronizer;
-     * release builds get the plain one. One wrapper per synchronizer, so every caller sees the same fake state.
+     * The plain synchronizer, which runs the PQ migration on the SDK, unless [PQ_MOCK_ENABLED] fakes it on top of the
+     * real one for debug tooling. One wrapper per synchronizer, so every caller sees the same fake state.
      */
     @Synchronized
     private fun withPqMock(synchronizer: Synchronizer): Synchronizer {
-        if (!PQ_MIGRATION_ENABLED) return synchronizer
+        if (!PQ_MOCK_ENABLED) return synchronizer
         val cached = pqMockOf?.takeIf { it.first === synchronizer }?.second
         return cached
             ?: PqMockSynchronizer(synchronizer, scope).also { pqMockOf = synchronizer to it }

@@ -277,7 +277,12 @@ class MigrationCompleteVMTest {
                     orchardBalanceZatoshi = 500_000L,
                     router = router,
                     getOrchardMigrationSdk = mockk { coEvery { this@mockk() } returns sdk },
-                    zashiSpendingKeyDataSource = mockk { coEvery { getZashiSeed() } returns seed },
+                    zashiSpendingKeyDataSource =
+                        mockk {
+                            coEvery { useZashiSeed<SubmitResult>(any()) } coAnswers {
+                                firstArg<suspend (FirstClassByteArray) -> SubmitResult>().invoke(seed)
+                            }
+                        },
                     proposalDataSource = proposalDataSource,
                 )
 
@@ -523,7 +528,7 @@ class MigrationCompleteVMTest {
                 AccountOperationUnsupportedException.Kind.VIEW_ONLY,
                 assertIs<AccountOperationUnsupportedException>(error.cause).kind
             )
-            coVerify(exactly = 0) { zashiSpendingKeyDataSource.getZashiSeed() }
+            coVerify(exactly = 0) { zashiSpendingKeyDataSource.useZashiSeed<Any?>(any()) }
             coVerify(exactly = 0) {
                 proposalDataSource.submitTransaction(any<Proposal>(), any(), any(), any())
             }

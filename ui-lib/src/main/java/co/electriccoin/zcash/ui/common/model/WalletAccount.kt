@@ -89,6 +89,13 @@ sealed interface WalletAccount : Comparable<WalletAccount> {
     val spendableShieldedBalance: Zatoshi?
 
     /**
+     * [spendableShieldedBalance] without the PQ transparent funds, also when payments may spend them: the figure to
+     * compare with [totalShieldedBalance]. Null while any contributing balance has not loaded yet.
+     */
+    val spendableShieldedOnlyBalance: Zatoshi?
+        get() = spendableShieldedBalance
+
+    /**
      * Pending shielded Balance. Null while any contributing balance has not loaded yet.
      */
     val pendingShieldedBalance: Zatoshi?
@@ -104,12 +111,15 @@ sealed interface WalletAccount : Comparable<WalletAccount> {
     val isShieldingAvailable: Boolean?
         get() = totalTransparentBalance?.let { it > Zatoshi(100000L) }
 
+    /**
+     * Whether everything outside the PQ transparent funds is shielded and spendable. PQ funds need no shielding, so
+     * both sides of the comparison leave them out: the total without [pqTransparentTotal] against
+     * [spendableShieldedOnlyBalance].
+     */
     val isAllShielded: Boolean?
         get() {
-            // PQ funds are neither shielded nor spendable-shielded and need no shielding, so they stay out of the
-            // comparison below; otherwise a wallet with PQ funds would never count as fully shielded.
             val totalBalance = totalBalance?.let { it - pqTransparentTotal } ?: return null
-            val spendableShieldedBalance = spendableShieldedBalance ?: return null
+            val spendableShieldedBalance = spendableShieldedOnlyBalance ?: return null
             val totalShieldedBalance = totalShieldedBalance ?: return null
             val totalTransparentBalance = totalTransparentBalance ?: return null
             val isShieldingAvailable = isShieldingAvailable ?: return null
@@ -143,6 +153,7 @@ sealed interface WalletAccount : Comparable<WalletAccount> {
                 totalShieldedBalance = totalShieldedBalance ?: return null,
                 totalTransparentBalance = totalTransparentBalance ?: return null,
                 spendableShieldedBalance = spendableShieldedBalance ?: return null,
+                spendableShieldedOnlyBalance = spendableShieldedOnlyBalance ?: return null,
                 pendingShieldedBalance = pendingShieldedBalance ?: return null,
                 isShieldedPending = isShieldedPending ?: return null,
                 isShieldingAvailable = isShieldingAvailable ?: return null,
@@ -165,6 +176,7 @@ data class LoadedAccountBalances(
     val isShieldedPending: Boolean,
     val isShieldingAvailable: Boolean,
     val transparentBalance: Zatoshi,
+    val spendableShieldedOnlyBalance: Zatoshi = spendableShieldedBalance,
 )
 
 /**
@@ -220,15 +232,19 @@ data class ZodlAccount(
     val pqTransparentBalance: PqTransparentBalance = PqTransparentBalance.ZERO,
     /**
      * Whether payments may spend the PQ transparent funds, so the spendable value of Send, Pay and Swap includes them.
-     * RUST-PQ(spend): `Synchronizer.supportsPqSpending`, false until core can select PQ inputs.
+     * It is `Synchronizer.supportsPqSpending`, true on the SDK's synchronizers: payments select PQ coins after the
+     * shielded funds and are signed with the seed. Send max and shielding never include them.
      */
     val isPqSpendingEnabled: Boolean = false,
 ) : SaplingBalanceAccount {
     override val spendableShieldedBalance: Zatoshi?
         get() =
-            super.spendableShieldedBalance?.let {
+            spendableShieldedOnlyBalance?.let {
                 if (isPqSpendingEnabled) it + pqTransparentBalance.spendable else it
             }
+
+    override val spendableShieldedOnlyBalance: Zatoshi?
+        get() = super.spendableShieldedBalance
 
     override val pqTransparentTotal: Zatoshi
         get() = pqTransparentBalance.total
