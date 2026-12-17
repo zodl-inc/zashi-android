@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
@@ -33,18 +34,32 @@ class GetHomeMessageUseCaseShieldEligibilityTest {
         assertFalse(isShieldFundsMessageEligible(viewOnly(DUST)))
     }
 
-    private fun zodl(transparent: Zatoshi) =
-        ZodlAccount(
-            sdkAccount = sdkAccount,
-            unifiedAddress = "u",
-            transparentAddress = "t",
-            saplingAddress = "s",
-            orchardBalance = null,
-            saplingBalance = null,
-            ironwoodBalance = null,
-            transparentBalance = transparent,
-            isSelected = true,
-        )
+    @Test
+    fun pqTransparentFundsAloneAreNeverOfferedShielding() {
+        assertFalse(isShieldFundsMessageEligible(zodl(Zatoshi(0L), pq = PqTransparentBalance(SHIELDABLE, SHIELDABLE))))
+    }
+
+    @Test
+    fun legacyTransparentFundsAreStillOfferedShieldingNextToPqFunds() {
+        assertTrue(isShieldFundsMessageEligible(zodl(SHIELDABLE, pq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
+        assertFalse(isShieldFundsMessageEligible(zodl(DUST, pq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
+    }
+
+    private fun zodl(
+        transparent: Zatoshi,
+        pq: PqTransparentBalance = PqTransparentBalance.ZERO
+    ) = ZodlAccount(
+        sdkAccount = sdkAccount,
+        unifiedAddress = "u",
+        transparentAddress = "t",
+        saplingAddress = "s",
+        orchardBalance = null,
+        saplingBalance = null,
+        ironwoodBalance = null,
+        transparentBalance = transparent,
+        isSelected = true,
+        pqTransparentBalance = pq,
+    )
 
     private fun viewOnly(transparent: Zatoshi) =
         ViewOnlyAccount(

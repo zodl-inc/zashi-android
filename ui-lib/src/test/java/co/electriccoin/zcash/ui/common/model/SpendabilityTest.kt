@@ -1,5 +1,6 @@
 package co.electriccoin.zcash.ui.common.model
 
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import io.mockk.every
 import io.mockk.mockk
@@ -142,11 +143,33 @@ class SpendabilityTest {
         assertTrue(account(spendable = 10, pending = 5).spendability.allowsPrimaryAction)
     }
 
+    @Test
+    fun pqTransparentFundsAloneAreSpendable() {
+        assertEquals(
+            Spendability.Some(Zatoshi(PQ)),
+            zodlAccount(pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L)), isPqSpendingEnabled = true).spendability
+        )
+    }
+
+    @Test
+    fun shieldedAndPqTransparentFundsAreSpendableTogether() {
+        assertEquals(
+            Spendability.Some(Zatoshi(SHIELDED + PQ)),
+            zodlAccount(
+                SHIELDED,
+                pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L)),
+                isPqSpendingEnabled = true
+            ).spendability
+        )
+    }
+
     private fun nothing(reason: Spendability.Nothing.Reason) = Spendability.Nothing(reason)
 
     private companion object {
         val TransparentOnly = Spendability.Nothing.Reason.TransparentOnly
         val FundsConfirming = Spendability.Nothing.Reason.FundsConfirming
         val Empty = Spendability.Nothing.Reason.Empty
+        const val SHIELDED = 300_000L
+        const val PQ = 500_000L
     }
 }

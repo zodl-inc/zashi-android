@@ -3,7 +3,8 @@ package co.electriccoin.zcash.ui.common.model
 import cash.z.ecc.android.sdk.model.Zatoshi
 
 /**
- * What an account can spend from its shielded pools right now.
+ * What an account can spend right now: its spendable shielded funds plus, while payments may spend them
+ * ([ZodlAccount.isPqSpendingEnabled]), its spendable PQ transparent funds ([WalletAccount.spendableShieldedBalance]).
  *
  * The transparent-only reason uses [WalletAccount.isShieldingAvailable], the same threshold that offers shielding
  * elsewhere in the app. The reasons do not change what Max or the primary button do (they are all "not now"); they
@@ -11,17 +12,17 @@ import cash.z.ecc.android.sdk.model.Zatoshi
  */
 sealed interface Spendability {
     /**
-     * Whether Review / Get a quote may be used: the shielded spendable balance is known and above zero. Balance driven
-     * only: syncing ([Determining]), confirming, transparent-only and empty wallets are all false, and nothing about
-     * a recipient or an amount is considered here.
+     * Whether Review / Get a quote may be used: the spendable balance ([WalletAccount.spendableShieldedBalance]) is
+     * known and above zero. Balance driven only: syncing ([Determining]), confirming, transparent-only and empty
+     * wallets are all false, and nothing about a recipient or an amount is considered here.
      */
     val allowsPrimaryAction: Boolean
         get() = this is Some
 
     /**
-     * The shielded amount that can be spent now: the amount for [Some], zero for [Nothing], and null while the
-     * balances are not known ([Determining]), when a caller must wait. Use `spendability?.shieldedSpendableOrNull()`
-     * for an account whose spendability may not exist yet.
+     * The amount that can be spent now ([WalletAccount.spendableShieldedBalance]): the amount for [Some], zero for
+     * [Nothing], and null while the balances are not known ([Determining]), when a caller must wait. Use
+     * `spendability?.shieldedSpendableOrNull()` for an account whose spendability may not exist yet.
      */
     fun shieldedSpendableOrNull(): Zatoshi? =
         when (this) {
@@ -33,7 +34,7 @@ sealed interface Spendability {
     /** The balances have not been emitted yet; the only state in which a spinner is appropriate. */
     data object Determining : Spendability
 
-    /** Nothing is spendable from the shielded pools; [reason] says why. */
+    /** Nothing is spendable; [reason] says why. */
     data class Nothing(
         val reason: Reason
     ) : Spendability {

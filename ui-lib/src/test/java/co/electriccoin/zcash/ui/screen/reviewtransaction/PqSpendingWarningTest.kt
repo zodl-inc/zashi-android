@@ -1,20 +1,17 @@
 package co.electriccoin.zcash.ui.screen.reviewtransaction
 
-import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.WalletAddress
-import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.ExactInputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
 import co.electriccoin.zcash.ui.common.model.WalletAccount
-import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.model.zodlAccount
 import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -211,23 +208,13 @@ class PqSpendingWarningTest {
         pq: Long,
         shielded: Long = SHIELDED,
         isPqSpendingEnabled: Boolean = false
-    ) = ZodlAccount(
-        sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),
-        unifiedAddress = "u",
-        transparentAddress = "t",
-        saplingAddress = "s",
-        orchardBalance = WalletBalance(Zatoshi(shielded), Zatoshi(0), Zatoshi(0)),
-        saplingBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        ironwoodBalance = WalletBalance(Zatoshi(0), Zatoshi(0), Zatoshi(0)),
-        transparentBalance = Zatoshi(0L),
-        isSelected = true,
-        pqTransparentBalance = PqTransparentBalance(spendable = Zatoshi(pq), pending = Zatoshi(0L)),
-        isPqSpendingEnabled = isPqSpendingEnabled,
+    ) = zodlAccount(
+        shielded,
+        pq = PqTransparentBalance(spendable = Zatoshi(pq), pending = Zatoshi(0L)),
+        isPqSpendingEnabled = isPqSpendingEnabled
     )
 }
 
 private const val RECIPIENT = "recipient"
 
 private const val SHIELDED = 500_000L
-
-private const val ACCOUNT_UUID_SIZE = 16
