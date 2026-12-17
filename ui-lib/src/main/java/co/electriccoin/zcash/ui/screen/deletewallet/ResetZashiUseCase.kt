@@ -1,7 +1,6 @@
 package co.electriccoin.zcash.ui.screen.deletewallet
 
 import cash.z.ecc.android.sdk.CloseableSynchronizer
-import cash.z.ecc.android.sdk.PqMockSynchronizer
 import cash.z.ecc.android.sdk.WalletCoordinator
 import co.electriccoin.zcash.preference.EncryptedPreferenceProvider
 import co.electriccoin.zcash.preference.StandardPreferenceProvider
@@ -79,11 +78,7 @@ class ResetZashiUseCase(
      */
     private suspend fun closeSynchronizer() {
         withTimeoutOrNull(CLOSE_SYNCHRONIZER_TIMEOUT) { synchronizerProvider.getSynchronizer() }
-            ?.let { sync ->
-                // RUST-PQ(mock): debug builds wrap the real synchronizer, close the wrapped one.
-                val real = (sync as? PqMockSynchronizer)?.inner ?: sync
-                (real as? CloseableSynchronizer)?.closeQuietly()
-            }
+            ?.let { sync -> (sync as? CloseableSynchronizer)?.closeQuietly() }
     }
 
     private fun deleteLocalFiles(keepFiles: Boolean) {

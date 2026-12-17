@@ -3,7 +3,6 @@ package co.electriccoin.zcash.ui.common.viewmodel
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
-import co.electriccoin.zcash.ui.common.repository.PqTestToolsRepository
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.screen.reviewtransaction.PqSpendFlow
 import co.electriccoin.zcash.ui.screen.reviewtransaction.PqSpendUse
@@ -32,7 +31,6 @@ private const val SHEET_HIDE_DELAY_MS = 350L
  */
 internal class PqSpendWarningGate(
     private val flow: PqSpendFlow,
-    private val pqTestTools: PqTestToolsRepository,
     private val warnings: PqSpendWarningRepository,
 ) {
     private val sheetFlow = MutableStateFlow<ZashiConfirmationState?>(null)
@@ -58,7 +56,7 @@ internal class PqSpendWarningGate(
     ): Boolean {
         if (isProceeding) return false
         warnings.setWarned(false)
-        val use = pqSpendUseAtInput(pqTestTools.spendSimulation.value, account, amount)
+        val use = pqSpendUseAtInput(account, amount)
         return use == null || ask(use)
     }
 

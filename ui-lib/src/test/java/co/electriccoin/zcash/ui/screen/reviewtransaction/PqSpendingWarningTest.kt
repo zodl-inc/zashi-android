@@ -12,7 +12,6 @@ import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProp
 import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.zodlAccount
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.every
@@ -125,23 +124,9 @@ class PqSpendingWarningTest {
     }
 
     @Test
-    fun the_pq_only_simulation_shows_the_warning_without_part_of() {
-        val use = proposal(pq = 0L, orchard = 1_000L).pqSpendUse(PqSpendSimulation.PQ_ONLY)
-
-        assertEquals(PqSpendUse(usesShieldedFunds = false), use)
-    }
-
-    @Test
-    fun the_shielded_plus_pq_simulation_shows_the_part_of_variant() {
-        val use = proposal(pq = 0L).pqSpendUse(PqSpendSimulation.SHIELDED_PLUS_PQ)
-
-        assertEquals(PqSpendUse(usesShieldedFunds = true), use)
-    }
-
-    @Test
-    fun with_the_simulation_off_the_real_detection_still_decides() {
-        assertNull(proposal(pq = 0L).pqSpendUse(PqSpendSimulation.OFF))
-        assertEquals(PqSpendUse(usesShieldedFunds = false), proposal(pq = 5_000L).pqSpendUse(PqSpendSimulation.OFF))
+    fun the_real_detection_decides_the_proposal_warning() {
+        assertNull(proposal(pq = 0L).pqSpendUse())
+        assertEquals(PqSpendUse(usesShieldedFunds = false), proposal(pq = 5_000L).pqSpendUse())
     }
 
     @Test
@@ -155,9 +140,7 @@ class PqSpendingWarningTest {
                     ExactOutputSwapTransactionProposal(destination, Zatoshi(1L), Memo(""), pq, mockk(relaxed = true)),
                 )
 
-            PqSpendSimulation.entries.forEach { simulation ->
-                swaps.forEach { assertNull(it.sendPqSpendUse(simulation)) }
-            }
+            swaps.forEach { assertNull(it.sendPqSpendUse()) }
         }
 
     @Test
@@ -171,48 +154,38 @@ class PqSpendingWarningTest {
                     proposal = proposal(pq = 5_000L),
                 )
 
-            assertEquals(PqSpendUse(usesShieldedFunds = false), send.sendPqSpendUse(PqSpendSimulation.OFF))
-            assertEquals(PqSpendUse(usesShieldedFunds = true), send.sendPqSpendUse(PqSpendSimulation.SHIELDED_PLUS_PQ))
+            assertEquals(PqSpendUse(usesShieldedFunds = false), send.sendPqSpendUse())
         }
-
-    @Test
-    fun theSimulationDrivesTheInputScreenWarningForAnyAccountAndAmount() {
-        assertEquals(PqSpendUse(false), pqSpendUseAtInput(PqSpendSimulation.PQ_ONLY, account = null, amount = null))
-        assertEquals(
-            PqSpendUse(true),
-            pqSpendUseAtInput(PqSpendSimulation.SHIELDED_PLUS_PQ, zodl(pq = 0L), Zatoshi(1L))
-        )
-    }
 
     @Test
     fun theInputScreenWarningStaysOffWhileCoreCannotSpendPqFunds() {
         val account = zodl(pq = 200_000L, isPqSpendingEnabled = false)
 
-        assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(10_000_000L)))
+        assertNull(pqSpendUseAtInput(account, Zatoshi(10_000_000L)))
     }
 
     @Test
     fun onceCoreSpendsPqFundsTheInputScreenComparesTheAmountWithTheShieldedFunds() {
         val account = zodl(pq = 200_000L, isPqSpendingEnabled = true)
 
-        assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(SHIELDED)))
-        assertEquals(PqSpendUse(true), pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(SHIELDED + 1L)))
-        assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, account, amount = null))
+        assertNull(pqSpendUseAtInput(account, Zatoshi(SHIELDED)))
+        assertEquals(PqSpendUse(true), pqSpendUseAtInput(account, Zatoshi(SHIELDED + 1L)))
+        assertNull(pqSpendUseAtInput(account, amount = null))
     }
 
     @Test
     fun withoutShieldedFundsThePqFundsAlonePay() {
         val account = zodl(pq = 200_000L, shielded = 0L, isPqSpendingEnabled = true)
 
-        assertEquals(PqSpendUse(false), pqSpendUseAtInput(PqSpendSimulation.OFF, account, Zatoshi(100_000L)))
+        assertEquals(PqSpendUse(false), pqSpendUseAtInput(account, Zatoshi(100_000L)))
     }
 
     @Test
     fun withoutPqFundsOrForAnotherAccountTypeTheInputScreenDoesNotWarn() {
         assertNull(
-            pqSpendUseAtInput(PqSpendSimulation.OFF, zodl(pq = 0L, isPqSpendingEnabled = true), Zatoshi(SHIELDED * 2))
+            pqSpendUseAtInput(zodl(pq = 0L, isPqSpendingEnabled = true), Zatoshi(SHIELDED * 2))
         )
-        assertNull(pqSpendUseAtInput(PqSpendSimulation.OFF, mockk<WalletAccount>(), Zatoshi(SHIELDED * 2)))
+        assertNull(pqSpendUseAtInput(mockk<WalletAccount>(), Zatoshi(SHIELDED * 2)))
     }
 
     private fun zodl(

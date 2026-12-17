@@ -1,6 +1,5 @@
 package co.electriccoin.zcash.ui.common.provider
 
-import cash.z.ecc.android.sdk.PqMockSynchronizer
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.WalletCoordinator
 import cash.z.ecc.android.sdk.model.AccountBalance
@@ -8,7 +7,6 @@ import cash.z.ecc.android.sdk.model.AccountUuid
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.common.migration.MigrationSyncedHook
 import co.electriccoin.zcash.ui.common.model.SynchronizerError
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,8 +65,6 @@ class SynchronizerProviderImpl(
 ) : SynchronizerProvider {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
-    private var pqMockOf: Pair<Synchronizer, Synchronizer>? = null
-
     override val error = MutableStateFlow<SynchronizerError?>(null)
 
     override val isSeedMismatch: StateFlow<Boolean> = walletCoordinator.isSeedMismatch
@@ -89,7 +85,7 @@ class SynchronizerProviderImpl(
                         }
                     }
 
-                    send(synchronizer?.let(::withPqMock))
+                    send(synchronizer)
                     awaitClose {
                         synchronizer?.onProcessorErrorHandler = null
                         synchronizer?.onProcessorErrorResolved = null
@@ -100,20 +96,8 @@ class SynchronizerProviderImpl(
             }.stateIn(
                 scope = scope,
                 started = SharingStarted.Lazily,
-                initialValue = walletCoordinator.synchronizer.value?.let(::withPqMock)
+                initialValue = walletCoordinator.synchronizer.value
             )
-
-    /**
-     * The plain synchronizer, which runs the PQ migration on the SDK, unless [PQ_MOCK_ENABLED] fakes it on top of the
-     * real one for debug tooling. One wrapper per synchronizer, so every caller sees the same fake state.
-     */
-    @Synchronized
-    private fun withPqMock(synchronizer: Synchronizer): Synchronizer {
-        if (!PQ_MOCK_ENABLED) return synchronizer
-        val cached = pqMockOf?.takeIf { it.first === synchronizer }?.second
-        return cached
-            ?: PqMockSynchronizer(synchronizer, scope).also { pqMockOf = synchronizer to it }
-    }
 
     init {
         scope.launch {

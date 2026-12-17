@@ -1,9 +1,10 @@
 package co.electriccoin.zcash.ui.common.viewmodel
 
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
+import co.electriccoin.zcash.ui.common.model.WalletAccount
+import co.electriccoin.zcash.ui.common.model.zodlAccount
 import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
 import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -23,15 +24,29 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class PqSpendWarningGateTest {
     private fun gate(
-        simulation: PqSpendSimulation,
         flow: PqSpendFlow = PqSpendFlow.SWAP,
         warnings: PqSpendWarningRepository = PqSpendWarningRepositoryImpl(),
-    ) = PqSpendWarningGate(flow = flow, pqTestTools = FakePqTestToolsRepository(simulation), warnings = warnings)
+    ) = PqSpendWarningGate(flow = flow, warnings = warnings)
+
+    /** An account whose PQ funds alone pay for any amount up to [PQ_ZATOSHI]. */
+    private val pqOnly: WalletAccount = pqAccount(shielded = 0L)
+
+    /** An account with [SHIELDED_ZATOSHI] shielded, so a bigger amount takes PQ funds too. */
+    private val shieldedPlusPq: WalletAccount = pqAccount(shielded = SHIELDED_ZATOSHI)
+
+    private val amount = Zatoshi(SHIELDED_ZATOSHI + 1L)
+
+    private fun pqAccount(shielded: Long) =
+        zodlAccount(
+            shielded = shielded,
+            pq = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L)),
+            isPqSpendingEnabled = true,
+        )
 
     @Test
     fun withoutPqFundsTheTapGoesOnAndNoSheetShows() =
         runTest {
-            val gate = gate(PqSpendSimulation.OFF)
+            val gate = gate()
 
             assertTrue(gate.confirm(account = null, amount = Zatoshi(1L)))
             assertNull(gate.sheet.value)
@@ -40,8 +55,8 @@ class PqSpendWarningGateTest {
     @Test
     fun continueAnywayHidesTheSheetAndLetsTheTapGoOn() =
         runTest {
-            val gate = gate(PqSpendSimulation.PQ_ONLY, PqSpendFlow.PAYMENT)
-            val answer = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, Zatoshi(1L)) }
+            val gate = gate(PqSpendFlow.PAYMENT)
+            val answer = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(pqOnly, amount) }
 
             val sheet = assertNotNull(gate.sheet.value)
             assertEquals(stringRes(R.string.pqSpend_warning_title_payment), sheet.title)
@@ -57,16 +72,16 @@ class PqSpendWarningGateTest {
     @Test
     fun cancelAndBackHideTheSheetAndStopTheTap() =
         runTest {
-            val gate = gate(PqSpendSimulation.SHIELDED_PLUS_PQ)
+            val gate = gate()
 
-            val cancelled = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
+            val cancelled = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(shieldedPlusPq, amount) }
             val sheet = assertNotNull(gate.sheet.value)
             assertEquals(stringRes(R.string.pqSpend_warning_message_swap_part), sheet.message)
             assertNotNull(sheet.secondaryAction).onClick()
             assertFalse(cancelled.await())
             assertNull(gate.sheet.value)
 
-            val backed = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
+            val backed = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(shieldedPlusPq, amount) }
             assertNotNull(gate.sheet.value).onBack()
             assertFalse(backed.await())
             assertNull(gate.sheet.value)
@@ -75,10 +90,10 @@ class PqSpendWarningGateTest {
     @Test
     fun aNewTapAnswersTheWaitingOneWithNoAndKeepsTheSheet() =
         runTest {
-            val gate = gate(PqSpendSimulation.PQ_ONLY)
+            val gate = gate()
 
-            val first = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
-            val second = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
+            val first = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(pqOnly, amount) }
+            val second = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(pqOnly, amount) }
 
             assertFalse(first.await())
             val sheet = assertNotNull(gate.sheet.value)
@@ -90,16 +105,16 @@ class PqSpendWarningGateTest {
     @Test
     fun aTapWhileContinueAnywayWaitsForTheSheetToHideIsIgnored() =
         runTest {
-            val gate = gate(PqSpendSimulation.PQ_ONLY)
-            val first = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
+            val gate = gate()
+            val first = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(pqOnly, amount) }
             assertNotNull(gate.sheet.value).primaryAction.onClick()
 
-            assertFalse(gate.confirm(null, null))
+            assertFalse(gate.confirm(pqOnly, amount))
             assertNull(gate.sheet.value)
             advanceUntilIdle()
             assertTrue(first.await())
 
-            val next = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
+            val next = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(pqOnly, amount) }
             assertNotNull(gate.sheet.value).secondaryAction?.onClick()
             assertFalse(next.await())
         }
@@ -108,24 +123,27 @@ class PqSpendWarningGateTest {
     fun eachTapRecordsWhetherTheUserContinuedPastTheWarning() =
         runTest {
             val warnings = PqSpendWarningRepositoryImpl()
-            val simulation = FakePqTestToolsRepository(PqSpendSimulation.PQ_ONLY)
-            val gate = PqSpendWarningGate(flow = PqSpendFlow.SWAP, pqTestTools = simulation, warnings = warnings)
+            val gate = PqSpendWarningGate(flow = PqSpendFlow.SWAP, warnings = warnings)
 
-            val continued = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
+            val continued = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(pqOnly, amount) }
             assertNotNull(gate.sheet.value).primaryAction.onClick()
             advanceUntilIdle()
             assertTrue(continued.await())
             assertTrue(warnings.isWarned.value)
 
-            val cancelled = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(null, null) }
+            val cancelled = async(UnconfinedTestDispatcher(testScheduler)) { gate.confirm(pqOnly, amount) }
             assertFalse(warnings.isWarned.value)
             assertNotNull(gate.sheet.value).onBack()
             assertFalse(cancelled.await())
             assertFalse(warnings.isWarned.value)
 
             warnings.setWarned(true)
-            simulation.spendSimulation.value = PqSpendSimulation.OFF
-            assertTrue(gate.confirm(null, Zatoshi(1L)))
+            assertTrue(gate.confirm(account = null, amount = Zatoshi(1L)))
             assertFalse(warnings.isWarned.value)
         }
+
+    private companion object {
+        const val SHIELDED_ZATOSHI = 50_000_000L
+        const val PQ_ZATOSHI = 500_000_000L
+    }
 }

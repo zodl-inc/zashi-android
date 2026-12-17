@@ -3,9 +3,8 @@ package co.electriccoin.zcash.ui.screen.pay
 import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
+import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.zodlAccount
-import co.electriccoin.zcash.ui.common.repository.FakePqTestToolsRepository
-import co.electriccoin.zcash.ui.common.repository.PqSpendSimulation
 import co.electriccoin.zcash.ui.design.util.stringRes
 import io.mockk.coVerify
 import kotlinx.coroutines.Dispatchers
@@ -45,9 +44,9 @@ class PayVMPqSpendWarningTest {
     @Test
     fun reviewShowsTheWarningBeforeAnyQuoteIsRequested() =
         runTest {
-            val harness = harness(PqSpendSimulation.PQ_ONLY)
+            val harness = harness(pqSpendingAccount(shielded = 0L))
 
-            harness.onRequestSwapQuoteClick(AMOUNT, null, ADDRESS)
+            harness.onRequestSwapQuoteClick(ABOVE_SHIELDED_TOKEN_AMOUNT, null, ADDRESS)
 
             val warning = assertNotNull(harness.vm.pqSpendingWarning.value)
             assertEquals(stringRes(R.string.pqSpend_warning_title_payment), warning.title)
@@ -58,10 +57,10 @@ class PayVMPqSpendWarningTest {
     @Test
     fun cancelKeepsTheFormAndRequestsNothing() =
         runTest {
-            val harness = harness(PqSpendSimulation.SHIELDED_PLUS_PQ)
+            val harness = harness(pqSpendingAccount())
             val before = harness.capturedState
 
-            harness.onRequestSwapQuoteClick(AMOUNT, null, ADDRESS)
+            harness.onRequestSwapQuoteClick(ABOVE_SHIELDED_TOKEN_AMOUNT, null, ADDRESS)
             val warning = assertNotNull(harness.vm.pqSpendingWarning.value)
             assertEquals(stringRes(R.string.pqSpend_warning_message_payment_part), warning.message)
             assertNotNull(warning.secondaryAction).onClick()
@@ -77,9 +76,9 @@ class PayVMPqSpendWarningTest {
     @Test
     fun continueAnywayRequestsTheQuoteOnce() =
         runTest {
-            val harness = harness(PqSpendSimulation.PQ_ONLY)
+            val harness = harness(pqSpendingAccount())
 
-            harness.onRequestSwapQuoteClick(AMOUNT, null, ADDRESS)
+            harness.onRequestSwapQuoteClick(ABOVE_SHIELDED_TOKEN_AMOUNT, null, ADDRESS)
             assertNotNull(harness.vm.pqSpendingWarning.value).primaryAction.onClick()
             advanceUntilIdle()
 
@@ -88,9 +87,9 @@ class PayVMPqSpendWarningTest {
         }
 
     @Test
-    fun withTheSimulationOffAndNoPqFundsTheQuoteIsRequestedRightAway() =
+    fun withoutPqFundsTheQuoteIsRequestedRightAway() =
         runTest {
-            val harness = harness(PqSpendSimulation.OFF)
+            val harness = harness(null)
 
             harness.onRequestSwapQuoteClick(AMOUNT, null, ADDRESS)
 
@@ -101,20 +100,16 @@ class PayVMPqSpendWarningTest {
     @Test
     fun aCancelledRefundWarningNeverShowsThePqWarning() =
         runTest {
-            val harness =
-                payVmHarness(
-                    refundWarningResult = false,
-                    pqTestTools = FakePqTestToolsRepository(PqSpendSimulation.PQ_ONLY)
-                )
+            val harness = payVmHarness(refundWarningResult = false, account = pqSpendingAccount())
             harness.collectState(this)
 
-            harness.onRequestSwapQuoteClick(AMOUNT, BigDecimal("100"), ADDRESS)
+            harness.onRequestSwapQuoteClick(ABOVE_SHIELDED_TOKEN_AMOUNT, BigDecimal("100"), ADDRESS)
 
             assertNull(harness.vm.pqSpendingWarning.value)
         }
 
     @Test
-    fun withTheSimulationOffTheZecEquivalentInZatoshiIsComparedWithTheShieldedFunds() =
+    fun theZecEquivalentInZatoshiIsComparedWithTheShieldedFunds() =
         runTest {
             val harness = payVmHarness(account = pqSpendingAccount())
             harness.collectState(this)
@@ -134,15 +129,15 @@ class PayVMPqSpendWarningTest {
      * fixture prices (BTC 100,000 USD, ZEC 30 USD) [WITHIN_SHIELDED_TOKEN_AMOUNT] is worth about 0.67 ZEC and
      * [ABOVE_SHIELDED_TOKEN_AMOUNT] about 3.3 ZEC.
      */
-    private fun pqSpendingAccount() =
+    private fun pqSpendingAccount(shielded: Long = SHIELDED_ZATOSHI) =
         zodlAccount(
-            shielded = SHIELDED_ZATOSHI,
+            shielded = shielded,
             pq = PqTransparentBalance(spendable = Zatoshi(PQ_ZATOSHI), pending = Zatoshi(0L)),
             isPqSpendingEnabled = true,
         )
 
-    private fun TestScope.harness(simulation: PqSpendSimulation): PayVmHarness {
-        val harness = payVmHarness(pqTestTools = FakePqTestToolsRepository(simulation))
+    private fun TestScope.harness(account: WalletAccount?): PayVmHarness {
+        val harness = payVmHarness(account = account)
         harness.collectState(this)
         return harness
     }

@@ -16,15 +16,8 @@ import kotlinx.coroutines.flow.Flow
  */
 const val PQ_MIGRATION_ENABLED = true
 
-/** Whether the debug-only PQ tools (the spending warning simulation, the resets) are available: debug builds only. */
+/** Whether the debug-only PQ tools (the banner and selection reset) are available: debug builds only. */
 val PQ_TEST_TOOLS_ENABLED: Boolean = BuildConfig.DEBUG
-
-/**
- * Whether the synchronizer is wrapped in the SDK's PQ mock, which fakes the move for debug tooling; what that means for
- * PQ availability is described on [co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase]. Off: the move
- * runs on the real synchronizer and PQ waits for the NU8 height.
- */
-const val PQ_MOCK_ENABLED = false
 
 /** Installs the PQ migration destinations into the wallet nav graph. */
 interface PqMigrationNavContributor {

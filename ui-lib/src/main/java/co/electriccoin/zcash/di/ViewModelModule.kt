@@ -237,7 +237,6 @@ val viewModelModule =
                 navigateToSwapRefundWarning = get(),
                 getMaxSendAmount = get(),
                 navigateToTooManyNotes = get(),
-                pqTestTools = get(),
                 pqSpendWarnings = get(),
             )
         }
@@ -260,7 +259,6 @@ val viewModelModule =
                 navigateToSwapAssetPicker = get(),
                 navigateToSwapRefundWarning = get(),
                 getMaxSendAmount = get(),
-                pqTestTools = get(),
                 pqSpendWarnings = get(),
             )
         }

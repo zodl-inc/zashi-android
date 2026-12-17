@@ -4,7 +4,6 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.BlockHeight
 import cash.z.ecc.android.sdk.model.ZcashNetwork
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import io.mockk.every
 import io.mockk.mockk
@@ -43,19 +42,19 @@ class ObserveIsPqAvailableUseCaseTest {
         }
 
     @Test
-    fun aMainnetSynchronizerHasPqOnlyWhileTheMockIsOnBeforeNu8() =
+    fun aMainnetSynchronizerHasNoPqBeforeNu8() =
         runTest {
             assumeTrue(PQ_MIGRATION_ENABLED)
             val beforeNu8 = BlockHeight.new(MAINNET_NU8.value - 1)
 
-            assertEquals(PQ_MOCK_ENABLED, useCaseOn(mainnet(), tip = beforeNu8).observe().first())
+            assertEquals(false, useCaseOn(mainnet(), tip = beforeNu8).observe().first())
         }
 
     @Test
-    fun aTestnetSynchronizerWithoutAChainTipHasPqOnlyWhileTheMockIsOn() =
+    fun aTestnetSynchronizerWithoutAChainTipHasNoPq() =
         runTest {
             assumeTrue(PQ_MIGRATION_ENABLED)
-            assertEquals(PQ_MOCK_ENABLED, useCaseOn(ZcashNetwork.Testnet).observe().first())
+            assertEquals(false, useCaseOn(ZcashNetwork.Testnet).observe().first())
         }
 
     @Test
