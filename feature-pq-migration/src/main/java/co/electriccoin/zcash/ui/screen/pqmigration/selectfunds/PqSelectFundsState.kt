@@ -53,9 +53,6 @@ data class PqSelectFundsState(
                 total = "4.523 ZEC"
             )
 
-        /** The SDK refuses the ticked funds as too large for one transaction: a red note, Review disabled. */
-        val previewTooLarge = preview(transparentChecked = false, shieldedChecked = true, isTooLarge = true)
-
         /**
          * [transparentAmount] and [shieldedAmount] are null for a row that is not shown. [shieldedCaption] says which
          * pools hold the funds, or "of Y" once less than everything moves.
