@@ -24,7 +24,6 @@ import co.electriccoin.zcash.ui.common.usecase.DeleteSharedQRImagesUseCase
 import co.electriccoin.zcash.ui.common.usecase.DeleteTransactionNoteUseCase
 import co.electriccoin.zcash.ui.common.usecase.DeriveKeystoneAccountUnifiedAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.DisconnectUseCase
-import co.electriccoin.zcash.ui.common.usecase.EnsurePqReceiversProvisionedUseCase
 import co.electriccoin.zcash.ui.common.usecase.EnsureSwapAssetsLoadedUseCase
 import co.electriccoin.zcash.ui.common.usecase.ErrorMapperUseCase
 import co.electriccoin.zcash.ui.common.usecase.ExpiredSwapQuoteGuardUseCase
@@ -116,7 +115,6 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveKeepScreenOnSyncSessionUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpOptInVisibleUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpUnavailablePromptUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObservePqReceiversProvisioningUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSeedMismatchUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
@@ -373,8 +371,6 @@ val useCaseModule =
         singleOf(::RecoverFromSeedMismatchUseCase)
         factoryOf(::ObserveSeedMismatchUseCase)
         factoryOf(::ObserveKeepScreenOnSyncSessionUseCase)
-        singleOf(::EnsurePqReceiversProvisionedUseCase)
-        factoryOf(::ObservePqReceiversProvisioningUseCase)
         factory { GetSwapStatusUseCase(metadataRepository = get(), swapRepository = get()) }
         factoryOf(::ExecuteDebugDBQueryUseCase)
         factoryOf(::SimulateSeedNotRelevantUseCase)

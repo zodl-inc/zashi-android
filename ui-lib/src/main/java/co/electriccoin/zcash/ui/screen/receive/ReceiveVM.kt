@@ -13,7 +13,6 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
-import co.electriccoin.zcash.ui.common.usecase.EnsurePqReceiversProvisionedUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToRequestZecUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
@@ -55,24 +54,19 @@ class ReceiveVM(
     private val observeAccountIcon: ObserveAccountIconUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
     isPqAvailable: ObserveIsPqAvailableUseCase,
-    ensurePqReceiversProvisioned: EnsurePqReceiversProvisionedUseCase,
 ) : ViewModel() {
     private val expandedIndex = MutableStateFlow(0)
 
-    /**
-     * The PQ address, requested only while PQ is available ([ObserveIsPqAvailableUseCase]) and again once the receivers
-     * it is read from are provisioned ([EnsurePqReceiversProvisionedUseCase.provisioned]); null otherwise.
-     */
+    /** The PQ address, requested only while PQ is available ([ObserveIsPqAvailableUseCase]); null otherwise. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val pqAddress =
-        combine(isPqAvailable.observe(), ensurePqReceiversProvisioned.provisioned) { isAvailable, _ -> isAvailable }
-            .flatMapLatest { isAvailable ->
-                if (isAvailable) {
-                    flow { emit(getPqAddressOrNull()) }
-                } else {
-                    flowOf<String?>(null)
-                }
+        isPqAvailable.observe().flatMapLatest { isAvailable ->
+            if (isAvailable) {
+                flow { emit(getPqAddressOrNull()) }
+            } else {
+                flowOf<String?>(null)
             }
+        }
 
     @Suppress("TooGenericExceptionCaught")
     private suspend fun getPqAddressOrNull(): String? =

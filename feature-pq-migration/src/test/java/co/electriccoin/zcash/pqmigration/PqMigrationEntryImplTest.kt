@@ -22,11 +22,9 @@ import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
-import co.electriccoin.zcash.ui.common.usecase.EnsurePqReceiversProvisionedUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
-import co.electriccoin.zcash.ui.common.usecase.PqProvisioning
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
@@ -51,8 +49,6 @@ class PqMigrationEntryImplTest {
     private val sdkAccount = mockk<Account>()
     private val fakeSynchronizer =
         mockk<Synchronizer> { coEvery { getPqTransparentAddress(any()) } returns PQ_ADDRESS }
-    private val ensure =
-        mockk<EnsurePqReceiversProvisionedUseCase> { coEvery { this@mockk(any()) } returns PqProvisioning.PROVISIONED }
 
     private fun wallet(available: Long = 0L, pending: Long = 0L) =
         WalletBalance(Zatoshi(available), Zatoshi(pending), Zatoshi(0L))
@@ -92,7 +88,6 @@ class PqMigrationEntryImplTest {
                 coEvery { store(any()) } just Runs
             },
         getPqMinMovable = minMovableOf(),
-        ensurePqReceiversProvisioned = ensure,
     )
 
     private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@PqMigrationEntryImplTest.sdkAccount }
@@ -137,34 +132,6 @@ class PqMigrationEntryImplTest {
         runBlocking<Unit> {
             assertEquals(PQ_ADDRESS, entry().getPqAddress())
             coVerify(exactly = 1) { fakeSynchronizer.getPqTransparentAddress(sdkAccount) }
-        }
-
-    @Test
-    fun aMissingAddressIsReadAgainOnceTheReceiversAreProvisioned() =
-        runBlocking<Unit> {
-            coEvery { fakeSynchronizer.getPqTransparentAddress(any()) } returns null andThen PQ_ADDRESS
-
-            assertEquals(PQ_ADDRESS, entry().getPqAddress())
-            coVerify(exactly = 1) { ensure(fakeSynchronizer) }
-            coVerify(exactly = 2) { fakeSynchronizer.getPqTransparentAddress(sdkAccount) }
-        }
-
-    @Test
-    fun noAddressWhileTheMoveIsNotAvailableYet() =
-        runBlocking<Unit> {
-            coEvery { fakeSynchronizer.getPqTransparentAddress(any()) } returns null
-            coEvery { ensure(any()) } returns PqProvisioning.NOT_ACTIVE
-
-            assertNull(entry().getPqAddress())
-            coVerify(exactly = 1) { fakeSynchronizer.getPqTransparentAddress(sdkAccount) }
-        }
-
-    @Test
-    fun anAddressTheSynchronizerAlreadyHasNeedsNoProvisioning() =
-        runBlocking<Unit> {
-            entry().getPqAddress()
-
-            coVerify(exactly = 0) { ensure(any()) }
         }
 
     @Test
@@ -388,7 +355,6 @@ class PqMigrationEntryImplTest {
             selectedAccountBalance = mockk(),
             isBannerDismissed = store,
             getPqMinMovable = minMovableOf(),
-            ensurePqReceiversProvisioned = ensure,
         )
 
     // Keystone, Ledger and view-only accounts do not get the PQ migration: nothing is requested, shown or counted.

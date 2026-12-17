@@ -11,7 +11,6 @@ import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
-import co.electriccoin.zcash.ui.common.usecase.EnsurePqReceiversProvisionedUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
@@ -49,7 +48,6 @@ class PqMigrationKoinGraphSmokeTest {
                     single { mockk<GetPqTransparentBalanceUseCase>(relaxed = true) }
                     single { mockk<GetSelectedAccountBalanceUseCase>(relaxed = true) }
                     single { mockk<ObserveIsPqAvailableUseCase>(relaxed = true) }
-                    single { mockk<EnsurePqReceiversProvisionedUseCase>(relaxed = true) }
                     single { mockk<IsPqBannerDismissedStorageProvider>(relaxed = true) }
                     single { mockk<SynchronizerProvider>(relaxed = true) }
                     single { mockk<MigrationNavigator>(relaxed = true) }

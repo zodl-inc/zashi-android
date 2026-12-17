@@ -16,13 +16,11 @@ import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.PqMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.repository.isMovable
 import co.electriccoin.zcash.ui.common.repository.showsAnyRow
-import co.electriccoin.zcash.ui.common.usecase.EnsurePqReceiversProvisionedUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqMinMovableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
-import co.electriccoin.zcash.ui.common.usecase.PqProvisioning
 import co.electriccoin.zcash.ui.dialogComposable
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoScreen
@@ -74,7 +72,6 @@ class PqMigrationEntryImpl(
     private val selectedAccountBalance: GetSelectedAccountBalanceUseCase,
     private val isBannerDismissed: IsPqBannerDismissedStorageProvider,
     private val getPqMinMovable: GetPqMinMovableUseCase,
-    private val ensurePqReceiversProvisioned: EnsurePqReceiversProvisionedUseCase,
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
@@ -82,11 +79,7 @@ class PqMigrationEntryImpl(
     override suspend fun getPqAddress(): String? {
         val account = accountDataSource.getSelectedAccount()
         return if (isEnabled && account is ZodlAccount) {
-            val synchronizer = synchronizerProvider.getSynchronizer()
-            synchronizer.getPqTransparentAddress(account.sdkAccount)
-                ?: synchronizer
-                    .takeIf { ensurePqReceiversProvisioned(it) == PqProvisioning.PROVISIONED }
-                    ?.getPqTransparentAddress(account.sdkAccount)
+            synchronizerProvider.getSynchronizer().getPqTransparentAddress(account.sdkAccount)
         } else {
             null
         }

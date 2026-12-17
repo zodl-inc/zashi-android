@@ -26,7 +26,6 @@ import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.reviewtransaction.ReviewTransactionArgs
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -42,8 +41,6 @@ class PqMigrationUseCasesTest {
     private val sdkAccount = mockk<Account>()
     private val proposal = mockk<Proposal>()
     private val fakeSynchronizer = mockk<Synchronizer>()
-    private val ensure =
-        mockk<EnsurePqReceiversProvisionedUseCase> { coEvery { this@mockk(any()) } returns PqProvisioning.PROVISIONED }
 
     private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@PqMigrationUseCasesTest.sdkAccount }
 
@@ -59,8 +56,7 @@ class PqMigrationUseCasesTest {
         accountDataSource = mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns account },
         navigationRouter = router,
         navigateToError = navigateToError,
-        getPqMinMovable = getPqMinMovable,
-        ensurePqReceiversProvisioned = ensure,
+        getPqMinMovable = getPqMinMovable
     )
 
     @Test
@@ -78,19 +74,6 @@ class PqMigrationUseCasesTest {
             }
             verify(exactly = 1) { proposals.setPqMigrationProposal(proposal) }
             verify(exactly = 1) { router.forward(ReviewTransactionArgs) }
-        }
-
-    @Test
-    fun theReceiversAreProvisionedBeforeTheMoveIsProposed() =
-        runBlocking<Unit> {
-            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } returns proposal
-
-            create()()
-
-            coVerifyOrder {
-                ensure(fakeSynchronizer)
-                fakeSynchronizer.proposePqMigration(any(), any())
-            }
         }
 
     @Test
