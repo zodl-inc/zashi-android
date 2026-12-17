@@ -316,8 +316,9 @@ class ReviewTransactionVM(
     )
 
     /**
-     * The per-pool amounts come from the proposal's inputs. Real note-level inputs may draw slightly more than the user
-     * typed (the rest returns as change), so these are what leaves the wallet.
+     * The shielded row is what leaves the shielded pools in total, not the value of the notes the proposal spends: real
+     * note-level inputs can be far larger than the amount moved and the rest returns as change, so summing the inputs
+     * would show a figure that does not add up with the fee and the amount received.
      */
     private fun createPqMigrationState(
         migration: PqMigrationTransactionProposal,
@@ -333,16 +334,13 @@ class ReviewTransactionVM(
             ),
         items =
             listOfNotNull(
-                listOf(TransactionPool.SAPLING, TransactionPool.ORCHARD, TransactionPool.IRONWOOD)
-                    .sumOf { migration.proposal.amountDrawnFrom(it).value }
-                    .takeIf { it > 0 }
-                    ?.let {
-                        SummaryRowState(
-                            label = stringRes(DesignR.string.pqMigration_review_fromShielded),
-                            value = stringRes(Zatoshi(it)).asPrivacySensitive(),
-                            icon = R.drawable.ic_shield_tick
-                        )
-                    },
+                migration.shieldedMoved().takeIf { it.value > 0 }?.let {
+                    SummaryRowState(
+                        label = stringRes(DesignR.string.pqMigration_review_fromShielded),
+                        value = stringRes(it).asPrivacySensitive(),
+                        icon = R.drawable.ic_shield_tick
+                    )
+                },
                 migration.proposal.amountDrawnFrom(TransactionPool.TRANSPARENT).takeIf { it.value > 0 }?.let {
                     SummaryRowState(
                         label = stringRes(DesignR.string.pqMigration_review_fromTransparent),
@@ -472,3 +470,12 @@ internal fun orchardWarningSheetState(
             ),
         onBack = onCancel,
     ).takeIf { usesOrchardInputs }
+
+/**
+ * What leaves the shielded pools: everything that lands on the PQ address plus the fee, less what the legacy
+ * transparent inputs cover. Change returned to the shielded pools is not counted.
+ */
+private fun PqMigrationTransactionProposal.shieldedMoved(): Zatoshi {
+    val transparent = proposal.amountDrawnFrom(TransactionPool.TRANSPARENT).value
+    return Zatoshi((amountReceived.value + fee.value - transparent).coerceAtLeast(0L))
+}

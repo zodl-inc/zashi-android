@@ -144,6 +144,32 @@ class ReviewTransactionVMTest {
         }
 
     @Test
+    fun theQuantumSafeMigrationShieldedRowIgnoresChangeReturnedToTheShieldedPools() =
+        runTest {
+            val proposal =
+                PqMigrationTransactionProposal(
+                    mockk<Proposal> {
+                        every { amountDrawnFrom(any()) } returns Zatoshi(0L)
+                        every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(5_000_000L)
+                        every { totalFeeRequired() } returns Zatoshi(20_000L)
+                        every { totalPaymentAmount() } returns Zatoshi(280_000L)
+                    }
+                )
+            val vm = pqVm(proposal, mockk(relaxed = true))
+            collect(vm)
+
+            assertEquals(
+                listOf(
+                    stringRes(Zatoshi(300_000L)).asPrivacySensitive(),
+                    stringRes(R.string.pqMigration_review_yourAddress),
+                    stringRes(Zatoshi(20_000L)).asPrivacySensitive(),
+                    stringRes(Zatoshi(280_000L)).asPrivacySensitive(),
+                ),
+                assertNotNull(vm.state.value).items.filterIsInstance<SummaryRowState>().map { it.value }
+            )
+        }
+
+    @Test
     fun aRegularSendKeepsTheStandardLayout() =
         runTest {
             val vm = vm(metadata = emptyMap())
