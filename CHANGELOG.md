@@ -30,7 +30,6 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 - Ledger: the "Transaction Rejected" message now covers both ways the device answers a refusal, that the transaction
   was rejected on the Ledger or that the Ledger couldn't verify it.
 
-
 ### Removed:
 
 - The "Ironwood is ready" announcement screen that was shown once after the Ironwood upgrade.
