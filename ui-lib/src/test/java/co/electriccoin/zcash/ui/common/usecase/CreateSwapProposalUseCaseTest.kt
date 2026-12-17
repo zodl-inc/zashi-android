@@ -560,7 +560,7 @@ class CreateSwapProposalUseCaseTest {
     fun aPqOnlyDepositRefusedByTheDataSourceShowsTheFailureAndBuildsNothing() =
         runBlocking {
             val refusal =
-                TransactionProposalNotCreatedException(PqRecipientRefusedException(PqRecipientRefusal.MAINNET))
+                TransactionProposalNotCreatedException(PqRecipientRefusedException(PqRecipientRefusal.LEDGER))
             val useCase = useCase(spendable<KeystoneAccount>(), isPqOnlyDeposit = true)
             coEvery { keystoneProposalRepository.createExactInputSwapProposal(any(), any()) } throws refusal
 

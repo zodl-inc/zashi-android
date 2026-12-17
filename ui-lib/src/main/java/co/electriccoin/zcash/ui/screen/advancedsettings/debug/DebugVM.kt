@@ -18,8 +18,8 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MOCK_ENABLED
+import co.electriccoin.zcash.ui.common.pqmigration.PQ_TEST_TOOLS_ENABLED
 import co.electriccoin.zcash.ui.common.provider.DebugForceBackgroundExecutionUnavailable
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
 import co.electriccoin.zcash.ui.common.repository.EphemeralAddressRepository
@@ -160,11 +160,11 @@ class DebugVM(
                     }
                 ),
             onClick = ::onPqResetClick
-        ).takeIf { PQ_MIGRATION_ENABLED },
+        ).takeIf { PQ_TEST_TOOLS_ENABLED },
         ListItemState(
             title = stringRes("PQ: simulate the spending warning: ${pqSimulation.label()}"),
             onClick = pqTestTools::cycleSpendSimulation
-        ).takeIf { PQ_MIGRATION_ENABLED },
+        ).takeIf { PQ_TEST_TOOLS_ENABLED },
         ListItemState(
             title = stringRes("PQ: fail the next move: ${if (isPqFailArmed) "ARMED" else "off"}"),
             onClick = ::onPqFailNextMoveClick

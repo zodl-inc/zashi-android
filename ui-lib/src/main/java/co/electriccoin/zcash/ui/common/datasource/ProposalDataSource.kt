@@ -519,7 +519,7 @@ class ProposalDataSourceImpl(
      */
     private suspend fun Synchronizer.requirePqRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
         if (destination is WalletAddress.PqTransparent || isPqTransparentAddress(destination.address)) {
-            pqRecipientRefusal(account, network.isMainnet())?.let { throw PqRecipientRefusedException(it) }
+            pqRecipientRefusal(account)?.let { throw PqRecipientRefusedException(it) }
         }
     }
 

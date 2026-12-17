@@ -100,7 +100,7 @@ class CreateFlexaTransactionUseCaseTest {
                     mockk<ZashiProposalRepository> {
                         coEvery { createProposal(capture(send)) } throws
                             TransactionProposalNotCreatedException(
-                                PqRecipientRefusedException(PqRecipientRefusal.MAINNET)
+                                PqRecipientRefusedException(PqRecipientRefusal.LEDGER)
                             )
                     }
                 val transaction =

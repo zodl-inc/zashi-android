@@ -17,8 +17,8 @@ import kotlin.test.assertTrue
 
 /**
  * A hardware wallet cannot send to a TEX address, so the address field says so; software accounts can, and
- * an invalid address keeps its own error for every account. A PQ-only address is refused on mainnet for every
- * account and for a hardware wallet on testnet; a software account can send to it on testnet.
+ * an invalid address keeps its own error for every account. A PQ-only address is refused for a hardware wallet;
+ * a software account can send to it.
  */
 class RecipientAddressErrorTest {
     private val ledger = mockk<LedgerAccount>()
@@ -27,23 +27,23 @@ class RecipientAddressErrorTest {
 
     @Test
     fun aLedgerAccountIsToldItCannotSendToTex() {
-        assertEquals(R.string.send_error_ledgerTexAddress, tex().error(ledger, TESTNET).resourceId())
+        assertEquals(R.string.send_error_ledgerTexAddress, tex().error(ledger).resourceId())
     }
 
     @Test
     fun aKeystoneAccountIsToldItCannotSendToTex() {
-        assertEquals(R.string.send_error_keystoneTexAddress, tex().error(keystone, TESTNET).resourceId())
+        assertEquals(R.string.send_error_keystoneTexAddress, tex().error(keystone).resourceId())
     }
 
     @Test
     fun aSoftwareAccountCanSendToTex() {
-        assertNull(tex().error(software, TESTNET))
+        assertNull(tex().error(software))
     }
 
     @Test
     fun aLedgerAccountHasNoErrorForOtherValidAddresses() {
         listOf(AddressType.Transparent, AddressType.Unified, AddressType.Shielded).forEach { type ->
-            assertNull(RecipientAddressState.new(ADDRESS, type).error(ledger, TESTNET), type.toString())
+            assertNull(RecipientAddressState.new(ADDRESS, type).error(ledger), type.toString())
         }
     }
 
@@ -52,59 +52,52 @@ class RecipientAddressErrorTest {
         listOf(ledger, keystone, software).forEach { account ->
             assertEquals(
                 R.string.send_error_invalidAddress,
-                RecipientAddressState.new(ADDRESS, AddressType.Invalid("bad")).error(account, TESTNET).resourceId()
+                RecipientAddressState.new(ADDRESS, AddressType.Invalid("bad")).error(account).resourceId()
             )
         }
     }
 
     @Test
     fun anEmptyOrUncheckedAddressHasNoError() {
-        assertNull(RecipientAddressState.new("", AddressType.Invalid("empty")).error(ledger, TESTNET))
-        assertNull(RecipientAddressState.new("", AddressType.Tex).error(ledger, TESTNET))
-        assertNull(RecipientAddressState.new(ADDRESS, null).error(ledger, TESTNET))
+        assertNull(RecipientAddressState.new("", AddressType.Invalid("empty")).error(ledger))
+        assertNull(RecipientAddressState.new("", AddressType.Tex).error(ledger))
+        assertNull(RecipientAddressState.new(ADDRESS, null).error(ledger))
     }
 
     @Test
     fun aSoftwareAccountCanSendToAPqOnlyAddressOnTestnet() {
-        assertNull(pq().error(software, TESTNET))
+        assertNull(pq().error(software))
     }
 
     @Test
     fun aLedgerAccountIsToldItCannotSendToAPqOnlyAddress() {
-        assertEquals(R.string.send_error_ledgerPqAddress, pq().error(ledger, TESTNET).resourceId())
+        assertEquals(R.string.send_error_ledgerPqAddress, pq().error(ledger).resourceId())
     }
 
     @Test
     fun aKeystoneAccountIsToldItCannotSendToAPqOnlyAddress() {
-        assertEquals(R.string.send_error_keystonePqAddress, pq().error(keystone, TESTNET).resourceId())
+        assertEquals(R.string.send_error_keystonePqAddress, pq().error(keystone).resourceId())
     }
 
     @Test
-    fun aPqOnlyAddressIsRefusedOnMainnetForEveryAccount() {
-        listOf(ledger, keystone, software).forEach { account ->
-            assertEquals(R.string.send_error_pqAddressMainnet, pq().error(account, MAINNET).resourceId())
-        }
-    }
-
-    @Test
-    fun anOrdinaryUnifiedAddressIsUnaffectedOnMainnet() {
+    fun anOrdinaryUnifiedAddressIsUnaffectedForEveryAccount() {
         val unified = RecipientAddressState.new(ADDRESS, AddressType.Unified)
         listOf(ledger, keystone, software).forEach { account ->
-            assertNull(unified.error(account, MAINNET))
-            assertTrue(unified.allowsPqSend(account, MAINNET, Zatoshi(0L)))
+            assertNull(unified.error(account))
+            assertTrue(unified.allowsPqSend(account, Zatoshi(0L)))
         }
     }
 
     @Test
     fun aPqOnlyAddressNeedsAtLeastTheMinimumAmount() {
-        assertFalse(pq().allowsPqSend(software, TESTNET, Zatoshi(0L)))
-        assertTrue(pq().allowsPqSend(software, TESTNET, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
+        assertFalse(pq().allowsPqSend(software, Zatoshi(0L)))
+        assertTrue(pq().allowsPqSend(software, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
     }
 
     @Test
     fun aRefusedPqOnlyAddressIsNotSendableWhateverTheAmount() {
-        assertFalse(pq().allowsPqSend(ledger, TESTNET, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
-        assertFalse(pq().allowsPqSend(software, MAINNET, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
+        assertFalse(pq().allowsPqSend(ledger, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
+        assertFalse(pq().allowsPqSend(keystone, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
     }
 
     private fun tex() = RecipientAddressState.new(ADDRESS, AddressType.Tex)
@@ -115,7 +108,5 @@ class RecipientAddressErrorTest {
 
     private companion object {
         const val ADDRESS = "address"
-        const val MAINNET = true
-        const val TESTNET = false
     }
 }

@@ -12,15 +12,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * Whether the PQ migration entry points may show: the build allows it ([PQ_MIGRATION_ENABLED]), the network is not
- * mainnet and NU8 is active.
+ * Whether the PQ migration entry points may show: the build allows it ([PQ_MIGRATION_ENABLED]) and NU8 is active.
  *
- * Mainnet has no PQ in the app yet. The `isMainnet()` check below is the only guard: from SDK #234 on, the SDK makes
- * the post-quantum address and the move available on mainnet from the NU8 height (3,685,000), as on testnet. Elsewhere
- * PQ waits for the chain tip to reach
- * [cash.z.ecc.android.sdk.model.ZcashNetwork.nu8ActivationHeight] (4,726,000 on testnet). While the PQ mock is on
- * ([PQ_MOCK_ENABLED], off unless turned on for debug tooling) PQ counts as active off mainnet without waiting for NU8,
- * so testers see the whole flow. The network is the synchronizer's, so this stays false until it exists.
+ * On every network PQ waits for the chain tip to reach
+ * [cash.z.ecc.android.sdk.model.ZcashNetwork.nu8ActivationHeight] (3,685,000 on mainnet, 4,726,000 on testnet); the
+ * SDK no longer gates mainnet (SDK #234). While the PQ mock is on ([PQ_MOCK_ENABLED], off unless turned on for debug
+ * tooling) PQ counts as active without waiting for NU8, so testers see the whole flow. This stays false until the
+ * synchronizer exists.
  */
 class ObserveIsPqAvailableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
@@ -31,7 +29,7 @@ class ObserveIsPqAvailableUseCase(
             synchronizerProvider.synchronizer
                 .flatMapLatest { synchronizer ->
                     when {
-                        synchronizer == null || synchronizer.network.isMainnet() -> {
+                        synchronizer == null -> {
                             flowOf(false)
                         }
 

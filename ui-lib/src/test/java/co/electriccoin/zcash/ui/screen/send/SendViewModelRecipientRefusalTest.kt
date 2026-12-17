@@ -55,11 +55,11 @@ class SendViewModelRecipientRefusalTest {
     @Test
     fun aRefusedPqOnlyRecipientShowsTheCopyOfItsRefusal() =
         runTest {
-            val refused = PqRecipientRefusedException(PqRecipientRefusal.MAINNET)
+            val refused = PqRecipientRefusedException(PqRecipientRefusal.LEDGER)
 
             val failure = failureOf(TransactionProposalNotCreatedException(refused), pqSend())
 
-            assertEquals(R.string.send_error_pqAddressMainnet, failure.reason.byResource().resource)
+            assertEquals(R.string.send_error_ledgerPqAddress, failure.reason.byResource().resource)
         }
 
     @Test

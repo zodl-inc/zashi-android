@@ -32,12 +32,6 @@ fun isBelowPqTransparentMinimum(isPqTransparent: Boolean, amount: Zatoshi): Bool
  * Why a PQ-only recipient cannot be paid from an account.
  */
 enum class PqRecipientRefusal {
-    /**
-     * Refused on mainnet for now: the post-quantum receivers of ZIP 333 are provisional, and the recipient's wallet
-     * cannot see or spend the funds until upstream post-quantum wallet support lands.
-     */
-    MAINNET,
-
     /** A Ledger account cannot pay a post-quantum output yet (zcash/librustzcash#3540). */
     LEDGER,
 
@@ -46,12 +40,10 @@ enum class PqRecipientRefusal {
 }
 
 /**
- * Why [account] cannot pay a PQ-only recipient, or null when it can. Mainnet wins over the account kind, as no account
- * can pay one there.
+ * Why [account] cannot pay a PQ-only recipient, or null when it can. Only the account kind matters, on every network.
  */
-fun pqRecipientRefusal(account: WalletAccount, isMainnet: Boolean): PqRecipientRefusal? =
+fun pqRecipientRefusal(account: WalletAccount): PqRecipientRefusal? =
     when {
-        isMainnet -> PqRecipientRefusal.MAINNET
         account is LedgerAccount -> PqRecipientRefusal.LEDGER
         account is KeystoneAccount -> PqRecipientRefusal.KEYSTONE
         else -> null
@@ -62,7 +54,6 @@ fun pqRecipientRefusal(account: WalletAccount, isMainnet: Boolean): PqRecipientR
  */
 fun PqRecipientRefusal.errorMessage(): StringResource =
     when (this) {
-        PqRecipientRefusal.MAINNET -> stringRes(R.string.send_error_pqAddressMainnet)
         PqRecipientRefusal.LEDGER -> stringRes(R.string.send_error_ledgerPqAddress)
         PqRecipientRefusal.KEYSTONE -> stringRes(R.string.send_error_keystonePqAddress)
     }
