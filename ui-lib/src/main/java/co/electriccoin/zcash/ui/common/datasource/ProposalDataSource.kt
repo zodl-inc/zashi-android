@@ -6,6 +6,7 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.PcztException
 import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.CreatedTransaction
+import cash.z.ecc.android.sdk.model.FirstClassByteArray
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.model.Pczt
 import cash.z.ecc.android.sdk.model.Proposal
@@ -13,7 +14,6 @@ import cash.z.ecc.android.sdk.model.SubmitRejection
 import cash.z.ecc.android.sdk.model.TransactionId
 import cash.z.ecc.android.sdk.model.TransactionSizeBound
 import cash.z.ecc.android.sdk.model.TransactionSubmitResult
-import cash.z.ecc.android.sdk.model.UnifiedSpendingKey
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZecSend
@@ -107,9 +107,15 @@ interface ProposalDataSource {
 
     suspend fun submitTransaction(pcztWithProofs: Pczt, pcztWithSignatures: Pczt): SubmitResult
 
+    /**
+     * Creates the transactions of [proposal] for [account], signed with keys the SDK derives from [seed], the seed the
+     * account was derived from, and submits them. Only a software account has one: a hardware-wallet account goes
+     * through a PCZT, and a view-only account cannot sign. [seed] is secret: it is passed on, never logged.
+     */
     suspend fun submitTransaction(
         proposal: Proposal,
-        usk: UnifiedSpendingKey,
+        account: WalletAccount,
+        seed: FirstClassByteArray,
         sizeBound: TransactionSizeBound
     ): SubmitResult
 
@@ -380,13 +386,15 @@ class ProposalDataSourceImpl(
 
     override suspend fun submitTransaction(
         proposal: Proposal,
-        usk: UnifiedSpendingKey,
+        account: WalletAccount,
+        seed: FirstClassByteArray,
         sizeBound: TransactionSizeBound
     ): SubmitResult =
         submitTransactionInternal(MULTI_SUBMIT_TAG) {
             it.broadcaster.createProposedTransactions(
                 proposal = proposal,
-                usk = usk,
+                account = account.sdkAccount,
+                seed = seed,
                 sizeBound = sizeBound,
             )
         }
