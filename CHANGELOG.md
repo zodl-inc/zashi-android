@@ -9,9 +9,27 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- [MOB-3000] Connecting a Ledger now ends with an address check. Zodl shows the account's private (shielded) and public
+  (transparent) addresses in full and asks the Ledger to show its own. Nothing is added or reconnected until the
+  Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the
+  Ledger rejects them or the connection is lost, nothing is added. A viewing key that isn't exactly what a Ledger
+  exports (a shielded and a transparent key) fails the check the same way.
 - [MOB-2999] While Send prepares the review, Review shows progress and the recipient, amount and message can't be
   changed. If they change anyway (a picked contact, a scan) or the account switches, the review is dropped. A
   proposal that doesn't pay exactly the amount on the form is refused.
+- [MOB-2998] Ledger: the Advanced options card when pairing a Ledger now says, under the account index hint, that the
+  Ledger counts accounts from 1, so index 0 shows on it as "1st Account" and index 1 as "2nd Account".
+- Ledger: the Zcash app on the Ledger must be 3.12.0 or later, the version for NU8. Connecting a Ledger or signing with
+  an older app shows "Update the Zcash app on your Ledger to version 3.12.0 or later in Ledger Live", with Try again.
+- Ledger: a transaction the Ledger can't sign now says that nothing was sent, the funds didn't move, and trying again
+  won't change that.
+- Ledger: Swap and Pay no longer create a proposal for a 0 ZEC amount from a Ledger account; the error dialog says why.
+- Ledger: Send no longer accepts 0 ZEC from a Ledger account, which Zcash app 3.11.1 and later would sign without
+  showing the memo. The amount field says why, Review stays off, and no proposal is created. Other accounts are
+  unchanged.
+- Ledger: the "Transaction Rejected" message now covers both ways the device answers a refusal, that the transaction
+  was rejected on the Ledger or that the Ledger couldn't verify it.
+
 
 ### Removed:
 
@@ -36,20 +54,10 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 - Ledger: signing shows a distinct message when the transaction's recipient address couldn't be checked against the
   payment, and one that points to updating the Zcash app when the connected app version can't show every output.
 
-### Changed:
+### Fixed:
 
-- [MOB-2998] Ledger: the Advanced options card when pairing a Ledger now says, under the account index hint, that the
-  Ledger counts accounts from 1, so index 0 shows on it as "1st Account" and index 1 as "2nd Account".
-- Ledger: the Zcash app on the Ledger must be 3.12.0 or later, the version for NU8. Connecting a Ledger or signing with
-  an older app shows "Update the Zcash app on your Ledger to version 3.12.0 or later in Ledger Live", with Try again.
-- Ledger: a transaction the Ledger can't sign now says that nothing was sent, the funds didn't move, and trying again
-  won't change that.
-- Ledger: Swap and Pay no longer create a proposal for a 0 ZEC amount from a Ledger account; the error dialog says why.
-- Ledger: Send no longer accepts 0 ZEC from a Ledger account, which Zcash app 3.11.1 and later would sign without
-  showing the memo. The amount field says why, Review stays off, and no proposal is created. Other accounts are
-  unchanged.
-- Ledger: the "Transaction Rejected" message now covers both ways the device answers a refusal, that the transaction
-  was rejected on the Ledger or that the Ledger couldn't verify it.
+- [MOB-3000] When your Ledger is still showing an earlier request, Zodl now asks you to answer it on your Ledger and
+  try again, instead of asking you to unlock a Ledger that is already unlocked.
 
 ## [3.23.0 (4116)] - 2026-12-08
 
@@ -68,6 +76,17 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 ### Fixed:
 
 - [MOB-1396] An older quote no longer comes back while a new swap or payment quote is loading.
+
+## [3.22.1 (4025)] - 2026-12-16
+
+### Changed:
+
+- Zodl keeps syncing and sending after the Zcash NU8 network upgrade, which activates on 17 December 2026. Earlier
+  versions stop syncing at the upgrade and report the server as incompatible. This version uses SDK 8.2.1 and does not
+  support Post Quantum (PQ) transparent addresses or funds yet.
+- Ledger accounts can't send after the upgrade in this version. A payment to a Sapling-only address can be sent only
+  from funds already in the Sapling pool.
+- A scheduled migration to the Ironwood pool is paused until NU8 activates. Migrating right away still works.
 
 ## [3.22.0 (4021)] - 2026-11-30
 
