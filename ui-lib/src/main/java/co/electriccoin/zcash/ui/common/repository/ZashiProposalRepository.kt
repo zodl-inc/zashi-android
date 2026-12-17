@@ -175,16 +175,17 @@ class ZashiProposalRepositoryImpl(
                 } else {
                     submitState.update { SubmitProposalState.Submitting }
                     try {
-                        val usk = zashiSpendingKeyDataSource.getZashiSpendingKey()
+                        val account = accountDataSource.getSelectedAccount()
                         val result =
                             when (transactionProposal) {
                                 is SdkTransactionProposal -> {
                                     proposalDataSource.submitTransaction(
                                         proposal = transactionProposal.proposal,
-                                        usk = usk,
+                                        account = account,
+                                        seed = zashiSpendingKeyDataSource.getZashiSeed(),
                                         sizeBound =
                                             signerCapabilitiesProvider.sizeBoundFor(
-                                                account = accountDataSource.getSelectedAccount(),
+                                                account = account,
                                                 proposal = transactionProposal
                                             )
                                     )

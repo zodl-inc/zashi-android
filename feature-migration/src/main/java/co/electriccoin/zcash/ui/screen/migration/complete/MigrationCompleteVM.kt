@@ -343,10 +343,11 @@ class MigrationCompleteVM(
             navigationRouter.forward(SignKeystoneTransactionArgs)
             return
         }
-        val usk = zashiSpendingKeyDataSource.getZashiSpendingKey()
+        val account = getSelectedWalletAccount()
+        val seed = zashiSpendingKeyDataSource.getZashiSeed()
         val result =
             withContext(NonCancellable) {
-                proposalDataSource.submitTransaction(proposal, usk, TransactionSizeBound.CONSENSUS)
+                proposalDataSource.submitTransaction(proposal, account, seed, TransactionSizeBound.CONSENSUS)
             }
         when (result) {
             is SubmitResult.Success -> navigationRouter.forward(MigrationSuccessArgs(result.txIds.lastOrNull()))

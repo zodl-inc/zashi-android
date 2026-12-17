@@ -1,10 +1,11 @@
 package co.electriccoin.zcash.ui.common.repository
 
+import cash.z.ecc.android.sdk.model.FirstClassByteArray
 import cash.z.ecc.android.sdk.model.Proposal
-import cash.z.ecc.android.sdk.model.UnifiedSpendingKey
 import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ProposalDataSource
 import co.electriccoin.zcash.ui.common.model.SubmitResult
+import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -15,24 +16,25 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class ZashiProposalRepositoryPqTest {
-    private val usk = mockk<UnifiedSpendingKey>()
+    private val seed = FirstClassByteArray(byteArrayOf(1, 2, 3))
+    private val account = mockk<ZodlAccount>(relaxed = true)
     private val proposal = mockk<Proposal>()
     private val result = SubmitResult.Success(listOf("abc"))
 
     private val proposalDataSource =
         mockk<ProposalDataSource>(relaxed = true) {
-            coEvery { submitTransaction(any(), any(), any()) } returns result
+            coEvery { submitTransaction(any(), any(), any(), any()) } returns result
         }
 
     private val pqEntry = mockk<co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry>(relaxed = true)
 
     private val repository =
         ZashiProposalRepositoryImpl(
-            accountDataSource = mockk(relaxed = true),
+            accountDataSource = mockk(relaxed = true) { coEvery { getSelectedAccount() } returns account },
             proposalDataSource = proposalDataSource,
             zashiSpendingKeyDataSource =
                 mockk {
-                    coEvery { getZashiSpendingKey() } returns usk
+                    coEvery { getZashiSeed() } returns seed
                 },
             signerCapabilitiesProvider = mockk(relaxed = true),
             pqMigrationEntry = pqEntry,
@@ -54,7 +56,7 @@ class ZashiProposalRepositoryPqTest {
 
             assertIs<SubmitResult.Success>(submitted)
             assertEquals(listOf("abc"), submitted.txIds)
-            coVerify(exactly = 1) { proposalDataSource.submitTransaction(proposal, usk, any()) }
+            coVerify(exactly = 1) { proposalDataSource.submitTransaction(proposal, account, seed, any()) }
             assertIs<SubmitProposalState.Result>(repository.submitState.value)
         }
 
