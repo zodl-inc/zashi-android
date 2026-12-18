@@ -9,10 +9,10 @@ import co.electriccoin.zcash.ui.common.datasource.ExactInputSwapTransactionPropo
 import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.InsufficientFundsException
 import co.electriccoin.zcash.ui.common.datasource.MigrationSweepTransactionProposal
-import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ProposalDataSource
 import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SdkTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.TPQMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposalNotCreatedException
 import co.electriccoin.zcash.ui.common.datasource.ZashiSpendingKeyDataSource
@@ -21,8 +21,8 @@ import co.electriccoin.zcash.ui.common.datasource.sizeBoundFor
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,7 +73,7 @@ interface ZashiProposalRepository {
     fun setMigrationSweepProposal(proposal: Proposal, amount: Zatoshi)
 
     /** Adopt a built PQ migration [proposal] as the current transaction, to go through the shared review and submit. */
-    fun setPqMigrationProposal(proposal: Proposal)
+    fun setTPQMigrationProposal(proposal: Proposal)
 
     suspend fun submit(): SubmitResult
 
@@ -88,7 +88,7 @@ class ZashiProposalRepositoryImpl(
     private val proposalDataSource: ProposalDataSource,
     private val zashiSpendingKeyDataSource: ZashiSpendingKeyDataSource,
     private val signerCapabilitiesProvider: SignerCapabilitiesProvider,
-    private val pqMigrationEntry: PqMigrationEntry,
+    private val tpqMigrationEntry: TPQMigrationEntry,
 ) : ZashiProposalRepository {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -160,8 +160,8 @@ class ZashiProposalRepositoryImpl(
         transactionProposal.update { MigrationSweepTransactionProposal(amount, proposal) }
     }
 
-    override fun setPqMigrationProposal(proposal: Proposal) {
-        transactionProposal.update { PqMigrationTransactionProposal(proposal) }
+    override fun setTPQMigrationProposal(proposal: Proposal) {
+        transactionProposal.update { TPQMigrationTransactionProposal(proposal) }
     }
 
     @Suppress("TooGenericExceptionCaught", "UseCheckOrError")
@@ -200,8 +200,8 @@ class ZashiProposalRepositoryImpl(
                         submitState.update { SubmitProposalState.Result(result) }
                         if (result is SubmitResult.Success) {
                             signerCapabilitiesProvider.endFlow()
-                            if (transactionProposal is PqMigrationTransactionProposal) {
-                                pqMigrationEntry.onMoveCompleted()
+                            if (transactionProposal is TPQMigrationTransactionProposal) {
+                                tpqMigrationEntry.onMoveCompleted()
                             }
                         }
                         result

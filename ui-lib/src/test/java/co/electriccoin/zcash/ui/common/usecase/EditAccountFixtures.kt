@@ -77,7 +77,7 @@ internal object EditAccountFixtures {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     fun keystone(isSelected: Boolean = false) =

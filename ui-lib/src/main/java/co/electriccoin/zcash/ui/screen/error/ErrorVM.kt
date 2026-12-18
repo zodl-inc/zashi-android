@@ -176,7 +176,7 @@ class ErrorVM(
         val unavailableQuoteMessage = unavailableQuoteMessage(args.exception)
         val isLedgerZeroValue =
             args.exception is LedgerZeroValueSendException || args.exception.cause is LedgerZeroValueSendException
-        val recipientRefusal = args.exception.recipientRefusalMessage(isPqRecipient = false)
+        val recipientRefusal = args.exception.recipientRefusalMessage(isTPQRecipient = false)
         return ErrorState(
             title =
                 when {

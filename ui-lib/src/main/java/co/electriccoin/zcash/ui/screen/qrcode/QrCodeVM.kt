@@ -12,8 +12,8 @@ import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.util.StringResource
@@ -35,16 +35,16 @@ class QrCodeVM(
     private val navigationRouter: NavigationRouter,
     private val shareQR: ShareQRUseCase,
     private val viewOnlyContent: ViewOnlyContent,
-    observePqAddress: ObservePqAddressUseCase,
+    observeTPQAddress: ObserveTPQAddressUseCase,
 ) : ViewModel() {
     private val addressType = ReceiveAddressType.fromOrdinal(addressTypeOrdinal)
 
     internal val state =
         combine(
             observeSelectedWalletAccount.require(),
-            if (addressType == ReceiveAddressType.PqTransparent) observePqAddress.observe() else flowOf(null),
-        ) { account, pqAddress ->
-            val walletAddress = account.fromReceiveAddressType(addressType, pqAddress)
+            if (addressType == ReceiveAddressType.TPQ) observeTPQAddress.observe() else flowOf(null),
+        ) { account, tpqAddress ->
+            val walletAddress = account.fromReceiveAddressType(addressType, tpqAddress)
 
             if (walletAddress == null) {
                 QrCodeState.Loading

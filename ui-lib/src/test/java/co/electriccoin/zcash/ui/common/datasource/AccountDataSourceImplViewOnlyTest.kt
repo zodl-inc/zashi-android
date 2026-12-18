@@ -160,7 +160,7 @@ class AccountDataSourceImplViewOnlyTest {
                 ironwoodBalance = ironwood,
                 transparentBalance = Zatoshi(7L),
                 isSelected = false,
-                pqTransparentBalance = PqTransparentBalance.ZERO,
+                tpqBalance = PqTransparentBalance.ZERO,
             )
 
         assertEquals(zodl.totalBalance, viewOnly.totalBalance)
@@ -289,7 +289,7 @@ class AccountDataSourceImplViewOnlyTest {
                 ironwoodBalance = null,
                 transparentBalance = null,
                 isSelected = true,
-                pqTransparentBalance = PqTransparentBalance.ZERO,
+                tpqBalance = PqTransparentBalance.ZERO,
             )
         val keystone =
             KeystoneAccount(

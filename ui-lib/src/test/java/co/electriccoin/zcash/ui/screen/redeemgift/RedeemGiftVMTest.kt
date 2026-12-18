@@ -795,7 +795,7 @@ class RedeemGiftVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private companion object {

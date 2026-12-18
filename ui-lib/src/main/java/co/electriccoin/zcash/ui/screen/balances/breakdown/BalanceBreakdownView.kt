@@ -105,7 +105,7 @@ private fun BottomSheetContent(
                     }
                 }
             }
-            state.pqPool?.let {
+            state.tpqPool?.let {
                 Spacer(8.dp)
                 BalanceCard(it, modifier = Modifier.fillMaxWidth())
             }

@@ -645,7 +645,7 @@ class AccountListVMTest {
         ironwoodBalance = balance(balance),
         transparentBalance = balance?.let { Zatoshi(0) },
         isSelected = isSelected,
-        pqTransparentBalance = PqTransparentBalance.ZERO,
+        tpqBalance = PqTransparentBalance.ZERO,
     )
 
     private fun keystone(

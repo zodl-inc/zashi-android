@@ -22,9 +22,9 @@ import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
 import co.electriccoin.zcash.ui.common.provider.NEAR_GENERIC_QUOTE_ERROR
 import co.electriccoin.zcash.ui.common.provider.OhttpNearErrorException
 import co.electriccoin.zcash.ui.common.provider.ResponseWithNearErrorException
-import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapQuoteUseCase
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
 import co.electriccoin.zcash.ui.common.usecase.CreateSwapProposalUseCase
@@ -32,15 +32,15 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.SelectSwapProviderUseCase
 import co.electriccoin.zcash.ui.common.usecase.SubmitProposalUseCase
-import co.electriccoin.zcash.ui.common.viewmodel.PQ_WARNING_SHEET_HIDE_DELAY_MS
+import co.electriccoin.zcash.ui.common.viewmodel.TPQ_WARNING_SHEET_HIDE_DELAY_MS
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicCurrencyNumber
-import co.electriccoin.zcash.ui.screen.reviewtransaction.PqSpendFlow
-import co.electriccoin.zcash.ui.screen.reviewtransaction.pqSpendUse
-import co.electriccoin.zcash.ui.screen.reviewtransaction.pqSpendingWarningSheetState
+import co.electriccoin.zcash.ui.screen.reviewtransaction.TPQSpendFlow
+import co.electriccoin.zcash.ui.screen.reviewtransaction.tpqSpendUse
+import co.electriccoin.zcash.ui.screen.reviewtransaction.tpqSpendingWarningSheetState
 import co.electriccoin.zcash.ui.screen.swap.orconfirmation.ORSwapConfirmationArgs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -79,18 +79,18 @@ internal class SwapQuoteVM(
     private val selectSwapProvider: SelectSwapProviderUseCase,
     private val createSwapProposal: CreateSwapProposalUseCase,
     private val navigationRouter: NavigationRouter,
-    private val pqSpendWarnings: PqSpendWarningRepository,
+    private val tpqSpendWarnings: TPQSpendWarningRepository,
 ) : ViewModel() {
     private var selectProviderJob: Job? = null
 
-    private val pqSpendingWarningSheet = MutableStateFlow<ZashiConfirmationState?>(null)
+    private val tpqSpendingWarningSheet = MutableStateFlow<ZashiConfirmationState?>(null)
 
     /**
      * The PQ spending warning (MOB-2986) over the quote at Confirm, or null. The input screen asks first, from the
      * amount alone; this one shows only when the real proposal spends PQ transparent funds the amount did not reveal
      * (fees, slippage, provider costs, unusable prices) and the input screen did not warn for this transaction.
      */
-    val pqSpendingWarning: StateFlow<ZashiConfirmationState?> = pqSpendingWarningSheet.asStateFlow()
+    val tpqSpendingWarning: StateFlow<ZashiConfirmationState?> = tpqSpendingWarningSheet.asStateFlow()
 
     private var selectingProvider: SwapProvider? = null
 
@@ -322,46 +322,46 @@ internal class SwapQuoteVM(
 
     private fun onSubmitQuoteClick() =
         confirm {
-            if (isContinuingPastPqWarning) return@confirm
-            val warning = createPqSpendingWarning()
-            if (warning == null) submitProposal() else pqSpendingWarningSheet.update { warning }
+            if (isContinuingPastTPQWarning) return@confirm
+            val warning = createTPQSpendingWarning()
+            if (warning == null) submitProposal() else tpqSpendingWarningSheet.update { warning }
         }
 
     /**
      * The warning from the real proposal. Null once the input screen or an earlier Confirm warned for this
      * transaction. Cancel sends nothing and keeps the quote, with the user's values, as it is.
      */
-    private suspend fun createPqSpendingWarning(): ZashiConfirmationState? {
-        if (pqSpendWarnings.isWarned.value) return null
+    private suspend fun createTPQSpendingWarning(): ZashiConfirmationState? {
+        if (tpqSpendWarnings.isWarned.value) return null
         val quote = (swapRepository.quote.first() as? SwapQuoteData.Success)?.quote
         val use =
             (observeProposal.observeNullable().first() as? SwapTransactionProposal)
                 ?.proposal
-                ?.pqSpendUse()
-        return pqSpendingWarningSheetState(
-            flow = if (quote?.mode == EXACT_OUTPUT) PqSpendFlow.PAYMENT else PqSpendFlow.SWAP,
+                ?.tpqSpendUse()
+        return tpqSpendingWarningSheetState(
+            flow = if (quote?.mode == EXACT_OUTPUT) TPQSpendFlow.PAYMENT else TPQSpendFlow.SWAP,
             use = use,
-            onContinue = ::onPqWarningContinue,
-            onCancel = { pqSpendingWarningSheet.update { null } },
+            onContinue = ::onTPQWarningContinue,
+            onCancel = { tpqSpendingWarningSheet.update { null } },
         )
     }
 
     /** Whether Continue Anyway is waiting for the warning sheet to hide; a Confirm tap meanwhile does nothing. */
-    private var isContinuingPastPqWarning = false
+    private var isContinuingPastTPQWarning = false
 
     /**
      * Hides the warning, then submits once the sheet had time to animate out, as
-     * [co.electriccoin.zcash.ui.common.viewmodel.PqSpendWarningGate] does.
+     * [co.electriccoin.zcash.ui.common.viewmodel.TPQSpendWarningGate] does.
      */
-    private fun onPqWarningContinue() {
-        pqSpendingWarningSheet.update { null }
-        pqSpendWarnings.setWarned(true)
+    private fun onTPQWarningContinue() {
+        tpqSpendingWarningSheet.update { null }
+        tpqSpendWarnings.setWarned(true)
         confirm {
-            isContinuingPastPqWarning = true
+            isContinuingPastTPQWarning = true
             try {
-                delay(PQ_WARNING_SHEET_HIDE_DELAY_MS.milliseconds)
+                delay(TPQ_WARNING_SHEET_HIDE_DELAY_MS.milliseconds)
             } finally {
-                isContinuingPastPqWarning = false
+                isContinuingPastTPQWarning = false
             }
             submitProposal()
         }

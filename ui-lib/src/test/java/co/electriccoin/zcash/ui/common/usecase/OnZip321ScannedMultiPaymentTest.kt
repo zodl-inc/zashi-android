@@ -93,7 +93,7 @@ class OnZip321ScannedMultiPaymentTest {
                             proposalDataSource = proposals,
                             zashiSpendingKeyDataSource = mockk(),
                             signerCapabilitiesProvider = signerCapabilities,
-                            pqMigrationEntry = mockk(relaxed = true),
+                            tpqMigrationEntry = mockk(relaxed = true),
                         )
                     val keystone =
                         KeystoneProposalRepositoryImpl(

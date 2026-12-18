@@ -144,21 +144,21 @@ class SpendabilityTest {
     }
 
     @Test
-    fun pqTransparentFundsAloneAreSpendable() {
+    fun tpqFundsAloneAreSpendable() {
         assertEquals(
-            Spendability.Some(Zatoshi(PQ)),
-            zodlAccount(pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L)), isPqSpendingEnabled = true).spendability
+            Spendability.Some(Zatoshi(TPQ)),
+            zodlAccount(tpq = PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)), isTPQSpendingEnabled = true).spendability
         )
     }
 
     @Test
-    fun shieldedAndPqTransparentFundsAreSpendableTogether() {
+    fun shieldedAndTPQFundsAreSpendableTogether() {
         assertEquals(
-            Spendability.Some(Zatoshi(SHIELDED + PQ)),
+            Spendability.Some(Zatoshi(SHIELDED + TPQ)),
             zodlAccount(
                 SHIELDED,
-                pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L)),
-                isPqSpendingEnabled = true
+                tpq = PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)),
+                isTPQSpendingEnabled = true
             ).spendability
         )
     }
@@ -170,6 +170,6 @@ class SpendabilityTest {
         val FundsConfirming = Spendability.Nothing.Reason.FundsConfirming
         val Empty = Spendability.Nothing.Reason.Empty
         const val SHIELDED = 300_000L
-        const val PQ = 500_000L
+        const val TPQ = 500_000L
     }
 }

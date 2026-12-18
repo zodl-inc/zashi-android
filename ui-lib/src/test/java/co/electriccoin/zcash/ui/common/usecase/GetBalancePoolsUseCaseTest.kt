@@ -48,7 +48,7 @@ class GetBalancePoolsUseCaseTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private fun balancesFor(
@@ -130,7 +130,7 @@ class GetBalancePoolsUseCaseTest {
             val job = launch { useCase.observe().collect { emissions += it } }
             advanceUntilIdle()
 
-            assertEquals(Zatoshi(230_000L), emissions.last()?.pqTransparent)
+            assertEquals(Zatoshi(230_000L), emissions.last()?.tpq)
             assertEquals(Zatoshi(730_000L), emissions.last()?.total)
             job.cancelAndJoin()
         }

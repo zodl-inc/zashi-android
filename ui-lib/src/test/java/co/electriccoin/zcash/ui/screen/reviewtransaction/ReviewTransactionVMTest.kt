@@ -7,12 +7,12 @@ import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
-import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.TPQMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.metadata.MetadataV3
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
 import co.electriccoin.zcash.ui.common.usecase.ObserveContactByAddressUseCase
@@ -97,8 +97,8 @@ class ReviewTransactionVMTest {
     @Test
     fun theQuantumSafeMigrationHasItsOwnHeaderRowsAndPinnedAcknowledgement() =
         runTest {
-            val entry = mockk<PqMigrationEntry>(relaxed = true)
-            val vm = pqVm(pqMigrationProposal(), entry)
+            val entry = mockk<TPQMigrationEntry>(relaxed = true)
+            val vm = tpqVm(tpqMigrationProposal(), entry)
             collect(vm)
 
             val state = assertNotNull(vm.state.value)
@@ -123,7 +123,7 @@ class ReviewTransactionVMTest {
     @Test
     fun theQuantumSafeMigrationAmountsHideUnderHideBalances() =
         runTest {
-            val vm = pqVm(pqMigrationProposal(), mockk(relaxed = true))
+            val vm = tpqVm(tpqMigrationProposal(), mockk(relaxed = true))
             collect(vm)
 
             val state = assertNotNull(vm.state.value)
@@ -147,7 +147,7 @@ class ReviewTransactionVMTest {
     fun theQuantumSafeMigrationShieldedRowIgnoresChangeReturnedToTheShieldedPools() =
         runTest {
             val proposal =
-                PqMigrationTransactionProposal(
+                TPQMigrationTransactionProposal(
                     mockk<Proposal> {
                         every { amountDrawnFrom(any()) } returns Zatoshi(0L)
                         every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(5_000_000L)
@@ -155,7 +155,7 @@ class ReviewTransactionVMTest {
                         every { totalPaymentAmount() } returns Zatoshi(280_000L)
                     }
                 )
-            val vm = pqVm(proposal, mockk(relaxed = true))
+            val vm = tpqVm(proposal, mockk(relaxed = true))
             collect(vm)
 
             assertEquals(
@@ -180,8 +180,8 @@ class ReviewTransactionVMTest {
             assertTrue(state.pinnedItems.isEmpty())
         }
 
-    private fun pqMigrationProposal() =
-        PqMigrationTransactionProposal(
+    private fun tpqMigrationProposal() =
+        TPQMigrationTransactionProposal(
             mockk<Proposal> {
                 every { amountDrawnFrom(any()) } returns Zatoshi(0L)
                 every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(300_000L)
@@ -195,9 +195,9 @@ class ReviewTransactionVMTest {
      * `filterSend` never completes, like the real flow: the VM waits on it for the first send that spends Orchard
      * notes.
      */
-    private suspend fun pqVm(
-        proposal: PqMigrationTransactionProposal,
-        entry: PqMigrationEntry
+    private suspend fun tpqVm(
+        proposal: TPQMigrationTransactionProposal,
+        entry: TPQMigrationEntry
     ) = ReviewTransactionVM(
         getWalletAccounts = EditAccountFixtures.getWalletAccounts(accounts),
         observeContactByAddress =
@@ -214,7 +214,7 @@ class ReviewTransactionVMTest {
         getExchangeRate = mockk(relaxed = true),
         navigationRouter = mockk(relaxed = true),
         submitProposal = mockk(relaxed = true),
-        pqMigrationEntry = entry,
+        tpqMigrationEntry = entry,
     )
 
     private fun sender(vm: ReviewTransactionVM) =
@@ -241,7 +241,7 @@ class ReviewTransactionVMTest {
             getExchangeRate = mockk(relaxed = true),
             navigationRouter = mockk(relaxed = true),
             submitProposal = mockk(relaxed = true),
-            pqMigrationEntry = mockk(relaxed = true),
+            tpqMigrationEntry = mockk(relaxed = true),
         )
     }
 
@@ -276,7 +276,7 @@ class ReviewTransactionVMTest {
                 },
         )
 
-    private suspend fun pqSpendProposal(
+    private suspend fun tpqSpendProposal(
         shieldedDraw: Long,
         usesOrchard: Boolean = false
     ): SendTransactionProposal =
@@ -297,9 +297,9 @@ class ReviewTransactionVMTest {
         )
 
     @Test
-    fun aSendThatUsesPqFundsShowsTheWarningOnceAndCancelStaysOnTheScreen() =
+    fun aSendThatUsesTPQFundsShowsTheWarningOnceAndCancelStaysOnTheScreen() =
         runTest {
-            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 0L))
+            val vm = vm(emptyMap(), tpqSpendProposal(shieldedDraw = 0L))
             collect(vm)
 
             val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
@@ -313,9 +313,9 @@ class ReviewTransactionVMTest {
         }
 
     @Test
-    fun aSendThatUsesShieldedAndPqFundsSaysPartOfThisSend() =
+    fun aSendThatUsesShieldedAndTPQFundsSaysPartOfThisSend() =
         runTest {
-            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 2_000L))
+            val vm = vm(emptyMap(), tpqSpendProposal(shieldedDraw = 2_000L))
             collect(vm)
 
             val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
@@ -323,9 +323,9 @@ class ReviewTransactionVMTest {
         }
 
     @Test
-    fun theWarningOfPqFundsWinsOverTheOrchardOne() =
+    fun theWarningOfTPQFundsWinsOverTheOrchardOne() =
         runTest {
-            val vm = vm(emptyMap(), pqSpendProposal(shieldedDraw = 2_000L, usesOrchard = true))
+            val vm = vm(emptyMap(), tpqSpendProposal(shieldedDraw = 2_000L, usesOrchard = true))
             collect(vm)
 
             val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
@@ -333,7 +333,7 @@ class ReviewTransactionVMTest {
         }
 
     @Test
-    fun aSendThatDrawsTransparentCoinsIsAPqSpendWhateverTheSdkFlagSays() =
+    fun aSendThatDrawsTransparentCoinsIsATPQSpendWhateverTheSdkFlagSays() =
         runTest {
             val vm = vm(emptyMap(), transparentDrawProposal(shieldedDraw = 0L))
             collect(vm)
@@ -353,7 +353,7 @@ class ReviewTransactionVMTest {
         }
 
     @Test
-    fun aSendWithoutPqFundsShowsNoWarning() =
+    fun aSendWithoutTPQFundsShowsNoWarning() =
         runTest {
             val vm = vm(emptyMap())
             collect(vm)

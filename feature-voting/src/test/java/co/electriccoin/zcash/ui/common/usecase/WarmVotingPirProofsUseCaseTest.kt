@@ -263,7 +263,7 @@ class WarmVotingPirProofsUseCaseTest {
                 ironwoodBalance = WalletBalanceFixture.newLong(0, 0, 0),
                 transparentBalance = Zatoshi(0),
                 isSelected = true,
-                pqTransparentBalance = PqTransparentBalance.ZERO,
+                tpqBalance = PqTransparentBalance.ZERO,
             )
 
         every { votingApiRepository.snapshot } returns MutableStateFlow(VotingApiSnapshot(rounds = rounds))

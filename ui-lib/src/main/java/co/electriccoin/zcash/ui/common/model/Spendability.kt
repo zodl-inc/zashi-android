@@ -4,7 +4,7 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 
 /**
  * What an account can spend right now: its spendable shielded funds plus, while payments may spend them
- * ([ZodlAccount.isPqSpendingEnabled]), its spendable PQ transparent funds ([WalletAccount.spendableShieldedBalance]).
+ * ([ZodlAccount.isTPQSpendingEnabled]), its spendable PQ transparent funds ([WalletAccount.spendableShieldedBalance]).
  *
  * The transparent-only reason uses [WalletAccount.isShieldingAvailable], the same threshold that offers shielding
  * elsewhere in the app. The reasons do not change what Max or the primary button do (they are all "not now"); they

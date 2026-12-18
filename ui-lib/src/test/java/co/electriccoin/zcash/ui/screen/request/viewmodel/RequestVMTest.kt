@@ -6,13 +6,13 @@ import cash.z.ecc.android.sdk.model.AccountUuid
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.metadata.MetadataV3
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
-import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.imageRes
@@ -110,14 +110,14 @@ class RequestVMTest {
                 navigationRouter = mockk(relaxed = true),
                 shareQR = mockk(relaxed = true),
                 observeAccountIcon = AccountIconFixtures.useCase(allMetadata),
-                observePqAddress =
-                    ObservePqAddressUseCase(
+                observeTPQAddress =
+                    ObserveTPQAddressUseCase(
                         observeSelectedWalletAccount = observeSelectedWalletAccount,
-                        isPqAvailable = mockk { every { observe() } returns flowOf(false) },
-                        pqMigrationEntry =
-                            mockk<PqMigrationEntry> {
+                        isTPQAvailable = mockk { every { observe() } returns flowOf(false) },
+                        tpqMigrationEntry =
+                            mockk<TPQMigrationEntry> {
                                 every { isEnabled } returns false
-                                coEvery { getPqAddress(any()) } returns null
+                                coEvery { getTPQAddress(any()) } returns null
                             },
                     ),
             )

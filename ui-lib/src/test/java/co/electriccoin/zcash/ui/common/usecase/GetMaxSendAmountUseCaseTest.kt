@@ -165,7 +165,7 @@ class GetMaxSendAmountUseCaseTest {
         }
 
     @Test
-    fun aPqOnlyRecipientCarriesNoMemo() =
+    fun aTPQOnlyRecipientCarriesNoMemo() =
         runTest {
             var sent: MemoContent? = MemoContent.fromString("unset")
             coEvery { maxSendAmountDataSource.proposeMaxSendAmount(any(), any(), any(), any()) } answers {
@@ -173,7 +173,7 @@ class GetMaxSendAmountUseCaseTest {
                 MaxSendAmount(Zatoshi(1), Zatoshi(1))
             }
 
-            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "hi", isPqTransparent = true))
+            useCase(MaxSendTarget.Recipient(ADDRESS, AddressType.Unified, "hi", isTPQ = true))
 
             assertNull(sent)
         }

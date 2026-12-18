@@ -26,7 +26,7 @@ import co.electriccoin.zcash.ui.common.repository.SendTransaction
 import co.electriccoin.zcash.ui.common.repository.ShieldTransaction
 import co.electriccoin.zcash.ui.common.repository.Transaction
 import co.electriccoin.zcash.ui.common.repository.TransactionSwapMetadata
-import co.electriccoin.zcash.ui.common.repository.isPqMove
+import co.electriccoin.zcash.ui.common.repository.isTPQMove
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.common.usecase.DetailedTransactionData
 import co.electriccoin.zcash.ui.common.usecase.FlipTransactionBookmarkUseCase
@@ -510,8 +510,8 @@ class TransactionDetailVM(
                     }
 
                     is SendTransaction -> {
-                        if (transaction.isPqMove(data.metadata)) {
-                            pqMoveTitle(transaction)
+                        if (transaction.isTPQMove(data.metadata)) {
+                            tpqMoveTitle(transaction)
                         } else if (data.metadata.swapMetadata == null) {
                             when (transaction.overview.zip318Kind) {
                                 Zip318Kind.PREPARATION -> {
@@ -632,8 +632,8 @@ class TransactionDetailVM(
                             imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_token_zec),
                             imageRes(
                                 when {
-                                    data.transaction.isPqMove(data.metadata) -> {
-                                        pqMoveIcon(data.transaction)
+                                    data.transaction.isTPQMove(data.metadata) -> {
+                                        tpqMoveIcon(data.transaction)
                                     }
 
                                     data.transaction.overview.zip318Kind == Zip318Kind.PREPARATION ||
@@ -659,7 +659,7 @@ class TransactionDetailVM(
         )
 
     /** The title of a move to our PQ transparent address, as its Activity row shows it. */
-    private fun pqMoveTitle(transaction: SendTransaction) =
+    private fun tpqMoveTitle(transaction: SendTransaction) =
         when (transaction) {
             is SendTransaction.Success -> stringRes(R.string.transaction_movedToPq)
             is SendTransaction.Pending -> stringRes(R.string.transaction_history_movingToPq)
@@ -667,7 +667,7 @@ class TransactionDetailVM(
         }
 
     /** The icon of a move to our PQ transparent address, as its Activity row shows it. */
-    private fun pqMoveIcon(transaction: Transaction) =
+    private fun tpqMoveIcon(transaction: Transaction) =
         when (transaction) {
             is SendTransaction.Pending -> R.drawable.ic_transaction_pq_move_pending
             is SendTransaction.Failed -> R.drawable.ic_transaction_pq_move_failed

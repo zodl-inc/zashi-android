@@ -12,8 +12,8 @@ fun SwapQuoteScreen() {
     val vm = koinViewModel<SwapQuoteVM>()
     val state by vm.state.collectAsStateWithLifecycle()
     SwapQuoteView(state)
-    val pqSpendingWarning by vm.pqSpendingWarning.collectAsStateWithLifecycle()
-    ZashiConfirmationBottomSheet(pqSpendingWarning)
+    val tpqSpendingWarning by vm.tpqSpendingWarning.collectAsStateWithLifecycle()
+    ZashiConfirmationBottomSheet(tpqSpendingWarning)
 }
 
 @Serializable

@@ -55,7 +55,7 @@ sealed class QrCodeState {
                 onAddressCopy: (String) -> Unit,
                 onBack: () -> Unit,
             ): Prepared {
-                val isPq = walletAddress is WalletAddress.PqTransparent
+                val isTPQ = walletAddress is WalletAddress.PqTransparent
                 return Prepared(
                     title = title,
                     formatterAddress =
@@ -64,7 +64,7 @@ sealed class QrCodeState {
                             if (walletAddress is WalletAddress.Transparent) Ellipsize.NONE else Ellipsize.MIDDLE
                         ),
                     walletAddress = walletAddress,
-                    warning = stringRes(R.string.pqMigration_qr_limitedSupport).takeIf { isPq },
+                    warning = stringRes(R.string.pqMigration_qr_limitedSupport).takeIf { isTPQ },
                     badgeText =
                         stringRes(
                             if (walletAddress is WalletAddress.Unified || walletAddress is WalletAddress.Sapling) {
@@ -73,18 +73,18 @@ sealed class QrCodeState {
                                 R.string.component_lowPrivacy
                             }
                         ),
-                    badgeIcon = ImageResource.ByDrawable(DesignR.drawable.ic_alert_circle_outline).takeIf { isPq },
+                    badgeIcon = ImageResource.ByDrawable(DesignR.drawable.ic_alert_circle_outline).takeIf { isTPQ },
                     shareButton =
                         ButtonState(
                             text = stringRes(R.string.addressDetails_shareQR),
-                            style = if (isPq) ButtonStyle.TERTIARY else ButtonStyle.PRIMARY,
+                            style = if (isTPQ) ButtonStyle.TERTIARY else ButtonStyle.PRIMARY,
                             icon = R.drawable.ic_share,
                             onClick = onShare
                         ),
                     copyButton =
                         ButtonState(
                             text = stringRes(R.string.addressDetails_copyAddress),
-                            style = if (isPq) ButtonStyle.PRIMARY else ButtonStyle.SECONDARY,
+                            style = if (isTPQ) ButtonStyle.PRIMARY else ButtonStyle.SECONDARY,
                             icon = R.drawable.ic_qr_copy,
                             onClick = onCopy
                         ),

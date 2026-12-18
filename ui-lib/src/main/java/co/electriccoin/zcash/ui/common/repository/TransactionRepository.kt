@@ -556,11 +556,11 @@ val Transaction.isPending: Boolean
  * ([TransactionOverview.pqTransparentReceived]). Only a send that is not a swap counts, so a payment someone else made
  * to our PQ address stays a receive.
  */
-fun Transaction.pqMoveAmount(metadata: TransactionMetadata): Zatoshi? =
+fun Transaction.tpqMoveAmount(metadata: TransactionMetadata): Zatoshi? =
     (this as? SendTransaction)?.overview?.pqTransparentReceived?.takeIf { metadata.swapMetadata == null }
 
-/** Whether this transaction is a move of funds to our own PQ transparent address; see [pqMoveAmount]. */
-fun Transaction.isPqMove(metadata: TransactionMetadata): Boolean = pqMoveAmount(metadata) != null
+/** Whether this transaction is a move of funds to our own PQ transparent address; see [tpqMoveAmount]. */
+fun Transaction.isTPQMove(metadata: TransactionMetadata): Boolean = tpqMoveAmount(metadata) != null
 
 internal data class TxDetails(
     val outputs: List<TransactionOutput>,

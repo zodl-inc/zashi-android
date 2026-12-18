@@ -6,8 +6,8 @@ import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
-import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SwapTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.TPQMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposal
 import co.electriccoin.zcash.ui.common.ledger.LedgerNavigator
 import co.electriccoin.zcash.ui.common.ledger.LedgerProposalPipeline
@@ -135,7 +135,7 @@ class SubmitProposalUseCase(
                         stringRes(
                             R.string.authentication_system_ui_subtitle,
                             stringRes(
-                                if (proposal is PqMigrationTransactionProposal) {
+                                if (proposal is TPQMigrationTransactionProposal) {
                                     R.string.authentication_use_case_move_funds
                                 } else {
                                     R.string.authentication_use_case_send_funds

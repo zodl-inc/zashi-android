@@ -96,7 +96,7 @@ class GetVKUseCaseTest {
                     ironwoodBalance = null,
                     transparentBalance = null,
                     isSelected = true,
-                    pqTransparentBalance = PqTransparentBalance.ZERO,
+                    tpqBalance = PqTransparentBalance.ZERO,
                 )
             }
         val accountDataSource =

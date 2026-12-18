@@ -84,7 +84,7 @@ class MigrationHomeMessageSourceViewOnlyTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private fun viewOnly() =

@@ -12,10 +12,10 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
@@ -119,9 +119,9 @@ class QrCodeVMTest {
         }
 
     @Test
-    fun theQrOfThePqTransparentAddressCarriesTheLimitedSupportWarning() =
+    fun theQrOfTheTPQAddressCarriesTheLimitedSupportWarning() =
         runTest(dispatcher) {
-            val vm = startedVm(addressType = ReceiveAddressType.PqTransparent, pqAddress = "tu1pqaddress")
+            val vm = startedVm(addressType = ReceiveAddressType.TPQ, tpqAddress = "tu1pqaddress")
 
             val state = assertIs<QrCodeState.Prepared>(vm.state.value)
             assertIs<WalletAddress.PqTransparent>(state.walletAddress)
@@ -132,12 +132,12 @@ class QrCodeVMTest {
         }
 
     @Test
-    fun theQrAppearsOnceThePqAddressAnswersAfterAnEarlyFailure() =
+    fun theQrAppearsOnceTheTPQAddressAnswersAfterAnEarlyFailure() =
         runTest(dispatcher) {
             val vm =
                 startedVm(
-                    addressType = ReceiveAddressType.PqTransparent,
-                    pqAddressAnswers = listOf(null, null, "tu1pqaddress")
+                    addressType = ReceiveAddressType.TPQ,
+                    tpqAddressAnswers = listOf(null, null, "tu1pqaddress")
                 )
 
             val state = assertIs<QrCodeState.Prepared>(vm.state.value)
@@ -145,13 +145,13 @@ class QrCodeVMTest {
         }
 
     @Test
-    fun theQrOfThePqTransparentAddressSharesAsATextButtonCopiesAsThePrimaryAndHasTheOutlinedBadge() =
+    fun theQrOfTheTPQAddressSharesAsATextButtonCopiesAsThePrimaryAndHasTheOutlinedBadge() =
         runTest(dispatcher) {
             val copyToClipboard = mockk<CopyToClipboardUseCase>(relaxed = true)
             val vm =
                 startedVm(
-                    addressType = ReceiveAddressType.PqTransparent,
-                    pqAddress = "tu1pqaddress",
+                    addressType = ReceiveAddressType.TPQ,
+                    tpqAddress = "tu1pqaddress",
                     copyToClipboard = copyToClipboard
                 )
 
@@ -260,7 +260,7 @@ class QrCodeVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private fun keystoneAccount() =
@@ -296,8 +296,8 @@ class QrCodeVMTest {
         shareQR: ShareQRUseCase = mockk(relaxed = true),
         router: FakeNavigationRouter = FakeNavigationRouter(),
         viewOnlyContent: ViewOnlyContent = mockk(relaxed = true),
-        pqAddress: String? = null,
-        pqAddressAnswers: List<String?> = listOf(pqAddress),
+        tpqAddress: String? = null,
+        tpqAddressAnswers: List<String?> = listOf(tpqAddress),
     ): QrCodeVM {
         val observeSelectedWalletAccount =
             mockk<ObserveSelectedWalletAccountUseCase> {
@@ -311,14 +311,14 @@ class QrCodeVMTest {
                 navigationRouter = router,
                 shareQR = shareQR,
                 viewOnlyContent = viewOnlyContent,
-                observePqAddress =
-                    ObservePqAddressUseCase(
+                observeTPQAddress =
+                    ObserveTPQAddressUseCase(
                         observeSelectedWalletAccount = observeSelectedWalletAccount,
-                        isPqAvailable = mockk { every { observe() } returns flowOf(true) },
-                        pqMigrationEntry =
-                            mockk<PqMigrationEntry> {
-                                every { isEnabled } returns (pqAddressAnswers.last() != null)
-                                coEvery { getPqAddress(any()) } returnsMany pqAddressAnswers
+                        isTPQAvailable = mockk { every { observe() } returns flowOf(true) },
+                        tpqMigrationEntry =
+                            mockk<TPQMigrationEntry> {
+                                every { isEnabled } returns (tpqAddressAnswers.last() != null)
+                                coEvery { getTPQAddress(any()) } returnsMany tpqAddressAnswers
                             },
                     ),
             )

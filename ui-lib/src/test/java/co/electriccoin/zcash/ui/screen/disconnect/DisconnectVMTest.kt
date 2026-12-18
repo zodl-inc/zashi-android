@@ -376,7 +376,7 @@ class DisconnectVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = isSelected,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private fun keystone(isSelected: Boolean = false) =

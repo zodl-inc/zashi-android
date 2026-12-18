@@ -17,8 +17,8 @@ import co.electriccoin.zcash.ui.common.repository.ReceiveTransaction
 import co.electriccoin.zcash.ui.common.repository.SendTransaction
 import co.electriccoin.zcash.ui.common.repository.ShieldTransaction
 import co.electriccoin.zcash.ui.common.repository.Transaction
-import co.electriccoin.zcash.ui.common.repository.isPqMove
-import co.electriccoin.zcash.ui.common.repository.pqMoveAmount
+import co.electriccoin.zcash.ui.common.repository.isTPQMove
+import co.electriccoin.zcash.ui.common.repository.tpqMoveAmount
 import co.electriccoin.zcash.ui.common.usecase.ActivityData
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.StringResourceColor
@@ -68,7 +68,7 @@ class ActivityMapper {
                     title = getTransactionTitle(data),
                     titleColor = getTransactionTitleColor(data),
                     subtitle = getSubtitle(data.transaction.timestamp),
-                    isShielded = isTransactionShielded(data) && !data.isPqMove(),
+                    isShielded = isTransactionShielded(data) && !data.isTPQMove(),
                     value = getTransactionValue(data),
                     onClick = { onTransactionClick(data.transaction) },
                     isUnread = isTransactionUnread(data, restoreTimestamp),
@@ -123,7 +123,7 @@ class ActivityMapper {
 
     @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     private fun getTransactionBigIcon(data: ActivityData.ByTransaction) =
-        if (data.isPqMove()) {
+        if (data.isTPQMove()) {
             when (data.transaction) {
                 is SendTransaction.Success -> R.drawable.ic_transaction_pq_move
                 is SendTransaction.Pending -> R.drawable.ic_transaction_pq_move_pending
@@ -212,7 +212,7 @@ class ActivityMapper {
 
     @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     private fun getTransactionTitle(data: ActivityData.ByTransaction) =
-        if (data.isPqMove()) {
+        if (data.isTPQMove()) {
             when (data.transaction) {
                 is SendTransaction.Success -> stringRes(R.string.transaction_movedToPq)
                 is SendTransaction.Pending -> stringRes(R.string.transaction_history_movingToPq)
@@ -223,7 +223,7 @@ class ActivityMapper {
         }
 
     private fun getTransactionTitleColor(data: ActivityData.ByTransaction) =
-        if (data.isPqMove() && data.transaction is SendTransaction.Failed) {
+        if (data.isTPQMove() && data.transaction is SendTransaction.Failed) {
             StringResourceColor.UTILITY_ERROR
         } else {
             StringResourceColor.PRIMARY
@@ -398,12 +398,12 @@ class ActivityMapper {
     }
 }
 
-private fun ActivityData.ByTransaction.isPqMove() = transaction.isPqMove(metadata)
+private fun ActivityData.ByTransaction.isTPQMove() = transaction.isTPQMove(metadata)
 
 /**
  * The amount that arrived at our PQ transparent address, shown without a minus in every phase of the move, failed
  * included; null when this row is not a PQ move.
  */
-private fun ActivityData.ByTransaction.pqTransparentReceived() = transaction.pqMoveAmount(metadata)
+private fun ActivityData.ByTransaction.pqTransparentReceived() = transaction.tpqMoveAmount(metadata)
 
 private const val MONTH_THRESHOLD = 30

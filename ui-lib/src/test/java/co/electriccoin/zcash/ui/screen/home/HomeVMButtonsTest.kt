@@ -156,7 +156,7 @@ class HomeVMButtonsTest {
         navigateToVoting = mockk(relaxed = true),
         votingHomeHooks = mockk(relaxed = true),
         migrationHomeMessageSource = mockk(relaxed = true),
-        pqMigrationEntry = mockk(relaxed = true),
+        tpqMigrationEntry = mockk(relaxed = true),
         homeMessageMapper = mockk(relaxed = true),
         walletSnapshotDataSource =
             mockk<WalletSnapshotDataSource> {
@@ -183,7 +183,7 @@ class HomeVMButtonsTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private fun keystone() =

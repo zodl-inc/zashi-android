@@ -11,7 +11,7 @@ data class BalanceBreakdownState(
     val total: BalanceBreakdownItemState,
     val pools: List<BalanceBreakdownItemState>,
     /** The PQ Transparent tile, with its own Move Funds button while anything is left to move. */
-    val pqPool: BalanceBreakdownItemState? = null,
+    val tpqPool: BalanceBreakdownItemState? = null,
     val positive: ButtonState,
     override val onBack: () -> Unit,
 ) : ModalBottomSheetState

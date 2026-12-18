@@ -42,7 +42,7 @@ class ActivityMapperTest {
             every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
             every { pqTransparentReceived } returns null
         }
-    private val pqOverview =
+    private val tpqOverview =
         mockk<TransactionOverview> {
             every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
             every { pqTransparentReceived } returns Zatoshi(452_280_000)
@@ -102,8 +102,8 @@ class ActivityMapperTest {
     }
 
     @Test
-    fun aMoveToPqTransparentGetsItsOwnRowWithTheAmountThatArrived() {
-        val pending = SendTransaction.Pending(id, amount, null, 0, null, emptyList(), pqOverview, null)
+    fun aMoveToTPQGetsItsOwnRowWithTheAmountThatArrived() {
+        val pending = SendTransaction.Pending(id, amount, null, 0, null, emptyList(), tpqOverview, null)
 
         val row = mapActivity(activity(pending))
 
@@ -117,8 +117,8 @@ class ActivityMapperTest {
     }
 
     @Test
-    fun aConfirmedMoveToPqTransparentReadsMoved() {
-        val success = SendTransaction.Success(id, amount, null, 0, null, emptyList(), pqOverview, null)
+    fun aConfirmedMoveToTPQReadsMoved() {
+        val success = SendTransaction.Success(id, amount, null, 0, null, emptyList(), tpqOverview, null)
 
         val row = mapActivity(activity(success))
 
@@ -127,8 +127,8 @@ class ActivityMapperTest {
     }
 
     @Test
-    fun aFailedMoveToPqTransparentShowsTheAmountUnderARedTitle() {
-        val failed = SendTransaction.Failed(id, amount, null, 0, null, emptyList(), pqOverview, null)
+    fun aFailedMoveToTPQShowsTheAmountUnderARedTitle() {
+        val failed = SendTransaction.Failed(id, amount, null, 0, null, emptyList(), tpqOverview, null)
 
         val row = mapActivity(activity(failed))
 
@@ -142,10 +142,10 @@ class ActivityMapperTest {
     }
 
     @Test
-    fun movingAndMovedPqRowsKeepThePrimaryTitle() {
+    fun movingAndMovedTPQRowsKeepThePrimaryTitle() {
         listOf(
-            SendTransaction.Pending(id, amount, null, 0, null, emptyList(), pqOverview, null),
-            SendTransaction.Success(id, amount, null, 0, null, emptyList(), pqOverview, null)
+            SendTransaction.Pending(id, amount, null, 0, null, emptyList(), tpqOverview, null),
+            SendTransaction.Success(id, amount, null, 0, null, emptyList(), tpqOverview, null)
         ).forEach { transaction ->
             assertEquals(StringResourceColor.PRIMARY, mapActivity(activity(transaction)).titleColor)
         }
@@ -161,7 +161,7 @@ class ActivityMapperTest {
     }
 
     @Test
-    fun anOrdinarySendIsNotAPqMove() {
+    fun anOrdinarySendIsNotATPQMove() {
         val row = mapActivity(activity(successfulSend))
 
         assertEquals(R.string.transaction_sent, (row.title as StringResource.ByResource).resource)

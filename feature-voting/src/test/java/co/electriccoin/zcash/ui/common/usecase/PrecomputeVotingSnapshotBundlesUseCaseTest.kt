@@ -179,7 +179,7 @@ class PrecomputeVotingSnapshotBundlesUseCaseTest {
                 ironwoodBalance = WalletBalanceFixture.newLong(0, 0, 0),
                 transparentBalance = Zatoshi(0),
                 isSelected = true,
-                pqTransparentBalance = PqTransparentBalance.ZERO,
+                tpqBalance = PqTransparentBalance.ZERO,
             )
 
         val rounds = if (includeRound) listOf(round()) else emptyList()

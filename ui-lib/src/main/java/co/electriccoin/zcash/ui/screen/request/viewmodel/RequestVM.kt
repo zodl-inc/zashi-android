@@ -14,8 +14,8 @@ import co.electriccoin.zcash.ui.common.model.isTransparentLike
 import co.electriccoin.zcash.ui.common.provider.GetZcashCurrencyProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.usecase.Zip321BuildUriUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
@@ -56,7 +56,7 @@ class RequestVM(
     private val navigationRouter: NavigationRouter,
     private val shareQR: ShareQRUseCase,
     private val observeAccountIcon: ObserveAccountIconUseCase,
-    observePqAddress: ObservePqAddressUseCase,
+    observeTPQAddress: ObserveTPQAddressUseCase,
 ) : ViewModel() {
     companion object {
         private const val MAX_ZCASH_SUPPLY = 21_000_000
@@ -94,10 +94,10 @@ class RequestVM(
     private val addressType = ReceiveAddressType.fromOrdinal(addressTypeOrdinal)
 
     /** The PQ address is asked once per account, not on every keystroke of the amount or the memo. */
-    private val accountWithPqAddress =
+    private val accountWithTPQAddress =
         combine(
             observeSelectedWalletAccount.require(),
-            if (addressType == ReceiveAddressType.PqTransparent) observePqAddress.observe() else flowOf(null),
+            if (addressType == ReceiveAddressType.TPQ) observeTPQAddress.observe() else flowOf(null),
             ::Pair
         )
 
@@ -106,11 +106,11 @@ class RequestVM(
             request,
             stage,
             exchangeRateRepository.state,
-            accountWithPqAddress,
+            accountWithTPQAddress,
             observeAccountIcon.observeAll()
-        ) { request, currentStage, exchangeRateUsd, (account, pqAddress), colors ->
+        ) { request, currentStage, exchangeRateUsd, (account, tpqAddress), colors ->
             val walletAddress =
-                account.fromReceiveAddressType(addressType, pqAddress) ?: return@combine RequestState.Loading
+                account.fromReceiveAddressType(addressType, tpqAddress) ?: return@combine RequestState.Loading
 
             when (currentStage) {
                 RequestStage.AMOUNT -> {
@@ -344,7 +344,7 @@ class RequestVM(
             RequestStage.QR_CODE -> {
                 when (addressType) {
                     ReceiveAddressType.Transparent,
-                    ReceiveAddressType.PqTransparent -> stage.update { RequestStage.AMOUNT }
+                    ReceiveAddressType.TPQ -> stage.update { RequestStage.AMOUNT }
 
                     ReceiveAddressType.Unified, ReceiveAddressType.Sapling -> stage.update { RequestStage.MEMO }
                 }

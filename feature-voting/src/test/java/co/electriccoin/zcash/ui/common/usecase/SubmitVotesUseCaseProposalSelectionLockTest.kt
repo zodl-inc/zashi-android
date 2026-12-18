@@ -285,7 +285,7 @@ class SubmitVotesUseCaseProposalSelectionLockTest {
             ironwoodBalance = WalletBalanceFixture.newLong(0, 0, 0),
             transparentBalance = Zatoshi(0),
             isSelected = true,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private fun votingSession(

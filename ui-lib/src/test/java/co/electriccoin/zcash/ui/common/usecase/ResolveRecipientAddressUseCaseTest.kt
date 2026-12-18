@@ -23,25 +23,25 @@ class ResolveRecipientAddressUseCaseTest {
         )
 
     @Test
-    fun aPqOnlyUnifiedAddressIsResolvedAsPqTransparent() =
+    fun aTPQOnlyUnifiedAddressIsResolvedAsTPQ() =
         runTest {
-            coEvery { wallet.validateAddress(PQ) } returns AddressType.Unified
-            coEvery { wallet.isPqTransparentAddress(PQ) } returns true
+            coEvery { wallet.validateAddress(TPQ) } returns AddressType.Unified
+            coEvery { wallet.isPqTransparentAddress(TPQ) } returns true
 
-            assertEquals(RecipientAddressState(PQ, AddressType.Unified, isPqTransparent = true), useCase(PQ))
+            assertEquals(RecipientAddressState(TPQ, AddressType.Unified, isTPQ = true), useCase(TPQ))
         }
 
     @Test
-    fun anOrdinaryUnifiedAddressIsNotPqTransparent() =
+    fun anOrdinaryUnifiedAddressIsNotTPQ() =
         runTest {
             coEvery { wallet.validateAddress(UA) } returns AddressType.Unified
             coEvery { wallet.isPqTransparentAddress(UA) } returns false
 
-            assertEquals(RecipientAddressState(UA, AddressType.Unified, isPqTransparent = false), useCase(UA))
+            assertEquals(RecipientAddressState(UA, AddressType.Unified, isTPQ = false), useCase(UA))
         }
 
     @Test
-    fun anAddressThatIsNotUnifiedIsNeverCheckedForPq() =
+    fun anAddressThatIsNotUnifiedIsNeverCheckedForTPQ() =
         runTest {
             coEvery { wallet.validateAddress(T_ADDRESS) } returns AddressType.Transparent
 
@@ -50,6 +50,6 @@ class ResolveRecipientAddressUseCaseTest {
         }
 }
 
-private const val PQ = "utest1pq"
+private const val TPQ = "utest1pq"
 private const val UA = "utest1ordinary"
 private const val T_ADDRESS = "tmaddress"

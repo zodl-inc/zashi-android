@@ -247,7 +247,7 @@ class AccountDataSourceImplTest {
                 ironwoodBalance = null,
                 transparentBalance = null,
                 isSelected = true,
-                pqTransparentBalance = PqTransparentBalance.ZERO,
+                tpqBalance = PqTransparentBalance.ZERO,
             )
         val keystone =
             KeystoneAccount(
@@ -498,7 +498,7 @@ class AccountDataSourceImplTest {
                     ironwoodBalance = null,
                     transparentBalance = null,
                     isSelected = false,
-                    pqTransparentBalance = PqTransparentBalance.ZERO,
+                    tpqBalance = PqTransparentBalance.ZERO,
                 )
 
             dataSource(synchronizer, ledgerAccountBindingProvider).deleteAccount(zashi)

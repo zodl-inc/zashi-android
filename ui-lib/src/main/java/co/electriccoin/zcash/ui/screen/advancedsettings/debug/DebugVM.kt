@@ -18,12 +18,12 @@ import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
-import co.electriccoin.zcash.ui.common.pqmigration.PQ_TEST_TOOLS_ENABLED
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.DebugForceBackgroundExecutionUnavailable
-import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
+import co.electriccoin.zcash.ui.common.provider.IsTPQBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
 import co.electriccoin.zcash.ui.common.repository.EphemeralAddressRepository
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQ_TEST_TOOLS_ENABLED
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.component.listitem.ListItemState
@@ -57,8 +57,8 @@ class DebugVM(
     private val navigationRouter: NavigationRouter,
     private val simulateSeedNotRelevant: SimulateSeedNotRelevantUseCase,
     private val lightWalletEndpointProvider: LightWalletEndpointProvider,
-    private val isPqBannerDismissed: IsPqBannerDismissedStorageProvider,
-    private val pqMigrationEntry: PqMigrationEntry,
+    private val isTPQBannerDismissed: IsTPQBannerDismissedStorageProvider,
+    private val tpqMigrationEntry: TPQMigrationEntry,
 ) : ViewModel() {
     private val confirmationDialog = MutableStateFlow<ZashiConfirmationState?>(null)
     private val isGateBypassEnabled = MutableStateFlow(false)
@@ -142,8 +142,8 @@ class DebugVM(
         ).takeIf { isBlackholeAvailable() },
         ListItemState(
             title = stringRes("PQ: reset banner and selection"),
-            onClick = ::onPqResetClick
-        ).takeIf { PQ_TEST_TOOLS_ENABLED },
+            onClick = ::onTPQResetClick
+        ).takeIf { TPQ_TEST_TOOLS_ENABLED },
     )
 
     val state: StateFlow<DebugState> =
@@ -169,10 +169,10 @@ class DebugVM(
         )
 
     /** Forgets the dismissed-banner flag and the Select Funds choice, so the Home banner comes back. */
-    private fun onPqResetClick() =
+    private fun onTPQResetClick() =
         viewModelScope.launch {
-            isPqBannerDismissed.clear()
-            pqMigrationEntry.clearSelection()
+            isTPQBannerDismissed.clear()
+            tpqMigrationEntry.clearSelection()
         }
 
     private fun isBlackholeAvailable() = context.packageManager.resolveActivity(blackholeTrigger, 0) != null

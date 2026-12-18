@@ -59,14 +59,14 @@ class GetBalancePoolsUseCase(
                                 val sapling = balance.sapling.total + balance.sapling.locked
                                 val ironwood = balance.ironwood.total + balance.ironwood.locked
                                 val transparent = balance.unshielded
-                                val pqTransparent = balance.pqTransparent.total
+                                val tpq = balance.pqTransparent.total
                                 BalancePools(
-                                    total = orchard + sapling + transparent + ironwood + pqTransparent,
+                                    total = orchard + sapling + transparent + ironwood + tpq,
                                     orchard = orchard,
                                     sapling = sapling,
                                     transparent = transparent,
                                     ironwood = ironwood,
-                                    pqTransparent = pqTransparent,
+                                    tpq = tpq,
                                 )
                             }
                         }.retainWhileWalletExists(persistableWalletProvider)
@@ -81,5 +81,5 @@ data class BalancePools(
     val transparent: Zatoshi,
     val ironwood: Zatoshi,
     /** What the account holds at its own PQ transparent address, pending included; part of [total]. */
-    val pqTransparent: Zatoshi = Zatoshi(0L),
+    val tpq: Zatoshi = Zatoshi(0L),
 )

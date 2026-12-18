@@ -89,7 +89,7 @@ class LedgerAccountTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = false,
-            pqTransparentBalance = PqTransparentBalance.ZERO,
+            tpqBalance = PqTransparentBalance.ZERO,
         )
 
     private fun keystone() =

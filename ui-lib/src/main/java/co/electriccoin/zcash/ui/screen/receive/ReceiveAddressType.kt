@@ -4,7 +4,7 @@ internal enum class ReceiveAddressType {
     Unified,
     Sapling,
     Transparent,
-    PqTransparent;
+    TPQ;
 
     companion object {
         fun fromOrdinal(ordinal: Int) = entries[ordinal]

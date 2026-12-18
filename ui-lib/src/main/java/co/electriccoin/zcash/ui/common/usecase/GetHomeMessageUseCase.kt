@@ -10,7 +10,6 @@ import co.electriccoin.zcash.ui.common.model.SynchronizerError
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.WalletSnapshot
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.CrashReportingStorageProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
 import co.electriccoin.zcash.ui.common.repository.HomeMessageCacheRepository
@@ -18,6 +17,7 @@ import co.electriccoin.zcash.ui.common.repository.HomeMessageData
 import co.electriccoin.zcash.ui.common.repository.MigrationHomeMessage
 import co.electriccoin.zcash.ui.common.repository.RuntimeMessage
 import co.electriccoin.zcash.ui.common.repository.isDisconnectedFor
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.voting.VotingHomeMessageSource
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import kotlinx.coroutines.CancellationException
@@ -49,7 +49,7 @@ class GetHomeMessageUseCase(
     private val migrationHomeMessageSource: MigrationHomeMessageSource,
     private val votingHomeMessageSource: VotingHomeMessageSource,
     private val observeOhttpOptInVisible: ObserveOhttpOptInVisibleUseCase,
-    private val pqMigrationEntry: PqMigrationEntry,
+    private val tpqMigrationEntry: TPQMigrationEntry,
 ) {
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun observe(): Flow<HomeMessageData?> =
@@ -64,13 +64,13 @@ class GetHomeMessageUseCase(
                         votingHomeMessageSource.observeIsCoinholderPollingMessageVisible(),
                         crashReportingStorageProvider.observe().map { it == null },
                         observeOhttpOptInVisible(),
-                        observeIsPqPromptVisible(),
-                    ) { isCoinholderPollingVisible, isCrashReportingVisible, isOhttpOptInVisible, isPqVisible ->
+                        observeIsTPQPromptVisible(),
+                    ) { isCoinholderPollingVisible, isCrashReportingVisible, isOhttpOptInVisible, isTPQVisible ->
                         TrailingPrioritizedInputs(
                             isCoinholderPollingVisible,
                             isCrashReportingVisible,
                             isOhttpOptInVisible,
-                            isPqVisible,
+                            isTPQVisible,
                         )
                     },
                 ) { runtimeMessage, backup, isTorAvailable, isCCAvailable, trailing ->
@@ -82,7 +82,7 @@ class GetHomeMessageUseCase(
                         isCoinholderPollingVisible = trailing.isCoinholderPollingVisible,
                         isCrashReportingVisible = trailing.isCrashReportingVisible,
                         isOhttpOptInVisible = trailing.isOhttpOptInVisible,
-                        isPqMigrationVisible = trailing.isPqMigrationVisible,
+                        isTPQMigrationVisible = trailing.isTPQMigrationVisible,
                     )
                 }
 
@@ -108,9 +108,9 @@ class GetHomeMessageUseCase(
             .map { message -> prioritizeMessage(message) }
 
     /** The PQ prompt also waits for a full sync (MOB-2974): while the wallet is catching up, funds may be missing. */
-    private fun observeIsPqPromptVisible(): Flow<Boolean> =
+    private fun observeIsTPQPromptVisible(): Flow<Boolean> =
         combine(
-            pqMigrationEntry.observeIsHomePromptVisible(),
+            tpqMigrationEntry.observeIsHomePromptVisible(),
             walletSnapshotDataSource
                 .observe()
                 .map { it?.status == Synchronizer.Status.SYNCED }
@@ -161,7 +161,7 @@ class GetHomeMessageUseCase(
         val isCoinholderPollingVisible: Boolean,
         val isCrashReportingVisible: Boolean,
         val isOhttpOptInVisible: Boolean,
-        val isPqMigrationVisible: Boolean,
+        val isTPQMigrationVisible: Boolean,
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -304,7 +304,7 @@ internal fun createHomeMessage(
     isCoinholderPollingVisible: Boolean,
     isCrashReportingVisible: Boolean,
     isOhttpOptInVisible: Boolean = false,
-    isPqMigrationVisible: Boolean = false,
+    isTPQMigrationVisible: Boolean = false,
 ): HomeMessageData? =
     when {
         backup is WalletBackupData.Available -> HomeMessageData.Backup
@@ -314,7 +314,7 @@ internal fun createHomeMessage(
         isCurrencyConversionEnabled -> HomeMessageData.EnableCurrencyConversion
         isCrashReportingVisible -> HomeMessageData.CrashReport
         isOhttpOptInVisible -> HomeMessageData.OhttpOptIn
-        isPqMigrationVisible -> HomeMessageData.PqMigration
+        isTPQMigrationVisible -> HomeMessageData.TPQMigration
         else -> null
     }
 
@@ -347,7 +347,7 @@ internal fun prioritizeHomeMessage(
             null
         }
 
-        message is RuntimeMessage || message is HomeMessageData.Backup || message is HomeMessageData.PqMigration -> {
+        message is RuntimeMessage || message is HomeMessageData.Backup || message is HomeMessageData.TPQMigration -> {
             message
         }
 

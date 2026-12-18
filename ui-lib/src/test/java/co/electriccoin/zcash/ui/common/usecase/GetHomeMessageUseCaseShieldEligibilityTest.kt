@@ -35,19 +35,19 @@ class GetHomeMessageUseCaseShieldEligibilityTest {
     }
 
     @Test
-    fun pqTransparentFundsAloneAreNeverOfferedShielding() {
-        assertFalse(isShieldFundsMessageEligible(zodl(Zatoshi(0L), pq = PqTransparentBalance(SHIELDABLE, SHIELDABLE))))
+    fun tpqFundsAloneAreNeverOfferedShielding() {
+        assertFalse(isShieldFundsMessageEligible(zodl(Zatoshi(0L), tpq = PqTransparentBalance(SHIELDABLE, SHIELDABLE))))
     }
 
     @Test
-    fun legacyTransparentFundsAreStillOfferedShieldingNextToPqFunds() {
-        assertTrue(isShieldFundsMessageEligible(zodl(SHIELDABLE, pq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
-        assertFalse(isShieldFundsMessageEligible(zodl(DUST, pq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
+    fun legacyTransparentFundsAreStillOfferedShieldingNextToTPQFunds() {
+        assertTrue(isShieldFundsMessageEligible(zodl(SHIELDABLE, tpq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
+        assertFalse(isShieldFundsMessageEligible(zodl(DUST, tpq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
     }
 
     private fun zodl(
         transparent: Zatoshi,
-        pq: PqTransparentBalance = PqTransparentBalance.ZERO
+        tpq: PqTransparentBalance = PqTransparentBalance.ZERO
     ) = ZodlAccount(
         sdkAccount = sdkAccount,
         unifiedAddress = "u",
@@ -58,7 +58,7 @@ class GetHomeMessageUseCaseShieldEligibilityTest {
         ironwoodBalance = null,
         transparentBalance = transparent,
         isSelected = true,
-        pqTransparentBalance = pq,
+        tpqBalance = tpq,
     )
 
     private fun viewOnly(transparent: Zatoshi) =

@@ -3,9 +3,9 @@ package co.electriccoin.zcash.ui.screen.advancedsettings.debug
 import android.content.Context
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
 import co.electriccoin.zcash.ui.common.migration.MigrationGate
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
-import co.electriccoin.zcash.ui.common.provider.IsPqBannerDismissedStorageProvider
+import co.electriccoin.zcash.ui.common.provider.IsTPQBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.LightWalletEndpointProvider
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.design.util.StringResource
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -41,8 +41,8 @@ class DebugVMTest {
     private val context = mockk<Context>(relaxed = true)
     private val lightWalletEndpointProvider = mockk<LightWalletEndpointProvider>(relaxed = true)
 
-    private val isPqBannerDismissed = mockk<IsPqBannerDismissedStorageProvider>(relaxed = true)
-    private val pqMigrationEntry = mockk<PqMigrationEntry>(relaxed = true)
+    private val isTPQBannerDismissed = mockk<IsTPQBannerDismissedStorageProvider>(relaxed = true)
+    private val tpqMigrationEntry = mockk<TPQMigrationEntry>(relaxed = true)
 
     private fun vm() =
         DebugVM(
@@ -56,8 +56,8 @@ class DebugVMTest {
             navigationRouter = mockk(relaxed = true),
             simulateSeedNotRelevant = simulateSeedNotRelevant,
             lightWalletEndpointProvider = lightWalletEndpointProvider,
-            isPqBannerDismissed = isPqBannerDismissed,
-            pqMigrationEntry = pqMigrationEntry,
+            isTPQBannerDismissed = isTPQBannerDismissed,
+            tpqMigrationEntry = tpqMigrationEntry,
         )
 
     private fun DebugVM.blackholeItem() =
@@ -212,11 +212,11 @@ class DebugVMTest {
             collectJob.cancel()
         }
 
-    private fun DebugVM.pqItem(prefix: String) =
+    private fun DebugVM.tpqItem(prefix: String) =
         state.value.items.single { (it.title as? StringResource.ByString)?.value?.startsWith(prefix) == true }
 
     @Test
-    fun the_pq_reset_row_forgets_the_banner_and_the_selection() =
+    fun the_tpq_reset_row_forgets_the_banner_and_the_selection() =
         runTest {
             val vm = vm()
             val job = launch { vm.state.collect {} }
@@ -224,13 +224,13 @@ class DebugVMTest {
 
             assertEquals(
                 "PQ: reset banner and selection",
-                (vm.pqItem("PQ: reset").title as StringResource.ByString).value
+                (vm.tpqItem("PQ: reset").title as StringResource.ByString).value
             )
-            vm.pqItem("PQ: reset").onClick?.invoke()
+            vm.tpqItem("PQ: reset").onClick?.invoke()
             advanceUntilIdle()
 
-            coVerify { isPqBannerDismissed.clear() }
-            verify { pqMigrationEntry.clearSelection() }
+            coVerify { isTPQBannerDismissed.clear() }
+            verify { tpqMigrationEntry.clearSelection() }
             job.cancel()
         }
 }

@@ -7,7 +7,7 @@ import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 /**
  * Resolves what the send form needs to know about a recipient, once per address: its [AddressType], and for a unified
  * address whether it is PQ-only, i.e. paid through a post-quantum (ZIP 333) output
- * ([RecipientAddressState.isPqTransparent]). The SDK still reports such an address as [AddressType.Unified].
+ * ([RecipientAddressState.isTPQ]). The SDK still reports such an address as [AddressType.Unified].
  */
 class ResolveRecipientAddressUseCase(
     private val synchronizerProvider: SynchronizerProvider
@@ -18,7 +18,7 @@ class ResolveRecipientAddressUseCase(
         return RecipientAddressState.new(
             address = address,
             type = type,
-            isPqTransparent = type == AddressType.Unified && synchronizer.isPqTransparentAddress(address)
+            isTPQ = type == AddressType.Unified && synchronizer.isPqTransparentAddress(address)
         )
     }
 }

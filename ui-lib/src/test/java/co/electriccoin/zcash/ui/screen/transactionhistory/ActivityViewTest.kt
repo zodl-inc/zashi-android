@@ -34,7 +34,7 @@ class ActivityViewTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun aFailedPqMoveShowsItsAmount() {
+    fun aFailedTPQMoveShowsItsAmount() {
         show(balancesAvailable = true)
 
         node(AMOUNT).assertExists()
@@ -42,7 +42,7 @@ class ActivityViewTest {
     }
 
     @Test
-    fun hideBalancesRedactsTheAmountOfAFailedPqMove() {
+    fun hideBalancesRedactsTheAmountOfAFailedTPQMove() {
         show(balancesAvailable = false)
 
         node(AMOUNT).assertDoesNotExist()

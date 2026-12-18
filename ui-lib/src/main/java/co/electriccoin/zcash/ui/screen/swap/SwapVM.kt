@@ -23,10 +23,10 @@ import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.model.toSwapMode
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
-import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepository
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetCuratedSwapAssetsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetMaxSendAmountUseCase
@@ -47,7 +47,7 @@ import co.electriccoin.zcash.ui.common.usecase.resolve
 import co.electriccoin.zcash.ui.common.viewmodel.MaxAmountRequester
 import co.electriccoin.zcash.ui.common.viewmodel.MaxFeedbackController
 import co.electriccoin.zcash.ui.common.viewmodel.MaxFillPolicy
-import co.electriccoin.zcash.ui.common.viewmodel.PqSpendWarningGate
+import co.electriccoin.zcash.ui.common.viewmodel.TPQSpendWarningGate
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.InnerTextFieldState
 import co.electriccoin.zcash.ui.design.component.MaxFeedback
@@ -60,7 +60,7 @@ import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.balances.spendable.SpendableBalanceArgs
-import co.electriccoin.zcash.ui.screen.reviewtransaction.PqSpendFlow
+import co.electriccoin.zcash.ui.screen.reviewtransaction.TPQSpendFlow
 import co.electriccoin.zcash.ui.screen.swap.info.SwapRefundAddressInfoArgs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,7 +98,7 @@ internal class SwapVM(
     private val navigateToSwapRefundWarning: NavigateToSwapRefundWarningUseCase,
     private val getMaxSendAmount: GetMaxSendAmountUseCase,
     private val navigateToTooManyNotes: NavigateToTooManyNotesUseCase,
-    pqSpendWarnings: PqSpendWarningRepository,
+    tpqSpendWarnings: TPQSpendWarningRepository,
 ) : ViewModel() {
     // VM-owned state. The externally-observed `swapAssets`/`account` fields are injected by the
     // `state` combine below, so the VM only ever updates the fields it owns.
@@ -141,14 +141,14 @@ internal class SwapVM(
     /** Emits when the screen should focus the From amount field (the sheet's OK). */
     val amountFocusRequests: SharedFlow<Unit> = maxFeedback.focusRequests
 
-    private val pqSpendWarning =
-        PqSpendWarningGate(
-            flow = PqSpendFlow.SWAP,
-            warnings = pqSpendWarnings,
+    private val tpqSpendWarning =
+        TPQSpendWarningGate(
+            flow = TPQSpendFlow.SWAP,
+            warnings = tpqSpendWarnings,
         )
 
     /** The PQ spending warning over the form after a Get a Quote tap that spends PQ transparent funds, or null. */
-    val pqSpendingWarning: StateFlow<ZashiConfirmationState?> = pqSpendWarning.sheet
+    val tpqSpendingWarning: StateFlow<ZashiConfirmationState?> = tpqSpendWarning.sheet
 
     /**
      * Identifies the current Max intent: bumped whenever the intent ends or a new Max tap starts. A refill captures it
@@ -642,7 +642,7 @@ internal class SwapVM(
                 return@launch
             }
             if (direction == SWAP_FROM_ZEC &&
-                !pqSpendWarning.confirm(selectedAccount.value, amount.convertZecToZatoshi())
+                !tpqSpendWarning.confirm(selectedAccount.value, amount.convertZecToZatoshi())
             ) {
                 return@launch
             }

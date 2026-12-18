@@ -7,9 +7,9 @@ import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
-import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMoveState
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
@@ -33,15 +33,15 @@ class BalanceBreakdownVM(
     getBalancePools: GetBalancePoolsUseCase,
     exchangeRateRepository: ExchangeRateRepository,
     private val navigationRouter: NavigationRouter,
-    private val pqMigrationEntry: PqMigrationEntry,
+    private val tpqMigrationEntry: TPQMigrationEntry,
 ) : ViewModel() {
     val state: StateFlow<BalanceBreakdownState?> =
         combine(
             getBalancePools.observe().filterNotNull(),
             exchangeRateRepository.state,
-            pqMigrationEntry.observeMoveState(),
-        ) { pools, exchangeRate, pqMoveState ->
-            createState(pools, exchangeRate, pqMoveState)
+            tpqMigrationEntry.observeMoveState(),
+        ) { pools, exchangeRate, tpqMoveState ->
+            createState(pools, exchangeRate, tpqMoveState)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(ANDROID_STATE_FLOW_TIMEOUT),
@@ -51,11 +51,11 @@ class BalanceBreakdownVM(
     private fun createState(
         pools: BalancePools?,
         exchangeRate: ExchangeRateState,
-        pqMoveState: PqMoveState?
+        tpqMoveState: TPQMoveState?
     ): BalanceBreakdownState? {
         if (pools == null) return null
-        val pqPool = pqPoolItem(pools, exchangeRate, pqMoveState)
-        val isPqShown = pqPool != null
+        val tpqPool = tpqPoolItem(pools, exchangeRate, tpqMoveState)
+        val isTPQShown = tpqPool != null
         return BalanceBreakdownState(
             title = stringRes(R.string.balance_breakdown_title),
             subtitle = stringRes(R.string.balance_breakdown_subtitle),
@@ -67,12 +67,12 @@ class BalanceBreakdownVM(
                 ),
             pools =
                 listOf(
-                    poolItem(R.string.balance_breakdown_pool_ironwood, pools.ironwood, exchangeRate, isPqShown),
-                    poolItem(R.string.balance_breakdown_pool_orchard, pools.orchard, exchangeRate, isPqShown),
-                    poolItem(R.string.balance_breakdown_pool_sapling, pools.sapling, exchangeRate, isPqShown),
-                    poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate, isPqShown),
+                    poolItem(R.string.balance_breakdown_pool_ironwood, pools.ironwood, exchangeRate, isTPQShown),
+                    poolItem(R.string.balance_breakdown_pool_orchard, pools.orchard, exchangeRate, isTPQShown),
+                    poolItem(R.string.balance_breakdown_pool_sapling, pools.sapling, exchangeRate, isTPQShown),
+                    poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate, isTPQShown),
                 ),
-            pqPool = pqPool,
+            tpqPool = tpqPool,
             positive =
                 ButtonState(
                     text = stringRes(co.electriccoin.zcash.ui.design.R.string.general_dismiss),
@@ -84,15 +84,15 @@ class BalanceBreakdownVM(
     }
 
     /**
-     * The PQ Transparent tile while the PQ entry points show ([pqMoveState] is set). It also shows, without its Move
+     * The PQ Transparent tile while the PQ entry points show ([tpqMoveState] is set). It also shows, without its Move
      * Funds button, whenever [BalancePools.total] includes PQ funds, so the tiles always add up to the total.
      */
-    private fun pqPoolItem(
+    private fun tpqPoolItem(
         pools: BalancePools,
         exchangeRate: ExchangeRateState,
-        pqMoveState: PqMoveState?
+        tpqMoveState: TPQMoveState?
     ): BalanceBreakdownItemState? {
-        val amount = pqMoveState?.pqBalance ?: pools.pqTransparent.takeIf { it.value > 0L } ?: return null
+        val amount = tpqMoveState?.tpqBalance ?: pools.tpq.takeIf { it.value > 0L } ?: return null
         return BalanceBreakdownItemState(
             title = stringRes(R.string.pqMigration_balances_pool),
             amount = amount,
@@ -101,8 +101,8 @@ class BalanceBreakdownVM(
             action =
                 ButtonState(
                     text = stringRes(R.string.pqMigration_balances_moveHere),
-                    onClick = ::onPqPoolClick
-                ).takeIf { pqMoveState?.hasMovableFunds == true }
+                    onClick = ::onTPQPoolClick
+                ).takeIf { tpqMoveState?.hasMovableFunds == true }
         )
     }
 
@@ -111,12 +111,12 @@ class BalanceBreakdownVM(
         titleRes: Int,
         amount: Zatoshi,
         exchangeRate: ExchangeRateState,
-        isPqShown: Boolean,
+        isTPQShown: Boolean,
     ) = BalanceBreakdownItemState(
         title = stringRes(titleRes),
         amount = amount,
         fiat = fiatOf(amount, exchangeRate),
-        isAmountDimmed = isPqShown && amount.value == 0L
+        isAmountDimmed = isTPQShown && amount.value == 0L
     )
 
     private fun fiatOf(amount: Zatoshi, exchangeRate: ExchangeRateState): StringResource? {
@@ -137,7 +137,7 @@ class BalanceBreakdownVM(
 
     private fun onBack() = navigationRouter.back()
 
-    private fun onPqPoolClick() {
-        viewModelScope.launch { pqMigrationEntry.navigateToPqMigration() }
+    private fun onTPQPoolClick() {
+        viewModelScope.launch { tpqMigrationEntry.navigateToTPQMigration() }
     }
 }

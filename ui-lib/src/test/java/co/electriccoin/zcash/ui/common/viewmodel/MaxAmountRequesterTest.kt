@@ -326,7 +326,7 @@ class MaxAmountRequesterTest {
     fun theTargetIsPassedThrough() =
         runTest {
             val target =
-                MaxSendTarget.Recipient(address = "addr", type = mockk(), memoText = "memo", isPqTransparent = false)
+                MaxSendTarget.Recipient(address = "addr", type = mockk(), memoText = "memo", isTPQ = false)
             coEvery { getMaxSendAmount(target) } returns MAX
             val requester = requester()
 
