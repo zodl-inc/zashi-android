@@ -25,6 +25,7 @@ import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqMovePendingUseCase
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.announcement.PqAnnouncementArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.selectfunds.PqSelectFundsArgs
@@ -68,6 +69,8 @@ class PqMigrationEntryImplTest {
         isAvailable: Boolean = true,
         accountBalance: AccountBalance? = balance(),
         dismissed: Boolean? = null,
+        isMovePending: Boolean = false,
+        bannerStore: IsPqBannerDismissedStorageProvider = bannerStoreOf(dismissed),
     ) = PqMigrationEntryImpl(
         navigationRouter = router,
         synchronizerProvider = mockk<SynchronizerProvider> { coEvery { getSynchronizer() } returns fakeSynchronizer },
@@ -82,13 +85,19 @@ class PqMigrationEntryImplTest {
         isPqAvailable = mockk<ObserveIsPqAvailableUseCase> { every { observe() } returns flowOf(isAvailable) },
         selectedAccountBalance =
             mockk<GetSelectedAccountBalanceUseCase> { every { observe() } returns flowOf(accountBalance) },
-        isBannerDismissed =
-            mockk<IsPqBannerDismissedStorageProvider> {
-                every { observe() } returns flowOf(dismissed)
-                coEvery { store(any()) } just Runs
-            },
+        isBannerDismissed = bannerStore,
         getPqMinMovable = minMovableOf(),
+        isPqMovePending = pendingMoveOf(isMovePending),
     )
+
+    private fun bannerStoreOf(dismissed: Boolean?) =
+        mockk<IsPqBannerDismissedStorageProvider> {
+            every { observe() } returns flowOf(dismissed)
+            coEvery { store(any()) } just Runs
+        }
+
+    private fun pendingMoveOf(isMovePending: Boolean) =
+        mockk<ObserveIsPqMovePendingUseCase> { every { observe() } returns flowOf(isMovePending) }
 
     private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@PqMigrationEntryImplTest.sdkAccount }
 
@@ -138,6 +147,38 @@ class PqMigrationEntryImplTest {
     fun theMoveStateHoldsThePqTotalWithPendingAndWhetherAnythingCanStillMove() =
         runBlocking<Unit> {
             assertEquals(PqMoveState(Zatoshi(10L), hasMovableFunds = true), entry().observeMoveState().first())
+        }
+
+    @Test
+    fun theMoveStateIsNullWhileThePqBalanceHasNotLoaded() =
+        runBlocking<Unit> {
+            assertNull(entry(pq = null).observeMoveState().first())
+        }
+
+    @Test
+    fun aPendingMoveHidesTheMoreRowTheMoveFundsButtonAndTheHomePrompt() =
+        runBlocking<Unit> {
+            val entry = entry(isMovePending = true)
+
+            assertEquals(PqMoveState(Zatoshi(10L), hasMovableFunds = false), entry.observeMoveState().first())
+            assertEquals(false, entry.observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun spendablePqFundsRetireTheHomePromptForGood() =
+        runBlocking<Unit> {
+            val store = bannerStoreOf(dismissed = null)
+            val withPq =
+                AccountBalance(
+                    wallet(),
+                    wallet(310_000_000L),
+                    wallet(),
+                    Zatoshi(10_000_000L),
+                    PqTransparentBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L))
+                )
+
+            assertEquals(false, entry(accountBalance = withPq, bannerStore = store).observeIsHomePromptVisible().first())
+            coVerify(timeout = 2_000, exactly = 1) { store.store(true) }
         }
 
     @Test
@@ -355,6 +396,7 @@ class PqMigrationEntryImplTest {
             selectedAccountBalance = mockk(),
             isBannerDismissed = store,
             getPqMinMovable = minMovableOf(),
+            isPqMovePending = pendingMoveOf(isMovePending = false),
         )
 
     /** Keystone, Ledger and view-only accounts do not get the PQ migration: nothing is requested, shown or counted. */

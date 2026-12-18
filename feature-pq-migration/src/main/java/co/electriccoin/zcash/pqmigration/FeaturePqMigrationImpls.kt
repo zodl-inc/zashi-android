@@ -22,6 +22,7 @@ import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqMovePendingUseCase
 import co.electriccoin.zcash.ui.dialogComposable
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.pqmigration.addressinfo.PqAddressInfoScreen
@@ -73,6 +74,7 @@ class PqMigrationEntryImpl(
     private val selectedAccountBalance: GetSelectedAccountBalanceUseCase,
     private val isBannerDismissed: IsPqBannerDismissedStorageProvider,
     private val getPqMinMovable: GetPqMinMovableUseCase,
+    private val isPqMovePending: ObserveIsPqMovePendingUseCase,
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
@@ -86,33 +88,42 @@ class PqMigrationEntryImpl(
 
     override fun observeMoveState(): Flow<PqMoveState?> =
         combine(
-            accountDataSource.selectedAccount,
-            isPqAvailable.observe(),
+            observeIsPqAccount(),
             spendablePools.observe(),
             pqBalance.observe(),
             getPqMinMovable.observe(),
-        ) { account, isAvailable, pools, pq, minMovable ->
-            if (isAvailable && account is ZodlAccount && pools != null) {
+            isPqMovePending.observe(),
+        ) { isPqAccount, pools, pq, minMovable, isMovePending ->
+            if (isPqAccount && pools != null && pq != null) {
                 PqMoveState(
-                    pqBalance = pq?.total ?: Zatoshi(0L),
-                    hasMovableFunds = pools.showsAnyRow(minMovable)
+                    pqBalance = pq.total,
+                    hasMovableFunds = !isMovePending && pools.showsAnyRow(minMovable)
                 )
             } else {
                 null
             }
         }.distinctUntilChanged()
 
+    /** The prompt retires for good once the account has spendable PQ funds: the user has moved funds already. */
     override fun observeIsHomePromptVisible(): Flow<Boolean> =
         combine(
-            accountDataSource.selectedAccount,
-            isPqAvailable.observe(),
+            observeIsPqAccount(),
             selectedAccountBalance.observe(),
             isBannerDismissed.observe(),
             getPqMinMovable.observe(),
-        ) { account, isAvailable, balance, dismissed, minMovable ->
-            isAvailable && account is ZodlAccount && dismissed != true && balance != null &&
-                balance.isConfirmed() && balance.hasMovableFunds(minMovable)
+            isPqMovePending.observe(),
+        ) { isPqAccount, balance, dismissed, minMovable, isMovePending ->
+            if (!isPqAccount || balance == null || dismissed == true) return@combine false
+            val hasPqFunds = balance.pqTransparent.spendable.value > 0L
+            if (hasPqFunds) dismissBanner()
+            !hasPqFunds && !isMovePending && balance.isConfirmed() && balance.hasMovableFunds(minMovable)
         }.distinctUntilChanged()
+
+    /** PQ is available and the selected account is a Zodl account, the one kind that gets the migration. */
+    private fun observeIsPqAccount(): Flow<Boolean> =
+        combine(accountDataSource.selectedAccount, isPqAvailable.observe()) { account, isAvailable ->
+            isAvailable && account is ZodlAccount
+        }
 
     override fun clearSelection() = selectionRepository.clear()
 

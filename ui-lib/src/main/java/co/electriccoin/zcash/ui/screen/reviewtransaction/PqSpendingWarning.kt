@@ -66,12 +66,13 @@ internal fun pqSpendUseAtInput(
 
 private fun ZodlAccount.pqSpendUseOf(amount: Zatoshi?): PqSpendUse? {
     val spendable = spendableShieldedBalance
-    if (amount == null || spendable == null || !canSpendPqFunds()) return null
-    val shielded = spendable - pqTransparentBalance.spendable
+    val pqSpendable = pqTransparentBalance?.spendable
+    if (amount == null || spendable == null || pqSpendable == null || !canSpendPqFunds()) return null
+    val shielded = spendable - pqSpendable
     return if (amount.value > shielded.value) PqSpendUse(usesShieldedFunds = shielded.value > 0L) else null
 }
 
-private fun ZodlAccount.canSpendPqFunds() = isPqSpendingEnabled && pqTransparentBalance.spendable.value > 0L
+private fun ZodlAccount.canSpendPqFunds() = isPqSpendingEnabled && (pqTransparentBalance?.spendable?.value ?: 0L) > 0L
 
 /**
  * The bottom sheet shown before a Send, Pay or Swap that uses PQ transparent funds (MOB-2986): on the Send

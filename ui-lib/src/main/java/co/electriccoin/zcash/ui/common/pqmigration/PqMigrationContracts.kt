@@ -35,7 +35,7 @@ data class PqMoveState(
     val pqBalance: Zatoshi,
     /**
      * Whether Select Funds would show a row: Transparent alone, or Sapling, Orchard and Ironwood together, reach the
-     * movable threshold.
+     * movable threshold. False while a move to the PQ address is pending.
      */
     val hasMovableFunds: Boolean,
 )
@@ -60,7 +60,9 @@ interface PqMigrationEntry {
     /**
      * Whether the Home "New: Post Quantum Address" prompt is shown (MOB-2974): PQ is available (NU8 active), the
      * account is a Zodl account, the wallet's funds are confirmed, Transparent alone or Sapling and Orchard together
-     * reach the movable threshold (Ironwood and PQ Transparent never count), and the prompt was not dismissed for good.
+     * reach the movable threshold (Ironwood and PQ Transparent never count), no move to the PQ address is pending, the
+     * account has no spendable PQ funds yet, and the prompt was not dismissed for good. Once the account has spendable
+     * PQ funds the prompt is dismissed for good.
      */
     fun observeIsHomePromptVisible(): Flow<Boolean>
 

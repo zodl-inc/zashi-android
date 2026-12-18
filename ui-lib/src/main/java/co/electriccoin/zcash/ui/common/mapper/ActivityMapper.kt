@@ -17,6 +17,8 @@ import co.electriccoin.zcash.ui.common.repository.ReceiveTransaction
 import co.electriccoin.zcash.ui.common.repository.SendTransaction
 import co.electriccoin.zcash.ui.common.repository.ShieldTransaction
 import co.electriccoin.zcash.ui.common.repository.Transaction
+import co.electriccoin.zcash.ui.common.repository.isPqMove
+import co.electriccoin.zcash.ui.common.repository.pqMoveAmount
 import co.electriccoin.zcash.ui.common.usecase.ActivityData
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.StringResourceColor
@@ -396,18 +398,12 @@ class ActivityMapper {
     }
 }
 
-/**
- * A move of funds to our own PQ transparent address (MOB-2979), recognised by the SDK's
- * [cash.z.ecc.android.sdk.model.TransactionOverview.pqTransparentReceived], which the SDK reads from librustzcash's
- * `v_transactions.pq_received`. Only a send counts, so a payment someone else made to our PQ address stays a receive.
- */
-private fun ActivityData.ByTransaction.isPqMove() = pqTransparentReceived() != null
+private fun ActivityData.ByTransaction.isPqMove() = transaction.isPqMove(metadata)
 
 /**
  * The amount that arrived at our PQ transparent address, shown without a minus in every phase of the move, failed
  * included; null when this row is not a PQ move.
  */
-private fun ActivityData.ByTransaction.pqTransparentReceived() =
-    (transaction as? SendTransaction)?.overview?.pqTransparentReceived?.takeIf { metadata.swapMetadata == null }
+private fun ActivityData.ByTransaction.pqTransparentReceived() = transaction.pqMoveAmount(metadata)
 
 private const val MONTH_THRESHOLD = 30

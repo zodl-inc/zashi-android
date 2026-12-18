@@ -173,7 +173,8 @@ private const val DEFAULT_BALANCE = .0
  * ([ZodlAccount.isPqSpendingEnabled]), so available never exceeds total.
  */
 internal fun ZodlAccount.flexaBalances(): Pair<Zatoshi, Zatoshi>? {
-    val total = totalShieldedBalance?.plus(pqTransparentTotal)
+    val pqTransparent = pqTransparentTotal ?: return null
+    val total = totalShieldedBalance?.plus(pqTransparent)
     val available = spendableShieldedBalance
     return if (total != null && available != null) total to available else null
 }

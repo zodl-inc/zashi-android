@@ -10,7 +10,6 @@ import cash.z.ecc.android.sdk.model.AccountImportSetup
 import cash.z.ecc.android.sdk.model.AccountPurpose
 import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.BlockHeight
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.UnifiedAddressRequest
 import cash.z.ecc.android.sdk.model.UnifiedFullViewingKey
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
@@ -532,7 +531,7 @@ class AccountDataSourceImpl(
                     ironwoodBalance = snapshot.balance?.ironwood,
                     transparentBalance = snapshot.balance?.unshielded,
                     isSelected = snapshot.isSelected,
-                    pqTransparentBalance = snapshot.balance?.pqTransparent ?: PqTransparentBalance.ZERO,
+                    pqTransparentBalance = snapshot.balance?.pqTransparent,
                     isPqSpendingEnabled = snapshot.isPqSpendingEnabled,
                 )
             }
