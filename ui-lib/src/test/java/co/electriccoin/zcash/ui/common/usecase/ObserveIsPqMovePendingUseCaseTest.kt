@@ -74,8 +74,8 @@ class ObserveIsPqMovePendingUseCaseTest {
 
     private fun confirmed(pqReceived: Zatoshi?) =
         SendTransaction.Success(ID, Zatoshi(10L), null, 0, null, emptyList(), overview(pqReceived), null)
-
-    private companion object {
-        val ID: TransactionId = TransactionId.new(ByteArray(32) { 1 })
-    }
 }
+
+private const val TRANSACTION_ID_SIZE = 32
+
+private val ID: TransactionId = TransactionId.new(ByteArray(TRANSACTION_ID_SIZE) { 1 })
