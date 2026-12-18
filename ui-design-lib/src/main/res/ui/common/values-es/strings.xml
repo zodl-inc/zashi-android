@@ -1489,6 +1489,7 @@
     <string name="pqMigration_selectFunds_inPool">en %1$s</string>
     <string name="pqMigration_selectFunds_inTwoPools">en %1$s y %2$s</string>
     <string name="pqMigration_selectFunds_ofTotal">de %1$s</string>
+    <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">en %1$d pools</string>
     <string name="pqMigration_selectFunds_infoNote">Enviar desde una dirección transparente poscuántica (PQ), incluso de vuelta a protegido, cuesta un poco más que una transacción normal. Muchos exchanges aún no admiten direcciones PQ.</string>
     <string name="pqMigration_selectFunds_tooLarge">Estos fondos están repartidos en demasiados pagos pequeños para moverlos en una sola transacción. Mueve primero un monto menor.</string>

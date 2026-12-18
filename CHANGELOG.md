@@ -90,8 +90,7 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
   and the swap catalog is refreshed once per visit instead of polled.
 - Quantum Safe: Continue Anyway on the quote's PQ warning lets the sheet close before submitting, and a second tap in
   that moment no longer submits twice.
-- Quantum Safe: a Keystone account that reaches the move gets the translated Not available yet message, and the empty
-  total of Select Funds uses the network's currency.
+- Quantum Safe: a Keystone account that reaches the move gets the translated Not available yet message.
 
 ## [3.23.0 (4116)] - 2026-12-08
 
