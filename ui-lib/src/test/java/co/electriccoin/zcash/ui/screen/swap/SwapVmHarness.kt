@@ -350,6 +350,7 @@ internal fun nothingAccount(
 ): WalletAccount =
     mockk(relaxed = true) {
         every { spendableShieldedBalance } returns Zatoshi(0)
+        every { spendableShieldedOnlyBalance } returns Zatoshi(0)
         every { pendingShieldedBalance } returns Zatoshi(0)
         every { isShieldingAvailable } returns shieldable
         every { isShieldedPending } returns pending
@@ -384,6 +385,7 @@ internal fun TestScope.maxHarness(
 internal fun spendableAccount(spendable: Zatoshi): WalletAccount =
     mockk(relaxed = true) {
         every { spendableShieldedBalance } returns spendable
+        every { spendableShieldedOnlyBalance } returns spendable
         every { pendingShieldedBalance } returns Zatoshi(0)
         every { canSpend(any()) } returns true
         every { isSpendable } returns true

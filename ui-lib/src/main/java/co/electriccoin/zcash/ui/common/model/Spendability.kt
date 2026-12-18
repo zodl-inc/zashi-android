@@ -72,3 +72,12 @@ val WalletAccount.spendability: Spendability
             }
         return Spendability.Nothing(reason)
     }
+
+/**
+ * The spendable shielded funds a Max proposal can spend: [WalletAccount.spendableShieldedOnlyBalance], null while the
+ * balances are not known ([Spendability.Determining]). Unlike [Spendability.shieldedSpendableOrNull] it never counts
+ * the PQ transparent funds, which Send Max does not sweep, so it is the figure to compare with a Max baseline and
+ * reserve.
+ */
+fun WalletAccount.shieldedOnlySpendableOrNull(): Zatoshi? =
+    if (spendability == Spendability.Determining) null else spendableShieldedOnlyBalance

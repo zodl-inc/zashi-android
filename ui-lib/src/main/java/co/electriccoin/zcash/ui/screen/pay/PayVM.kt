@@ -9,13 +9,13 @@ import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.MaxSendAmountFailure
-import co.electriccoin.zcash.ui.common.model.Spendability
 import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.model.SwapMode
 import co.electriccoin.zcash.ui.common.model.SwapProvider
 import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.canSpend
+import co.electriccoin.zcash.ui.common.model.shieldedOnlySpendableOrNull
 import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
@@ -334,20 +334,21 @@ internal class PayVM(
         combine(
             maxAmountRequester.activeBaseline,
             maxAmountRequester.activeReserve,
-            selectedAccount.map { it?.spendability }.distinctUntilChanged(),
+            // Shielded-only: Max never spends PQ transparent funds, so they must not offset a shielded drop
+            selectedAccount.map { it?.shieldedOnlySpendableOrNull() }.distinctUntilChanged(),
             getCuratedSwapAssetsUseCase.observe().map { it.zecAsset?.usdPrice }.distinctUntilChanged(),
             internalState.map { it.asset?.usdPrice to it.isRequestingQuote }.distinctUntilChanged()
-        ) { baseline, reserve, spendability, _, _ -> Triple(baseline, reserve, spendability) }
-            .collect { (baseline, reserve, spendability) ->
+        ) { baseline, reserve, spendable, _, _ -> Triple(baseline, reserve, spendable) }
+            .collect { (baseline, reserve, spendable) ->
                 if (baseline == null) reviewCeiling = null
                 if (baseline != null && reserve != null && !internalState.value.isRequestingQuote) {
-                    refreshMaxFill(baseline, reserve, spendability)
+                    refreshMaxFill(baseline, reserve, spendable)
                 }
             }
     }
 
-    private fun refreshMaxFill(baseline: Zatoshi, reserve: Zatoshi, spendability: Spendability?) {
-        val cap = maxCap(baseline, reserve, spendability?.shieldedSpendableOrNull() ?: return)
+    private fun refreshMaxFill(baseline: Zatoshi, reserve: Zatoshi, spendable: Zatoshi?) {
+        val cap = maxCap(baseline, reserve, spendable ?: return)
         val fill = reviewCeiling?.let { minOf(cap, it) } ?: cap
         if (fill.value == 0L) {
             clearAmount()
@@ -409,7 +410,8 @@ internal class PayVM(
     ): MaxRevision {
         val baseline = maxAmountRequester.activeBaseline.value
         val reserve = maxAmountRequester.activeReserve.value
-        val spendable = selectedAccount.value?.spendability?.shieldedSpendableOrNull()
+        // The Review cap reads the shielded-only balance too: a quote the shielded funds cannot cover must not pass
+        val spendable = selectedAccount.value?.shieldedOnlySpendableOrNull()
         val cap =
             if (baseline == null || reserve == null || spendable == null) {
                 null
