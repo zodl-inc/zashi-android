@@ -17,6 +17,10 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
   Ledger approves them and you confirm that the addresses match on the Ledger's screen. If they don't match, the
   Ledger rejects them or the connection is lost, nothing is added. A viewing key that isn't exactly what a Ledger
   exports (a shielded and a transparent key) fails the check the same way.
+- [MOB-1988] Pay Max: if the Review re-quote lowers an amount of $300 or more below $300, the no-refund warning is
+  shown for the lower amount before it is paid.
+- On the transaction failure screen, OK on the "Too many notes to send at once" sheet now only closes the sheet, as
+  back does, whether the network refused the transaction or it was never created.
 - [MOB-2999] While Send prepares the review, Review shows progress and the recipient, amount and message can't be
   changed. If they change anyway (a picked contact, a scan) or the account switches, the review is dropped. A
   proposal that doesn't pay exactly the amount on the form is refused.
@@ -91,6 +95,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 - Quantum Safe: Continue Anyway on the quote's PQ warning lets the sheet close before submitting, and a second tap in
   that moment no longer submits twice.
 - Quantum Safe: a Keystone account that reaches the move gets the translated Not available yet message.
+- [MOB-1988] Pay Max no longer accepts a re-quote at Review that is still above what the wallet can spend; it shows
+  the Max failure line instead of ending on the Insufficient Funds screen.
 
 ## [3.23.0 (4116)] - 2026-12-08
 

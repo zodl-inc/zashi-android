@@ -350,6 +350,7 @@ internal fun nothingAccount(
 ): WalletAccount =
     mockk(relaxed = true) {
         every { spendableShieldedBalance } returns Zatoshi(0)
+        every { spendableShieldedOnlyBalance } returns Zatoshi(0)
         every { pendingShieldedBalance } returns Zatoshi(0)
         every { isShieldingAvailable } returns shieldable
         every { isShieldedPending } returns pending
@@ -368,12 +369,14 @@ internal fun TestScope.maxHarness(
     account: WalletAccount? = spendableAccount(spendable = Zatoshi(500_000_000)),
     assets: SwapAssetsData = SwapAssetTestFixture.assetsData(zecAsset = zecAssetWithPrice(BigDecimal("30"))),
     hang: Boolean = false,
-    assetResult: SwapAsset? = null
+    assetResult: SwapAsset? = null,
+    reserve: Zatoshi = Zatoshi(10_000)
 ): SwapVmHarness {
     val harness = swapVmHarness(account = account, assets = assets, assetResult = assetResult)
     harness.collectState(this)
     if (!hang) {
-        coEvery { harness.getMaxSendAmount(any()) } returns MaxSendAmount(amount = max, fee = Zatoshi(10_000))
+        // The proposal's fee plus buffer is the reserve the Max intent records
+        coEvery { harness.getMaxSendAmount(any()) } returns MaxSendAmount(amount = max, fee = reserve)
     }
     harness.onChangeButtonClick() // SWAP_INTO_ZEC -> SWAP_FROM_ZEC
     return harness
@@ -382,6 +385,7 @@ internal fun TestScope.maxHarness(
 internal fun spendableAccount(spendable: Zatoshi): WalletAccount =
     mockk(relaxed = true) {
         every { spendableShieldedBalance } returns spendable
+        every { spendableShieldedOnlyBalance } returns spendable
         every { pendingShieldedBalance } returns Zatoshi(0)
         every { canSpend(any()) } returns true
         every { isSpendable } returns true

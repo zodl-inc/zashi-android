@@ -19,6 +19,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.canSpend
 import co.electriccoin.zcash.ui.common.model.canSwap
 import co.electriccoin.zcash.ui.common.model.findSameAsset
+import co.electriccoin.zcash.ui.common.model.shieldedOnlySpendableOrNull
 import co.electriccoin.zcash.ui.common.model.spendability
 import co.electriccoin.zcash.ui.common.model.toSwapMode
 import co.electriccoin.zcash.ui.common.repository.DEFAULT_SLIPPAGE
@@ -330,10 +331,7 @@ internal class SwapVM(
         maxFeedback.clearError()
         val generation = ++maxIntentGeneration
         maxAmountRequester.clearIntent()
-        maxAmountRequester.request(
-            target = MaxSendTarget.OwnTransparentReceiver,
-            spendableAtTap = selectedAccount.value?.spendability?.shieldedSpendableOrNull()
-        ) {
+        maxAmountRequester.request(target = MaxSendTarget.OwnTransparentReceiver) {
             // Stale-resolve guard: an edit, a direction flip or a re-tap since the tap ended this intent
             if (generation == maxIntentGeneration) applyMaxAmount(it.amount, showHint = true)
         }
@@ -375,7 +373,8 @@ internal class SwapVM(
     private fun maxFillFor(quote: SwapQuote): Zatoshi? {
         val baseline = maxAmountRequester.activeBaseline.value
         val reserve = maxAmountRequester.activeReserve.value
-        val spendable = selectedAccount.value?.spendability?.shieldedSpendableOrNull()
+        // The shielded-only balance: Max never spends PQ transparent funds, so they must not offset a shielded drop
+        val spendable = selectedAccount.value?.shieldedOnlySpendableOrNull()
         if (baseline == null || reserve == null || spendable == null) return null
         val netSpendable = MaxFillPolicy.netSpendable(spendable, reserve)
         return MaxFillPolicy.refresh(baseline, netSpendable, SwapMaxAmountFormatter.quoteAdjust(quote))
