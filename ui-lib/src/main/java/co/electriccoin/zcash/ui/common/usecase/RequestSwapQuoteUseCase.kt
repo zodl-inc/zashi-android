@@ -55,7 +55,7 @@ class RequestSwapQuoteUseCase(
      * is requested again for it, up to [maxRevisions] times. A null result keeps the quote, which proceeds as usual.
      * @param isRevisedQuoteAcceptable called with the last re-quoted successful quote, only after a revision. If it
      * returns false the request stops there: the quote is cleared, no proposal is created and nothing is navigated to
-     * (the caller has already told the user why).
+     * (the caller has already told the user why). It is called at most once per request, after the last revision.
      * @param maxRevisions how many times the amount may be revised; the quote after the last one is only checked by
      * [isRevisedQuoteAcceptable]
      */

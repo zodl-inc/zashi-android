@@ -22,6 +22,7 @@ import co.electriccoin.zcash.ui.common.usecase.CheckMigrationRecoveryUseCase
 import co.electriccoin.zcash.ui.common.usecase.DebugStartMigrationE2EUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetOrchardMigrationSdkUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
+import co.electriccoin.zcash.ui.common.usecase.MigrationHomeMessageSourceImpl
 import co.electriccoin.zcash.ui.common.usecase.OnMigrationSyncCompletedUseCase
 import co.electriccoin.zcash.ui.common.usecase.RestartMigrationUseCase
 import co.electriccoin.zcash.ui.dialogComposable
@@ -238,10 +239,13 @@ class MigrationAppHooksImpl(
 
 class MigrationNavigatorImpl(
     private val navigationRouter: NavigationRouter,
+    private val migrationHomeMessageSource: MigrationHomeMessageSourceImpl,
 ) : MigrationNavigator {
     override fun backToMigrationReview() = navigationRouter.backTo(MigrationReviewArgs::class)
 
     override fun forwardToRestartMigration() = navigationRouter.forward(MigrationRestartArgs)
+
+    override suspend fun replaceWithOrchardMigration() = navigationRouter.replace(migrationHomeMessageSource.entry())
 }
 
 class MigrationNavContributorImpl : MigrationNavContributor {

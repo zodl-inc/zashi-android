@@ -14,6 +14,21 @@ directly impact users rather than highlighting other key architectural updates.*
 
 ## [Unreleased]
 
+## [3.23.0 (4446)] - 2026-12-18
+
+### Añadido:
+
+- Añadimos soporte completo para NU8 con direcciones transparentes poscuánticas (PQ). En Más → Poscuántica, elige qué fondos mover de cada pool. Serán públicos y Zodl avisa antes de usarlos en pagos.
+- Añadimos cifrado poscuántico a la conexión privada.
+
+### Cambiado:
+
+- Las nuevas direcciones protegidas no incluyen receptor Sapling.
+
+### Corregido:
+
+- Corregimos los envíos desde Ledger y aclaramos sus mensajes. Actualiza su app Zcash a 3.12.0 o superior.
+
 ## [3.23.0 (4116)] - 2026-12-08
 
 ### Añadido:
@@ -28,6 +43,13 @@ directly impact users rather than highlighting other key architectural updates.*
 ### Corregido:
 
 - Ya no vuelve una cotización anterior mientras se carga una nueva para un swap o pago.
+
+## [3.22.1 (4025)] - 2026-12-16
+
+### Cambiado:
+
+- Actualizamos Zodl para la próxima actualización de la red Zcash (NU8), para que tu billetera siga funcionando después de su activación. Instala esta versión antes de que se active.
+- Esta versión todavía no admite direcciones transparentes poscuánticas (PQ) ni sus fondos. El soporte llegará en la próxima actualización de Zodl.
 
 ## [3.22.0 (4021)] - 2026-11-30
 

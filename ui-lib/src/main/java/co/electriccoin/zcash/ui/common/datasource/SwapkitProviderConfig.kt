@@ -93,5 +93,11 @@ data class SwapkitProviderConfig(
          * SwapKit confirms its shielded deposit flow.
          */
         val ALL = listOf(MAYA)
+
+        /**
+         * Whether the SwapKit providers are switched on. Maya's release is postponed, so this is `false` and no build
+         * quotes SwapKit; set it to `true` to switch the SwapKit providers back on.
+         */
+        const val IS_SWITCHED_ON = false
     }
 }

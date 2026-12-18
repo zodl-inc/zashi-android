@@ -289,7 +289,7 @@ class SendViewModelMaxFeedbackTest {
             var stage: SendStage? = null
 
             vm.onCreateZecSendClick(
-                newZecSend = mockk<ZecSend>(),
+                newZecSend = mockk<ZecSend>(relaxed = true),
                 amountState = AmountState.newFromZec("1", "", false, ExchangeRateState.OptedOut),
                 setSendStage = { stage = it }
             )

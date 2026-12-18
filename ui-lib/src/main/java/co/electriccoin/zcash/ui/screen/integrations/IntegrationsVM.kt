@@ -11,6 +11,8 @@ import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMoveState
 import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletRestoringStateUseCase
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class IntegrationsVM(
     getWalletRestoringState: GetWalletRestoringStateUseCase,
@@ -37,6 +40,7 @@ class IntegrationsVM(
     getFlexaStatus: GetFlexaStatusUseCase,
     private val navigationRouter: NavigationRouter,
     private val viewOnlyContent: ViewOnlyContent,
+    private val tpqMigrationEntry: TPQMigrationEntry,
 ) : ViewModel() {
     private val isRestoring = getWalletRestoringState.observe().map { it == WalletRestoringState.RESTORING }
 
@@ -45,11 +49,13 @@ class IntegrationsVM(
             isRestoring,
             getSelectedWalletAccount.observe(),
             getFlexaStatus.observe(),
-        ) { isRestoring, selectedAccount, flexaStatus ->
+            tpqMigrationEntry.observeMoveState(),
+        ) { isRestoring, selectedAccount, flexaStatus, tpqMoveState ->
             createState(
                 isRestoring = isRestoring,
                 selectedAccount = selectedAccount,
                 flexaStatus = flexaStatus,
+                tpqMoveState = tpqMoveState,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -61,6 +67,7 @@ class IntegrationsVM(
         isRestoring: Boolean,
         selectedAccount: WalletAccount?,
         flexaStatus: Status,
+        tpqMoveState: TPQMoveState?,
     ) = IntegrationsState(
         disabledInfo =
             when {
@@ -91,6 +98,13 @@ class IntegrationsVM(
         onBack = ::onBack,
         items =
             listOfNotNull(
+                ListItemState(
+                    isEnabled = isRestoring.not(),
+                    title = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe),
+                    subtitle = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafeSubtitle),
+                    bigIcon = imageRes(R.drawable.ic_integrations_quantum_safe),
+                    onClick = ::onQuantumSafeClicked,
+                ).takeIf { tpqMoveState?.hasMovableFunds == true },
                 ListItemState(
                     // Set the wallet currency by app build is more future-proof, although we hide it from
                     // the UI in the Testnet build
@@ -131,6 +145,10 @@ class IntegrationsVM(
     private fun onBack() = navigationRouter.back()
 
     private fun onFlexaClicked() = navigationRouter.replace(Flexa)
+
+    private fun onQuantumSafeClicked() {
+        viewModelScope.launch { tpqMigrationEntry.navigateToTPQMigration() }
+    }
 
     private fun onMoreClick() = navigationRouter.forward(MoreArgs)
 
