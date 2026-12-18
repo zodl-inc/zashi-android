@@ -71,20 +71,7 @@ class BalanceBreakdownVM(
                     poolItem(R.string.balance_breakdown_pool_sapling, pools.sapling, exchangeRate),
                     poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate),
                 ),
-            pqPool =
-                pqMoveState?.let {
-                    BalanceBreakdownItemState(
-                        title = stringRes(R.string.pqMigration_balances_pool),
-                        amount = it.pqBalance,
-                        fiat = fiatOf(it.pqBalance, exchangeRate),
-                        isAmountDimmed = it.pqBalance.value == 0L,
-                        action =
-                            ButtonState(
-                                text = stringRes(R.string.pqMigration_balances_moveHere),
-                                onClick = ::onPqPoolClick
-                            ).takeIf { _ -> it.hasMovableFunds }
-                    )
-                },
+            pqPool = pqPoolItem(pools, exchangeRate, pqMoveState),
             positive =
                 ButtonState(
                     text = stringRes(co.electriccoin.zcash.ui.design.R.string.general_dismiss),
@@ -92,6 +79,29 @@ class BalanceBreakdownVM(
                     onClick = ::onBack
                 ),
             onBack = ::onBack,
+        )
+    }
+
+    /**
+     * The PQ Transparent tile while the PQ entry points show ([pqMoveState] is set). It also shows, without its Move
+     * Funds button, whenever [BalancePools.total] includes PQ funds, so the tiles always add up to the total.
+     */
+    private fun pqPoolItem(
+        pools: BalancePools,
+        exchangeRate: ExchangeRateState,
+        pqMoveState: PqMoveState?
+    ): BalanceBreakdownItemState? {
+        val amount = pqMoveState?.pqBalance ?: pools.pqTransparent.takeIf { it.value > 0L } ?: return null
+        return BalanceBreakdownItemState(
+            title = stringRes(R.string.pqMigration_balances_pool),
+            amount = amount,
+            fiat = fiatOf(amount, exchangeRate),
+            isAmountDimmed = amount.value == 0L,
+            action =
+                ButtonState(
+                    text = stringRes(R.string.pqMigration_balances_moveHere),
+                    onClick = ::onPqPoolClick
+                ).takeIf { pqMoveState?.hasMovableFunds == true }
         )
     }
 

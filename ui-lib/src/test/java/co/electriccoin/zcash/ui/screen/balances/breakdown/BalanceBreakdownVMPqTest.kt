@@ -62,6 +62,19 @@ class BalanceBreakdownVMPqTest {
         }
 
     @Test
+    fun pqFundsInTheTotalShowTheTileWithoutAButtonEvenWhileTheEntryPointsAreHidden() =
+        runTest(UnconfinedTestDispatcher()) {
+            every { entry.observeMoveState() } returns flowOf(null)
+            val zero = Zatoshi(0L)
+            val vm = vm(BalancePools(Zatoshi(7L), zero, zero, zero, zero, pqTransparent = Zatoshi(7L)))
+            backgroundScope.launch { vm.state.collect() }
+
+            val tile = assertNotNull(assertNotNull(vm.state.value).pqPool)
+            assertEquals(Zatoshi(7L), tile.amount)
+            assertNull(tile.action)
+        }
+
+    @Test
     fun theTileHasItsOwnMoveFundsButtonWhileAnythingIsLeftToMove() =
         runTest(UnconfinedTestDispatcher()) {
             every { entry.observeMoveState() } returns flowOf(PqMoveState(Zatoshi(42L), hasMovableFunds = true))
