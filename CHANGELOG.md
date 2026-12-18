@@ -7,6 +7,8 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+## [3.23.0 (4446)] - 2026-12-18
+
 ### Changed:
 
 - [MOB-3042] Shield waits for the sync. The NU8 SDK can't shield while the wallet is behind the chain tip, so Shield
