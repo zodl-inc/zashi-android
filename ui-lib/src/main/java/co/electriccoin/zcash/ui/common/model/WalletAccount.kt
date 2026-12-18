@@ -235,7 +235,7 @@ data class ZodlAccount(
     override val transparentBalance: Zatoshi?,
     override val isSelected: Boolean,
     /** The funds at the account's PQ transparent address; null while they have not loaded. */
-    val pqTransparentBalance: PqTransparentBalance? = PqTransparentBalance.ZERO,
+    val pqTransparentBalance: PqTransparentBalance?,
     /**
      * Whether payments may spend the PQ transparent funds, so the spendable value of Send, Pay and Swap includes them.
      * It is `Synchronizer.supportsPqSpending`, true on the SDK's synchronizers: payments select PQ coins after the

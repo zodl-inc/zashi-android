@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.integrations
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -222,6 +223,7 @@ class IntegrationsVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
+            pqTransparentBalance = PqTransparentBalance.ZERO,
         )
 
     private fun keystone() =

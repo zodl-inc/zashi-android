@@ -5,6 +5,7 @@ import cash.z.ecc.android.sdk.ledger.LedgerAccountPairing
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.UnifiedAddressRequest
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -246,6 +247,7 @@ class AccountDataSourceImplTest {
                 ironwoodBalance = null,
                 transparentBalance = null,
                 isSelected = true,
+                pqTransparentBalance = PqTransparentBalance.ZERO,
             )
         val keystone =
             KeystoneAccount(
@@ -496,6 +498,7 @@ class AccountDataSourceImplTest {
                     ironwoodBalance = null,
                     transparentBalance = null,
                     isSelected = false,
+                    pqTransparentBalance = PqTransparentBalance.ZERO,
                 )
 
             dataSource(synchronizer, ledgerAccountBindingProvider).deleteAccount(zashi)

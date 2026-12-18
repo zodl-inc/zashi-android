@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.screen.swap.quote
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.Memo
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Proposal
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -410,6 +411,7 @@ class SwapQuoteVMMapperTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = isSelected,
+            pqTransparentBalance = PqTransparentBalance.ZERO,
         )
 
     private fun keystone(isSelected: Boolean = true) =

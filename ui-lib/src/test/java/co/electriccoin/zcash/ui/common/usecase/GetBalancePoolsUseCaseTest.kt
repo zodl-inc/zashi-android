@@ -48,6 +48,7 @@ class GetBalancePoolsUseCaseTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
+            pqTransparentBalance = PqTransparentBalance.ZERO,
         )
 
     private fun balancesFor(

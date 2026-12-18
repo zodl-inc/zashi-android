@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.common.usecase
 import cash.z.ecc.android.sdk.MigrationState
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.migration.MigrationNavigatorImpl
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -147,6 +148,7 @@ class MigrationEntryResolutionTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
+            pqTransparentBalance = PqTransparentBalance.ZERO,
         )
 }
 

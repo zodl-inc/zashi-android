@@ -8,6 +8,7 @@ import cash.z.ecc.android.sdk.model.AccountImportSetup
 import cash.z.ecc.android.sdk.model.AccountKeyOverlap
 import cash.z.ecc.android.sdk.model.AccountPurpose
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.UnifiedAddressRequest
 import cash.z.ecc.android.sdk.model.UnifiedFullViewingKey
 import cash.z.ecc.android.sdk.model.WalletBalance
@@ -159,6 +160,7 @@ class AccountDataSourceImplViewOnlyTest {
                 ironwoodBalance = ironwood,
                 transparentBalance = Zatoshi(7L),
                 isSelected = false,
+                pqTransparentBalance = PqTransparentBalance.ZERO,
             )
 
         assertEquals(zodl.totalBalance, viewOnly.totalBalance)
@@ -287,6 +289,7 @@ class AccountDataSourceImplViewOnlyTest {
                 ironwoodBalance = null,
                 transparentBalance = null,
                 isSelected = true,
+                pqTransparentBalance = PqTransparentBalance.ZERO,
             )
         val keystone =
             KeystoneAccount(
