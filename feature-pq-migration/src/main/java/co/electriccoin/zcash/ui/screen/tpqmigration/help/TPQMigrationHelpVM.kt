@@ -5,10 +5,10 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class TPQHelpVM(
+class TPQMigrationHelpVM(
     private val navigationRouter: NavigationRouter,
 ) : ViewModel() {
-    val state: StateFlow<TPQHelpState> = MutableStateFlow(TPQHelpState.create(onBack = ::onBack))
+    val state: StateFlow<TPQMigrationHelpState> = MutableStateFlow(TPQMigrationHelpState.create(onBack = ::onBack))
 
     private fun onBack() = navigationRouter.back()
 }

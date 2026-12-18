@@ -4,18 +4,18 @@ import androidx.lifecycle.ViewModel
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.repository.TPQMigrationSelectionRepository
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
-import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQSelectFundsArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQMigrationSelectFundsArgs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class TPQAnnouncementVM(
+class TPQMigrationAnnouncementVM(
     private val navigationRouter: NavigationRouter,
     private val selectionRepository: TPQMigrationSelectionRepository,
     private val tpqMigrationEntry: TPQMigrationEntry,
 ) : ViewModel() {
-    val state: StateFlow<TPQAnnouncementState> =
+    val state: StateFlow<TPQMigrationAnnouncementState> =
         MutableStateFlow(
-            TPQAnnouncementState.create(
+            TPQMigrationAnnouncementState.create(
                 onNotNow = ::onNotNow,
                 onMoveFunds = ::onMoveFunds,
                 onBack = ::onBack
@@ -33,6 +33,6 @@ class TPQAnnouncementVM(
     /** Every visit starts from the default selection (transparent only, shielded at max). */
     private fun onMoveFunds() {
         selectionRepository.clear()
-        navigationRouter.replace(TPQSelectFundsArgs)
+        navigationRouter.replace(TPQMigrationSelectFundsArgs)
     }
 }

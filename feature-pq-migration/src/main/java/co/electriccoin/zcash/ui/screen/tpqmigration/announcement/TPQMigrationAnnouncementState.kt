@@ -7,14 +7,14 @@ import co.electriccoin.zcash.ui.design.component.ModalBottomSheetState
 import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
-import co.electriccoin.zcash.ui.screen.tpqmigration.common.TPQInfoPointState
+import co.electriccoin.zcash.ui.screen.tpqmigration.common.TPQMigrationInfoPointState
 import co.electriccoin.zcash.pqmigration.R as TPQR
 
 /** "Say Hello to Post Quantum": the sheet the Home prompt's View button opens. */
-data class TPQAnnouncementState(
+data class TPQMigrationAnnouncementState(
     val title: StringResource,
     val body: StringResource,
-    val points: List<TPQInfoPointState>,
+    val points: List<TPQMigrationInfoPointState>,
     val notNowButton: ButtonState,
     val moveFundsButton: ButtonState,
     override val onBack: () -> Unit,
@@ -26,27 +26,27 @@ data class TPQAnnouncementState(
             onNotNow: () -> Unit,
             onMoveFunds: () -> Unit,
             onBack: () -> Unit,
-        ) = TPQAnnouncementState(
+        ) = TPQMigrationAnnouncementState(
             title = stringRes(R.string.pqMigration_announcement_title),
             body = stringRes(R.string.pqMigration_announcement_body),
             points =
                 listOf(
-                    TPQInfoPointState(
+                    TPQMigrationInfoPointState(
                         ImageResource.ByDrawable(TPQR.drawable.ic_pq_atom),
                         stringRes(R.string.pqMigration_announcement_point1_title),
                         stringRes(R.string.pqMigration_announcement_point1_text)
                     ),
-                    TPQInfoPointState(
+                    TPQMigrationInfoPointState(
                         ImageResource.ByDrawable(TPQR.drawable.ic_pq_check_circle),
                         stringRes(R.string.pqMigration_announcement_point2_title),
                         stringRes(R.string.pqMigration_announcement_point2_text)
                     ),
-                    TPQInfoPointState(
+                    TPQMigrationInfoPointState(
                         ImageResource.ByDrawable(TPQR.drawable.ic_pq_shield_off),
                         stringRes(R.string.pqMigration_announcement_point3_title),
                         stringRes(R.string.pqMigration_announcement_point3_text)
                     ),
-                    TPQInfoPointState(
+                    TPQMigrationInfoPointState(
                         ImageResource.ByDrawable(TPQR.drawable.ic_pq_wallet),
                         stringRes(R.string.pqMigration_announcement_point4_title),
                         stringRes(R.string.pqMigration_announcement_point4_text)

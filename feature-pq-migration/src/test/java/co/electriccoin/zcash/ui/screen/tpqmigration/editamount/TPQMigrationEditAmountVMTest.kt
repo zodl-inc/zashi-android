@@ -58,7 +58,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TPQEditAmountVMTest {
+class TPQMigrationEditAmountVMTest {
     private val router = mockk<NavigationRouter>(relaxed = true)
     private val repository = TPQMigrationSelectionRepositoryImpl()
     private val migrationNavigator = mockk<MigrationNavigator>(relaxed = true)
@@ -106,9 +106,9 @@ class TPQEditAmountVMTest {
         swapPrice: Double? = null,
         minMovable: Flow<Zatoshi> = MutableStateFlow(TEST_MIN_MOVABLE),
         getTPQMinMovable: GetTPQMinMovableUseCase = minMovableFrom(minMovable)
-    ): TPQEditAmountVM {
+    ): TPQMigrationEditAmountVM {
         val vm =
-            TPQEditAmountVM(
+            TPQMigrationEditAmountVM(
                 router,
                 repository,
                 sdk,
@@ -121,11 +121,11 @@ class TPQEditAmountVMTest {
         return vm
     }
 
-    private fun TPQEditAmountVM.current() = assertNotNull(state.value)
+    private fun TPQMigrationEditAmountVM.current() = assertNotNull(state.value)
 
-    private fun TPQEditAmountVM.pool() = assertNotNull(current().pool)
+    private fun TPQMigrationEditAmountVM.pool() = assertNotNull(current().pool)
 
-    private fun TPQEditAmountVM.warning() = assertNotNull(current().warning)
+    private fun TPQMigrationEditAmountVM.warning() = assertNotNull(current().warning)
 
     private fun zec(value: String) = NumberTextFieldInnerState.fromAmount(BigDecimal(value))
 
@@ -379,7 +379,7 @@ class TPQEditAmountVMTest {
                 }
             }
             val vm =
-                TPQEditAmountVM(
+                TPQMigrationEditAmountVM(
                     router,
                     repository,
                     spendablePoolsOf(),

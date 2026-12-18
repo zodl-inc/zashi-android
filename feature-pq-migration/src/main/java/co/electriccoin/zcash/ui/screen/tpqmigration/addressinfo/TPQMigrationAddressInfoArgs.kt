@@ -1,4 +1,4 @@
-package co.electriccoin.zcash.ui.screen.tpqmigration.help
+package co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,23 +16,23 @@ import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
 import co.electriccoin.zcash.ui.design.util.getValue
 import co.electriccoin.zcash.ui.screen.common.ZodlInfoBottomSheetView
-import co.electriccoin.zcash.ui.screen.tpqmigration.common.TPQInfoPoint
+import co.electriccoin.zcash.ui.screen.tpqmigration.common.TPQMigrationInfoPoint
 import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
 
 @Serializable
-data object TPQHelpArgs
+data object TPQMigrationAddressInfoArgs
 
 @Composable
-fun TPQHelpScreen() {
-    val vm = koinViewModel<TPQHelpVM>()
+fun TPQMigrationAddressInfoScreen() {
+    val vm = koinViewModel<TPQMigrationAddressInfoVM>()
     val state by vm.state.collectAsStateWithLifecycle()
-    TPQHelpView(state)
+    TPQMigrationAddressInfoView(state)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TPQHelpView(state: TPQHelpState) {
+fun TPQMigrationAddressInfoView(state: TPQMigrationAddressInfoState) {
     ZodlInfoBottomSheetView(
         state = state,
         primaryButton = state.gotItButton,
@@ -54,14 +54,14 @@ fun TPQHelpView(state: TPQHelpState) {
         Spacer(24.dp)
         innerState.points.forEachIndexed { index, point ->
             if (index != 0) Spacer(16.dp)
-            TPQInfoPoint(point)
+            TPQMigrationInfoPoint(point)
         }
     }
 }
 
 @PreviewScreens
 @Composable
-private fun TPQHelpPreview() =
+private fun TPQMigrationAddressInfoPreview() =
     ZcashTheme {
-        TPQHelpView(TPQHelpState.preview)
+        TPQMigrationAddressInfoView(TPQMigrationAddressInfoState.preview)
     }

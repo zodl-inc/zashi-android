@@ -19,7 +19,7 @@ import co.electriccoin.zcash.ui.R as UiR
  * Edit Amount drawer: how much to move from each shielded pool. Pools without funds are not shown at all, and the
  * pool chips only appear when at least two pools hold funds. [closeButton] calls [onBack].
  */
-data class TPQEditAmountState(
+data class TPQMigrationEditAmountState(
     val closeButton: IconButtonState,
     val title: StringResource,
     val subtitle: StringResource,
@@ -110,7 +110,7 @@ data class TPQEditAmountState(
             isDoneEnabled: Boolean,
             onDoneClick: () -> Unit,
             onBack: () -> Unit,
-        ) = TPQEditAmountState(
+        ) = TPQMigrationEditAmountState(
             closeButton = IconButtonState(TPQR.drawable.ic_pq_close, onClick = onBack),
             title = stringRes(R.string.pqMigration_editAmount_title),
             subtitle =

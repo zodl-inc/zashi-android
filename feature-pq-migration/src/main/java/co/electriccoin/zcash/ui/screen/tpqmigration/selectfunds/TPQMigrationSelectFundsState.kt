@@ -9,7 +9,7 @@ import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.R as UiR
 
-data class TPQSelectFundsState(
+data class TPQMigrationSelectFundsState(
     val appBarTitle: StringResource,
     val title: StringResource,
     val subtitle: StringResource,
@@ -17,14 +17,14 @@ data class TPQSelectFundsState(
      * The Transparent card comes first. A card is null (not shown) when it cannot move on its own: Transparent below
      * the movable threshold, Shielded (Sapling, Orchard and Ironwood together) below it.
      */
-    val transparent: TPQPoolCardState?,
-    val shielded: TPQPoolCardState?,
+    val transparent: TPQMigrationPoolCardState?,
+    val shielded: TPQMigrationPoolCardState?,
     val totalLabel: StringResource,
     val total: StringResource,
     val sendToLabel: StringResource,
     val sendTo: StringResource,
     /** Pinned above Review: the shielded-becomes-public warning (only while shielded is selected) and a hint. */
-    val notes: List<TPQNoteState>,
+    val notes: List<TPQMigrationNoteState>,
     val reviewButton: ButtonState,
     /** The "?" in the app bar; opens the help sheet. */
     val helpButton: IconButtonState,
@@ -65,13 +65,13 @@ data class TPQSelectFundsState(
             onReviewClick: () -> Unit,
             onHelpClick: () -> Unit,
             onBack: () -> Unit,
-        ) = TPQSelectFundsState(
+        ) = TPQMigrationSelectFundsState(
             appBarTitle = stringRes(R.string.pqMigration_selectFunds_appBarTitle),
             title = stringRes(R.string.pqMigration_selectFunds_title),
             subtitle = stringRes(R.string.pqMigration_selectFunds_subtitle),
             transparent =
                 transparentAmount?.let {
-                    TPQPoolCardState(
+                    TPQMigrationPoolCardState(
                         title = stringRes(R.string.pqMigration_selectFunds_transparent),
                         icon = ImageResource.ByDrawable(UiR.drawable.ic_shield_off),
                         amount = it,
@@ -84,7 +84,7 @@ data class TPQSelectFundsState(
                 },
             shielded =
                 shieldedAmount?.let {
-                    TPQPoolCardState(
+                    TPQMigrationPoolCardState(
                         title = stringRes(R.string.pqMigration_selectFunds_shielded),
                         icon = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick),
                         amount = it,
@@ -106,17 +106,17 @@ data class TPQSelectFundsState(
             sendTo = stringRes(R.string.pqMigration_selectFunds_quantumSafeAddress),
             notes =
                 listOfNotNull(
-                    TPQNoteState(
+                    TPQMigrationNoteState(
                         icon = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
                         text = stringRes(R.string.pqMigration_selectFunds_tooLarge),
                         isWarning = true
                     ).takeIf { isTooLarge },
-                    TPQNoteState(
+                    TPQMigrationNoteState(
                         icon = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
                         text = stringRes(R.string.pqMigration_selectFunds_shieldedDisclaimer),
                         isWarning = true
                     ).takeIf { shieldedChecked },
-                    TPQNoteState(
+                    TPQMigrationNoteState(
                         icon = ImageResource.ByDrawable(R.drawable.ic_info),
                         text = stringRes(R.string.pqMigration_selectFunds_infoNote),
                         isWarning = false
@@ -173,7 +173,7 @@ data class TPQSelectFundsState(
  * One pool card: icon and title, the amount, an optional caption, an Edit Amount button and the checkbox. [isDimmed]
  * shows the title, its icon and the amount in the secondary text colour, as the Shielded card does until it is ticked.
  */
-data class TPQPoolCardState(
+data class TPQMigrationPoolCardState(
     val title: StringResource,
     val icon: ImageResource.ByDrawable,
     val amount: StringResource,
@@ -185,7 +185,7 @@ data class TPQPoolCardState(
     val onClick: () -> Unit,
 )
 
-data class TPQNoteState(
+data class TPQMigrationNoteState(
     val icon: ImageResource.ByDrawable,
     val text: StringResource,
     val isWarning: Boolean,

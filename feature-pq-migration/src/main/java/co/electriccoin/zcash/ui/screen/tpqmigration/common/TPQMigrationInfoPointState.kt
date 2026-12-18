@@ -20,7 +20,7 @@ import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.getValue
 
 /** One icon, title and line of the PQ announcement and help sheets. */
-data class TPQInfoPointState(
+data class TPQMigrationInfoPointState(
     val icon: ImageResource.ByDrawable,
     val title: StringResource,
     val text: StringResource,
@@ -28,8 +28,8 @@ data class TPQInfoPointState(
 
 /** The vectors carry a fixed stroke colour; the icon is tinted with the text colour so it follows the theme. */
 @Composable
-fun TPQInfoPoint(
-    state: TPQInfoPointState,
+fun TPQMigrationInfoPoint(
+    state: TPQMigrationInfoPointState,
     modifier: Modifier = Modifier
 ) {
     Row(

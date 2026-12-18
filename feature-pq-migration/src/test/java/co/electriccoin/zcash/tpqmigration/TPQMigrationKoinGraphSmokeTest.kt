@@ -17,12 +17,12 @@ import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQBalanceUseCase
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
-import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoVM
-import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQAnnouncementArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQAnnouncementVM
-import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQEditAmountVM
-import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQHelpVM
-import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQSelectFundsVM
+import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQMigrationAddressInfoVM
+import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQMigrationAnnouncementArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQMigrationAnnouncementVM
+import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQMigrationEditAmountVM
+import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQMigrationHelpVM
+import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQMigrationSelectFundsVM
 import io.mockk.mockk
 import io.mockk.verify
 import org.koin.dsl.koinApplication
@@ -64,17 +64,17 @@ class TPQMigrationKoinGraphSmokeTest {
 
     @Test
     fun allViewModelsResolve() {
-        assertNotNull(koin.get<TPQSelectFundsVM>())
-        assertNotNull(koin.get<TPQEditAmountVM>())
-        assertNotNull(koin.get<TPQAnnouncementVM>())
-        assertNotNull(koin.get<TPQHelpVM>())
-        assertNotNull(koin.get<TPQAddressInfoVM>())
+        assertNotNull(koin.get<TPQMigrationSelectFundsVM>())
+        assertNotNull(koin.get<TPQMigrationEditAmountVM>())
+        assertNotNull(koin.get<TPQMigrationAnnouncementVM>())
+        assertNotNull(koin.get<TPQMigrationHelpVM>())
+        assertNotNull(koin.get<TPQMigrationAddressInfoVM>())
     }
 
     @Test
     fun entryOpensTheAnnouncementFromTheEntryPoints() {
         koin.get<TPQMigrationEntry>().navigateToAnnouncement()
 
-        verify(exactly = 1) { router.forward(TPQAnnouncementArgs) }
+        verify(exactly = 1) { router.forward(TPQMigrationAnnouncementArgs) }
     }
 }

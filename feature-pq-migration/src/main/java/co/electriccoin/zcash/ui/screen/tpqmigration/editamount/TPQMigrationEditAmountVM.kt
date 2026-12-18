@@ -63,16 +63,16 @@ import co.electriccoin.zcash.ui.R as UiR
  * dismissing the drawer) discards the changes. A pool whose checkbox is cleared moves nothing. The shielded amount
  * must reach the minimum of exactly the amounts being moved on its own (Transparent does not count): the PQ coin
  * spend fee plus the SDK's move fee for them, see [GetTPQMinMovableUseCase]. Done stays disabled until that minimum is
- * known for the current amounts and reached; below it the minimum is shown as [TPQEditAmountState.minimumError]
- * describes, and the last one stays shown while the minimum of new amounts is looked up. When the ticked amounts are
- * all zero there is no move to price, so the minimum shown is the movable threshold and Done stays disabled. When the
- * SDK refuses the amounts as too large for one transaction, a message says so in the place of the minimum and Done
- * stays disabled.
+ * known for the current amounts and reached; below it the minimum is shown as
+ * [TPQMigrationEditAmountState.minimumError] describes, and the last one stays shown while the minimum of new amounts
+ * is looked up. When the ticked amounts are all zero there is no move to price, so the minimum shown is the movable
+ * threshold and Done stays disabled. When the SDK refuses the amounts as too large for one transaction, a message says
+ * so in the place of the minimum and Done stays disabled.
  *
  * The USD price comes from the swap catalog like on the Pay screen, so the fiat field works without the currency
  * conversion setting. One refresh on open, tied to the drawer, keeps the price from depending on a visit to Pay first.
  */
-class TPQEditAmountVM(
+class TPQMigrationEditAmountVM(
     private val navigationRouter: NavigationRouter,
     private val selectionRepository: TPQMigrationSelectionRepository,
     private val spendablePools: GetSpendableBalancePoolsUseCase,
@@ -94,7 +94,7 @@ class TPQEditAmountVM(
     private val balances: StateFlow<BalancePools?> =
         spendablePools.observe().heldWhileEmpty().stateIn(this)
 
-    val state: StateFlow<TPQEditAmountState?> =
+    val state: StateFlow<TPQMigrationEditAmountState?> =
         combine(
             combine(
                 draft,
@@ -127,7 +127,7 @@ class TPQEditAmountVM(
         balances: BalancePools,
         rate: Rate?,
         moveMinimum: TPQMoveMinimum?
-    ): TPQEditAmountState {
+    ): TPQMigrationEditAmountState {
         val withFunds = TPQSelection.shieldedPools.filter { balances[it].value > 0 }
         val edited = draft.editedPool?.takeIf { it in withFunds } ?: withFunds.firstOrNull()
         val amounts = withFunds.associateWith { amountOf(it, draft, selection, balances) }
@@ -143,11 +143,11 @@ class TPQEditAmountVM(
             shownMinimum?.let { stringRes(R.string.pqMigration_editAmount_minimum, stringRes(it)) }?.takeIf {
                 isBelowMinimum && !isMinimumHidden
             }
-        return TPQEditAmountState.create(
+        return TPQMigrationEditAmountState.create(
             isSinglePool = withFunds.size < 2,
             pools =
                 withFunds.takeIf { it.size > 1 }.orEmpty().map { pool ->
-                    TPQEditAmountState.ChipPoolState(
+                    TPQMigrationEditAmountState.ChipPoolState(
                         chip =
                             ChipButtonState(
                                 text = pool.label(),
@@ -208,12 +208,12 @@ class TPQEditAmountVM(
         amount: Zatoshi?,
         isSinglePool: Boolean,
         isBelowMinimum: Boolean,
-    ): TPQEditAmountState.PoolCardState {
+    ): TPQMigrationEditAmountState.PoolCardState {
         val balance = balances[pool]
         val isIncluded = isIncluded(pool, draft, selection)
         val zec = zecOf(pool, draft, selection, balances)
         val isZecFieldError = isIncluded && (isBelowMinimum || (amount == null && zec.amount != null))
-        return TPQEditAmountState.PoolCardState(
+        return TPQMigrationEditAmountState.PoolCardState(
             name = if (isSinglePool) stringRes(R.string.pqMigration_selectFunds_shielded) else pool.label(),
             spendable =
                 if (isSinglePool) {
@@ -528,10 +528,10 @@ private const val ZEC_SCALE = 8
 private fun warningOf(
     pool: TransactionPool,
     onMigrateOrchard: () -> Unit
-): TPQEditAmountState.WarningState? =
+): TPQMigrationEditAmountState.WarningState? =
     when (pool) {
         TransactionPool.ORCHARD -> {
-            TPQEditAmountState.WarningState(
+            TPQMigrationEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_orchardWarning),
                 button =
                     ButtonState(
@@ -544,7 +544,7 @@ private fun warningOf(
         }
 
         TransactionPool.SAPLING -> {
-            TPQEditAmountState.WarningState(
+            TPQMigrationEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_saplingWarning),
                 button = null,
                 icon = WARNING_ICON
@@ -552,7 +552,7 @@ private fun warningOf(
         }
 
         TransactionPool.IRONWOOD -> {
-            TPQEditAmountState.WarningState(
+            TPQMigrationEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_ironwoodNote),
                 button = null,
                 icon = WARNING_ICON

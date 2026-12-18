@@ -32,9 +32,9 @@ import co.electriccoin.zcash.ui.common.usecase.GetIsTPQAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQBalanceUseCase
-import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQAnnouncementArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQSelectFundsArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQMigrationAddressInfoArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQMigrationAnnouncementArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQMigrationSelectFundsArgs
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -116,8 +116,8 @@ class TPQMigrationEntryImplTest {
 
             entry(tpq = TPQBalance(Zatoshi(7L), Zatoshi(3L))).navigateToTPQMigration()
 
-            verify(exactly = 1) { router.replace(TPQSelectFundsArgs) }
-            verify(exactly = 0) { router.replace(TPQAnnouncementArgs) }
+            verify(exactly = 1) { router.replace(TPQMigrationSelectFundsArgs) }
+            verify(exactly = 0) { router.replace(TPQMigrationAnnouncementArgs) }
             verify(exactly = 0) { router.forward(any()) }
             assertEquals(false, selection.selection.value.includeShielded)
         }
@@ -127,8 +127,8 @@ class TPQMigrationEntryImplTest {
         runBlocking<Unit> {
             entry(tpq = TPQBalance(Zatoshi(0L), Zatoshi(0L))).navigateToTPQMigration()
 
-            verify(exactly = 1) { router.replace(TPQAnnouncementArgs) }
-            verify(exactly = 0) { router.replace(TPQSelectFundsArgs) }
+            verify(exactly = 1) { router.replace(TPQMigrationAnnouncementArgs) }
+            verify(exactly = 0) { router.replace(TPQMigrationSelectFundsArgs) }
             verify(exactly = 0) { router.forward(any()) }
         }
 
@@ -136,14 +136,14 @@ class TPQMigrationEntryImplTest {
     fun opensTheAddressExplainer() {
         runBlocking { entry() }.navigateToAddressInfo()
 
-        verify(exactly = 1) { router.forward(TPQAddressInfoArgs) }
+        verify(exactly = 1) { router.forward(TPQMigrationAddressInfoArgs) }
     }
 
     @Test
     fun opensTheAnnouncementSheet() {
         entry().navigateToAnnouncement()
 
-        verify(exactly = 1) { router.forward(TPQAnnouncementArgs) }
+        verify(exactly = 1) { router.forward(TPQMigrationAnnouncementArgs) }
     }
 
     @Test

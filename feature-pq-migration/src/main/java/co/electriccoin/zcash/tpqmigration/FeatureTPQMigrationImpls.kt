@@ -24,16 +24,16 @@ import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQMinMovableUseCase
 import co.electriccoin.zcash.ui.dialogComposable
-import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoScreen
-import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQAnnouncementArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQAnnouncementScreen
-import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQEditAmountArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQEditAmountScreen
-import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQHelpArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQHelpScreen
-import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQSelectFundsArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQSelectFundsScreen
+import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQMigrationAddressInfoArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQMigrationAddressInfoScreen
+import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQMigrationAnnouncementArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQMigrationAnnouncementScreen
+import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQMigrationEditAmountArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQMigrationEditAmountScreen
+import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQMigrationHelpArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQMigrationHelpScreen
+import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQMigrationSelectFundsArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQMigrationSelectFundsScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,11 +47,11 @@ import kotlinx.coroutines.launch
 class TPQMigrationNavContributorImpl : TPQMigrationNavContributor {
     override fun contribute(navGraphBuilder: NavGraphBuilder) {
         with(navGraphBuilder) {
-            composable<TPQSelectFundsArgs> { TPQSelectFundsScreen() }
-            dialogComposable<TPQEditAmountArgs> { TPQEditAmountScreen() }
-            dialogComposable<TPQAnnouncementArgs> { TPQAnnouncementScreen() }
-            dialogComposable<TPQHelpArgs> { TPQHelpScreen() }
-            dialogComposable<TPQAddressInfoArgs> { TPQAddressInfoScreen() }
+            composable<TPQMigrationSelectFundsArgs> { TPQMigrationSelectFundsScreen() }
+            dialogComposable<TPQMigrationEditAmountArgs> { TPQMigrationEditAmountScreen() }
+            dialogComposable<TPQMigrationAnnouncementArgs> { TPQMigrationAnnouncementScreen() }
+            dialogComposable<TPQMigrationHelpArgs> { TPQMigrationHelpScreen() }
+            dialogComposable<TPQMigrationAddressInfoArgs> { TPQMigrationAddressInfoScreen() }
         }
     }
 }
@@ -131,11 +131,11 @@ class TPQMigrationEntryImpl(
 
     override fun clearSelection() = selectionRepository.clear()
 
-    override fun navigateToHelp() = navigationRouter.forward(TPQHelpArgs)
+    override fun navigateToHelp() = navigationRouter.forward(TPQMigrationHelpArgs)
 
-    override fun navigateToAddressInfo() = navigationRouter.forward(TPQAddressInfoArgs)
+    override fun navigateToAddressInfo() = navigationRouter.forward(TPQMigrationAddressInfoArgs)
 
-    override fun navigateToAnnouncement() = navigationRouter.forward(TPQAnnouncementArgs)
+    override fun navigateToAnnouncement() = navigationRouter.forward(TPQMigrationAnnouncementArgs)
 
     /**
      * Every visit to Select Funds starts from the default selection (transparent only, shielded at max). Both callers
@@ -149,10 +149,10 @@ class TPQMigrationEntryImpl(
                 .first()
                 .total
         if (tpqTotal.value == 0L) {
-            navigationRouter.replace(TPQAnnouncementArgs)
+            navigationRouter.replace(TPQMigrationAnnouncementArgs)
         } else {
             selectionRepository.clear()
-            navigationRouter.replace(TPQSelectFundsArgs)
+            navigationRouter.replace(TPQMigrationSelectFundsArgs)
         }
     }
 

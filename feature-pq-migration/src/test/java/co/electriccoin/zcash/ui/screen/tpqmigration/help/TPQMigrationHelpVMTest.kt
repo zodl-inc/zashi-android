@@ -6,9 +6,9 @@ import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class TPQHelpVMTest {
+class TPQMigrationHelpVMTest {
     private val router = mockk<NavigationRouter>(relaxed = true)
-    private val vm = TPQHelpVM(router)
+    private val vm = TPQMigrationHelpVM(router)
 
     @Test
     fun listsTheFourPoints() {

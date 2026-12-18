@@ -28,8 +28,8 @@ import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.tpqmigration.common.label
-import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQEditAmountArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQHelpArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQMigrationEditAmountArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQMigrationHelpArgs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
  * them) is known and the ticked total reaches it. When the SDK refuses the ticked sources as too large for one
  * transaction, Review stays disabled and a note says to move a smaller amount first.
  */
-class TPQSelectFundsVM(
+class TPQMigrationSelectFundsVM(
     private val navigationRouter: NavigationRouter,
     private val selectionRepository: TPQMigrationSelectionRepository,
     spendablePools: GetSpendableBalancePoolsUseCase,
@@ -68,7 +68,7 @@ class TPQSelectFundsVM(
 
     private val minMovable: Flow<Zatoshi> = fees.map { it.minMovable }.distinctUntilChanged()
 
-    val state: StateFlow<TPQSelectFundsState?> =
+    val state: StateFlow<TPQMigrationSelectFundsState?> =
         combine(
             selectionRepository.selection,
             balances.filterNotNull(),
@@ -85,13 +85,13 @@ class TPQSelectFundsVM(
         balances: BalancePools,
         minMovable: Zatoshi,
         moveMinimum: TPQMoveMinimum?
-    ): TPQSelectFundsState {
+    ): TPQMigrationSelectFundsState {
         val shieldedMoves = selection.movesShielded(balances, minMovable)
         val shieldedMoving = selection.shieldedTotal(balances, minMovable)
         val total = selection.total(balances, minMovable)
         val sources = selection.toSources(balances, minMovable)
         val minimum = moveMinimum.minimumOf(sources)
-        return TPQSelectFundsState.create(
+        return TPQMigrationSelectFundsState.create(
             transparentAmount =
                 balances.transparent?.takeIf { balances.showsTransparent(minMovable) }?.let { stringRes(it) },
             shieldedAmount =
@@ -138,9 +138,9 @@ class TPQSelectFundsVM(
         reviewJob = viewModelScope.launch { createTPQMigrationProposal() }
     }
 
-    private fun onHelpClick() = navigationRouter.forward(TPQHelpArgs)
+    private fun onHelpClick() = navigationRouter.forward(TPQMigrationHelpArgs)
 
-    private fun onEditAmountClick() = navigationRouter.forward(TPQEditAmountArgs)
+    private fun onEditAmountClick() = navigationRouter.forward(TPQMigrationEditAmountArgs)
 
     private fun onBack() {
         reviewJob?.cancel()

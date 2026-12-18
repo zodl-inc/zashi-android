@@ -47,18 +47,18 @@ import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
 
 @Serializable
-data object TPQSelectFundsArgs
+data object TPQMigrationSelectFundsArgs
 
 @Composable
-fun TPQSelectFundsScreen() {
-    val vm = koinViewModel<TPQSelectFundsVM>()
+fun TPQMigrationSelectFundsScreen() {
+    val vm = koinViewModel<TPQMigrationSelectFundsVM>()
     val state by vm.state.collectAsStateWithLifecycle()
     BackHandler(state != null) { state?.onBack?.invoke() }
-    state?.let { TPQSelectFundsView(it) }
+    state?.let { TPQMigrationSelectFundsView(it) }
 }
 
 @Composable
-fun TPQSelectFundsView(state: TPQSelectFundsState) {
+fun TPQMigrationSelectFundsView(state: TPQMigrationSelectFundsState) {
     BlankBgScaffold(
         topBar = {
             ZashiSmallTopAppBar(
@@ -108,7 +108,7 @@ fun TPQSelectFundsView(state: TPQSelectFundsState) {
 
 /** The notes and the Review button, pinned to the bottom of the screen above the system gesture bar. */
 @Composable
-private fun Actions(state: TPQSelectFundsState) {
+private fun Actions(state: TPQMigrationSelectFundsState) {
     Column(
         modifier =
             Modifier
@@ -129,7 +129,7 @@ private fun Actions(state: TPQSelectFundsState) {
 
 /** A warning note uses the error colour, as iOS does; any other note the tertiary text colour. */
 @Composable
-private fun Note(state: TPQNoteState) {
+private fun Note(state: TPQMigrationNoteState) {
     val color = if (state.isWarning) ZashiColors.Text.textError else ZashiColors.Text.textTertiary
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -154,7 +154,7 @@ private fun Note(state: TPQNoteState) {
  * dimmed card greys its icon with its text.
  */
 @Composable
-private fun PoolCard(state: TPQPoolCardState) {
+private fun PoolCard(state: TPQMigrationPoolCardState) {
     val textColor = if (state.isDimmed) ZashiColors.Text.textSecondary else ZashiColors.Text.textPrimary
     BaseListItem(
         modifier = Modifier.fillMaxWidth(),
@@ -257,21 +257,21 @@ private fun SummaryRow(
 
 @PreviewScreens
 @Composable
-private fun TPQSelectFundsPreview() =
+private fun TPQMigrationSelectFundsPreview() =
     ZcashTheme {
-        TPQSelectFundsView(TPQSelectFundsState.preview)
+        TPQMigrationSelectFundsView(TPQMigrationSelectFundsState.preview)
     }
 
 @PreviewScreens
 @Composable
-private fun TPQSelectFundsBothCheckedPreview() =
+private fun TPQMigrationSelectFundsBothCheckedPreview() =
     ZcashTheme {
-        TPQSelectFundsView(TPQSelectFundsState.previewBothChecked)
+        TPQMigrationSelectFundsView(TPQMigrationSelectFundsState.previewBothChecked)
     }
 
 @PreviewScreens
 @Composable
-private fun TPQSelectFundsAfterDonePreview() =
+private fun TPQMigrationSelectFundsAfterDonePreview() =
     ZcashTheme {
-        TPQSelectFundsView(TPQSelectFundsState.previewAfterDone)
+        TPQMigrationSelectFundsView(TPQMigrationSelectFundsState.previewAfterDone)
     }

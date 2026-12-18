@@ -15,8 +15,8 @@ import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.usecase.CreateTPQMigrationProposalUseCase
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.util.stringRes
-import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQEditAmountArgs
-import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQHelpArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.editamount.TPQMigrationEditAmountArgs
+import co.electriccoin.zcash.ui.screen.tpqmigration.help.TPQMigrationHelpArgs
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
@@ -42,7 +42,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TPQSelectFundsVMTest {
+class TPQMigrationSelectFundsVMTest {
     private val router = mockk<NavigationRouter>(relaxed = true)
     private val repository = TPQMigrationSelectionRepositoryImpl()
 
@@ -54,7 +54,7 @@ class TPQSelectFundsVMTest {
 
     private val createProposal = mockk<CreateTPQMigrationProposalUseCase>(relaxed = true)
 
-    private fun vm() = TPQSelectFundsVM(router, repository, spendablePoolsOf(), createProposal, minMovableOf())
+    private fun vm() = TPQMigrationSelectFundsVM(router, repository, spendablePoolsOf(), createProposal, minMovableOf())
 
     @Test
     fun startsWithTransparentCheckedShieldedUncheckedAndNoEditButton() =
@@ -130,7 +130,7 @@ class TPQSelectFundsVMTest {
 
             assertNotNull(assertNotNull(vm.state.value).shielded().editAmountButton).onClick()
 
-            verify(exactly = 1) { router.forward(TPQEditAmountArgs) }
+            verify(exactly = 1) { router.forward(TPQMigrationEditAmountArgs) }
         }
 
     @Test
@@ -141,7 +141,7 @@ class TPQSelectFundsVMTest {
 
             assertNotNull(vm.state.value).helpButton.onClick()
 
-            verify(exactly = 1) { router.forward(TPQHelpArgs) }
+            verify(exactly = 1) { router.forward(TPQMigrationHelpArgs) }
         }
 
     @Test
@@ -168,9 +168,9 @@ class TPQSelectFundsVMTest {
             verify(exactly = 1) { router.back() }
         }
 
-    private fun TPQSelectFundsState.transparent() = assertNotNull(transparent)
+    private fun TPQMigrationSelectFundsState.transparent() = assertNotNull(transparent)
 
-    private fun TPQSelectFundsState.shielded() = assertNotNull(shielded)
+    private fun TPQMigrationSelectFundsState.shielded() = assertNotNull(shielded)
 
     private fun orchard() = stringRes(R.string.balance_breakdown_pool_orchard)
 
@@ -183,7 +183,7 @@ class TPQSelectFundsVMTest {
         orchard: Long = 0L,
         sapling: Long = 0L,
         ironwood: Long = 0L
-    ) = TPQSelectFundsVM(
+    ) = TPQMigrationSelectFundsVM(
         router,
         repository,
         spendablePoolsOf(
@@ -193,7 +193,7 @@ class TPQSelectFundsVMTest {
         minMovableOf()
     )
 
-    private fun TestScope.stateOf(vm: TPQSelectFundsVM): TPQSelectFundsState {
+    private fun TestScope.stateOf(vm: TPQMigrationSelectFundsVM): TPQMigrationSelectFundsState {
         backgroundScope.launch { vm.state.collect() }
         return assertNotNull(vm.state.value)
     }
@@ -212,7 +212,7 @@ class TPQSelectFundsVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val unknown = testPools(orchard = 100_000_000L).copy(transparent = null, total = Zatoshi(100_000_000L))
             val vm =
-                TPQSelectFundsVM(router, repository, spendablePoolsOf(unknown), createProposal, minMovableOf())
+                TPQMigrationSelectFundsVM(router, repository, spendablePoolsOf(unknown), createProposal, minMovableOf())
 
             val state = stateOf(vm)
 
@@ -265,7 +265,7 @@ class TPQSelectFundsVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val minMovable = MutableStateFlow(TEST_MIN_MOVABLE)
             val vm =
-                TPQSelectFundsVM(
+                TPQMigrationSelectFundsVM(
                     router,
                     repository,
                     spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value)),
@@ -305,7 +305,7 @@ class TPQSelectFundsVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val minMovable = MutableStateFlow(Zatoshi(TEST_MIN_MOVABLE.value * 5))
             val vm =
-                TPQSelectFundsVM(
+                TPQMigrationSelectFundsVM(
                     router,
                     repository,
                     spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value, orchard = 100_000_000L)),
@@ -391,7 +391,7 @@ class TPQSelectFundsVMTest {
             val getTPQMinMovable =
                 minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(Zatoshi(TEST_MIN_MOVABLE.value + 1)) }
             val vm =
-                TPQSelectFundsVM(
+                TPQMigrationSelectFundsVM(
                     router,
                     repository,
                     spendablePoolsOf(testPools(transparent = TEST_MIN_MOVABLE.value, orchard = 0L, sapling = 0L)),
@@ -410,7 +410,7 @@ class TPQSelectFundsVMTest {
     fun aMoveTheSdkCannotPriceKeepsReviewDisabled() =
         runTest(UnconfinedTestDispatcher()) {
             val vm =
-                TPQSelectFundsVM(
+                TPQMigrationSelectFundsVM(
                     router,
                     repository,
                     spendablePoolsOf(),
@@ -428,7 +428,7 @@ class TPQSelectFundsVMTest {
     fun aSelectionTheSdkRefusesAsTooLargeShowsTheMessageAndKeepsReviewDisabled() =
         runTest(UnconfinedTestDispatcher()) {
             val vm =
-                TPQSelectFundsVM(
+                TPQMigrationSelectFundsVM(
                     router,
                     repository,
                     spendablePoolsOf(),
@@ -451,7 +451,7 @@ class TPQSelectFundsVMTest {
     fun theTooLargeMessageGoesAwayOnceTheSelectionShrinks() =
         runTest(UnconfinedTestDispatcher()) {
             val vm =
-                TPQSelectFundsVM(
+                TPQMigrationSelectFundsVM(
                     router,
                     repository,
                     spendablePoolsOf(),
@@ -474,7 +474,7 @@ class TPQSelectFundsVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val transparentOnly = mapOf(TransactionPool.TRANSPARENT to TPQDraw.All)
             val vm =
-                TPQSelectFundsVM(
+                TPQMigrationSelectFundsVM(
                     router,
                     repository,
                     spendablePoolsOf(),

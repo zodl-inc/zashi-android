@@ -55,13 +55,13 @@ import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
 
 @Serializable
-data object TPQEditAmountArgs
+data object TPQMigrationEditAmountArgs
 
 @Composable
-fun TPQEditAmountScreen() {
-    val vm = koinViewModel<TPQEditAmountVM>()
+fun TPQMigrationEditAmountScreen() {
+    val vm = koinViewModel<TPQMigrationEditAmountVM>()
     val state by vm.state.collectAsStateWithLifecycle()
-    TPQEditAmountView(state)
+    TPQMigrationEditAmountView(state)
 }
 
 private val CONTENT_PADDING = PaddingValues(horizontal = 24.dp)
@@ -76,7 +76,7 @@ private val CHIP_TOUCH_INSET = 8.dp
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TPQEditAmountView(state: TPQEditAmountState?) {
+fun TPQMigrationEditAmountView(state: TPQMigrationEditAmountState?) {
     ZashiScreenModalBottomSheet(
         state = state,
         content = { innerState, contentPadding ->
@@ -147,7 +147,7 @@ fun TPQEditAmountView(state: TPQEditAmountState?) {
 
 /** The X on the left and the title centered, like the toolbar of the iOS sheet. */
 @Composable
-private fun Header(state: TPQEditAmountState) {
+private fun Header(state: TPQMigrationEditAmountState) {
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         ZashiIconButton(
             state = state.closeButton,
@@ -170,7 +170,7 @@ private fun Header(state: TPQEditAmountState) {
  * A selected chip is filled with the primary text colour. The chip is drawn compact but reserves a 48 dp touch target.
  */
 @Composable
-private fun PoolChip(state: TPQEditAmountState.ChipPoolState) {
+private fun PoolChip(state: TPQMigrationEditAmountState.ChipPoolState) {
     ZashiChipButton(
         state = state.chip,
         shape = CircleShape,
@@ -189,7 +189,7 @@ private fun PoolChip(state: TPQEditAmountState.ChipPoolState) {
  */
 @Composable
 private fun PoolCard(
-    state: TPQEditAmountState.PoolCardState,
+    state: TPQMigrationEditAmountState.PoolCardState,
     message: StringResource?,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
@@ -275,7 +275,7 @@ private fun PoolCard(
 
 /** The pool's name and spendable balance with its checkbox; tapping anywhere on it toggles the pool. */
 @Composable
-private fun PoolHeader(state: TPQEditAmountState.PoolCardState) {
+private fun PoolHeader(state: TPQMigrationEditAmountState.PoolCardState) {
     BaseListItem(
         leading = null,
         trailing = { ZashiCheckboxIndicator(state.isIncluded) },
@@ -313,7 +313,7 @@ private fun PoolHeader(state: TPQEditAmountState.PoolCardState) {
 
 /** The note above the buttons in the error colour, as iOS shows it: a warning icon and the text. */
 @Composable
-private fun Warning(state: TPQEditAmountState.WarningState) {
+private fun Warning(state: TPQMigrationEditAmountState.WarningState) {
     val color = ZashiColors.Text.textError
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -334,7 +334,7 @@ private fun Warning(state: TPQEditAmountState.WarningState) {
 }
 
 @Composable
-private fun Moving(state: TPQEditAmountState) {
+private fun Moving(state: TPQMigrationEditAmountState) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -361,35 +361,35 @@ private fun Moving(state: TPQEditAmountState) {
 
 @PreviewScreens
 @Composable
-private fun TPQEditAmountPreview() =
+private fun TPQMigrationEditAmountPreview() =
     ZcashTheme {
-        TPQEditAmountView(TPQEditAmountState.preview)
+        TPQMigrationEditAmountView(TPQMigrationEditAmountState.preview)
     }
 
 @PreviewScreens
 @Composable
-private fun TPQEditAmountSinglePoolPreview() =
+private fun TPQMigrationEditAmountSinglePoolPreview() =
     ZcashTheme {
-        TPQEditAmountView(TPQEditAmountState.previewSinglePool)
+        TPQMigrationEditAmountView(TPQMigrationEditAmountState.previewSinglePool)
     }
 
 @PreviewScreens
 @Composable
-private fun TPQEditAmountErrorPreview() =
+private fun TPQMigrationEditAmountErrorPreview() =
     ZcashTheme {
-        TPQEditAmountView(TPQEditAmountState.previewError)
+        TPQMigrationEditAmountView(TPQMigrationEditAmountState.previewError)
     }
 
 @PreviewScreens
 @Composable
-private fun TPQEditAmountBelowMinimumPreview() =
+private fun TPQMigrationEditAmountBelowMinimumPreview() =
     ZcashTheme {
-        TPQEditAmountView(TPQEditAmountState.previewBelowMinimum)
+        TPQMigrationEditAmountView(TPQMigrationEditAmountState.previewBelowMinimum)
     }
 
 @PreviewScreens
 @Composable
-private fun TPQEditAmountTooLargePreview() =
+private fun TPQMigrationEditAmountTooLargePreview() =
     ZcashTheme {
-        TPQEditAmountView(TPQEditAmountState.previewTooLarge)
+        TPQMigrationEditAmountView(TPQMigrationEditAmountState.previewTooLarge)
     }

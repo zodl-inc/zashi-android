@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
 
 /** Move to Ironwood on the Orchard warning of the Edit Amount drawer: the hand-over to the Orchard migration. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class TPQEditAmountVMOrchardMigrationTest {
+class TPQMigrationEditAmountVMOrchardMigrationTest {
     private val router = mockk<NavigationRouter>(relaxed = true)
     private val migrationNavigator = mockk<MigrationNavigator>(relaxed = true)
 
@@ -51,9 +51,9 @@ class TPQEditAmountVMOrchardMigrationTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** Default fake balances (Orchard 3.1 ZEC, Sapling 2.813 ZEC), so Orchard is the pool being edited. */
-    private fun TestScope.vm(): TPQEditAmountVM {
+    private fun TestScope.vm(): TPQMigrationEditAmountVM {
         val vm =
-            TPQEditAmountVM(
+            TPQMigrationEditAmountVM(
                 router,
                 TPQMigrationSelectionRepositoryImpl(),
                 spendablePoolsOf(),
@@ -70,9 +70,9 @@ class TPQEditAmountVMOrchardMigrationTest {
         return vm
     }
 
-    private fun TPQEditAmountVM.current() = assertNotNull(state.value)
+    private fun TPQMigrationEditAmountVM.current() = assertNotNull(state.value)
 
-    private fun TPQEditAmountVM.warning() = assertNotNull(current().warning)
+    private fun TPQMigrationEditAmountVM.warning() = assertNotNull(current().warning)
 
     @Test
     fun theOrchardWarningOffersTheIronwoodMigration() =
