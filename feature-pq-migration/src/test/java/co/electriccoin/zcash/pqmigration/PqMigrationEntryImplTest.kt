@@ -167,7 +167,7 @@ class PqMigrationEntryImplTest {
         }
 
     @Test
-    fun spendablePqFundsRetireTheHomePromptForGood() =
+    fun spendablePqFundsHideTheHomePromptWithoutWritingFromTheFlow() =
         runBlocking<Unit> {
             val store = bannerStoreOf(dismissed = null)
             val withPq =
@@ -181,7 +181,7 @@ class PqMigrationEntryImplTest {
 
             val isVisible = entry(accountBalance = withPq, bannerStore = store).observeIsHomePromptVisible().first()
             assertEquals(false, isVisible)
-            coVerify(timeout = 2_000, exactly = 1) { store.store(true) }
+            coVerify(exactly = 0) { store.store(any()) }
         }
 
     @Test

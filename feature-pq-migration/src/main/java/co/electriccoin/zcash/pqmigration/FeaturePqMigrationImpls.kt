@@ -104,7 +104,10 @@ class PqMigrationEntryImpl(
             }
         }.distinctUntilChanged()
 
-    /** The prompt retires for good once the account has spendable PQ funds: the user has moved funds already. */
+    /**
+     * Hidden while the account has spendable PQ funds: the user has moved funds already.
+     * `ObservePqHomePromptRetirementUseCase`, launched by the application, then retires the prompt for good.
+     */
     override fun observeIsHomePromptVisible(): Flow<Boolean> =
         combine(
             observeIsPqAccount(),
@@ -115,7 +118,6 @@ class PqMigrationEntryImpl(
         ) { isPqAccount, balance, dismissed, minMovable, isMovePending ->
             if (!isPqAccount || balance == null || dismissed == true) return@combine false
             val hasPqFunds = balance.pqTransparent.spendable.value > 0L
-            if (hasPqFunds) dismissBanner()
             !hasPqFunds && !isMovePending && balance.isConfirmed() && balance.hasMovableFunds(minMovable)
         }.distinctUntilChanged()
 

@@ -117,6 +117,7 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveKeepScreenOnSyncSessionUse
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpOptInVisibleUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpUnavailablePromptUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObservePqHomePromptRetirementUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSeedMismatchUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
@@ -383,6 +384,7 @@ val useCaseModule =
         factoryOf(::IsServerAutomaticUseCase)
         factoryOf(::ObserveServerConnectionModeUseCase)
         factoryOf(::ObserveOhttpUnavailablePromptUseCase)
+        factoryOf(::ObservePqHomePromptRetirementUseCase)
         factoryOf(::ObserveOhttpOptInVisibleUseCase)
         factoryOf(::OptOutOfOhttpUseCase)
         factoryOf(::SetTorEnabledUseCase)
