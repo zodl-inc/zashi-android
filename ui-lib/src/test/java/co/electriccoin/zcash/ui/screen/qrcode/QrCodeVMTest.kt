@@ -81,7 +81,7 @@ class QrCodeVMTest {
             assertIs<WalletAddress.Unified>(state.walletAddress)
             assertEquals(UNIFIED, state.walletAddress.address)
 
-            state.onQrCodeShare(UNIFIED)
+            state.shareButton.onClick()
             advanceUntilIdle()
 
             coVerify(exactly = 1) {
@@ -104,7 +104,7 @@ class QrCodeVMTest {
             val state = assertIs<QrCodeState.Prepared>(vm.state.value)
             assertIs<WalletAddress.Transparent>(state.walletAddress)
 
-            state.onQrCodeShare(TRANSPARENT)
+            state.shareButton.onClick()
             advanceUntilIdle()
 
             coVerify(exactly = 1) {

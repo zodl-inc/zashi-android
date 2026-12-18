@@ -40,8 +40,6 @@ import cash.z.ecc.android.sdk.fixture.WalletAddressFixture
 import cash.z.ecc.android.sdk.model.WalletAddress
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.design.component.BlankBgScaffold
-import co.electriccoin.zcash.ui.design.component.ButtonState
-import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.CircularScreenProgressIndicator
 import co.electriccoin.zcash.ui.design.component.ZashiBadge
 import co.electriccoin.zcash.ui.design.component.ZashiBadgeColors
@@ -61,7 +59,6 @@ import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.getValue
 import co.electriccoin.zcash.ui.design.util.stringRes
-import co.electriccoin.zcash.ui.design.util.stringResByAddress
 import co.electriccoin.zcash.ui.design.util.styleAsAddress
 import kotlinx.coroutines.runBlocking
 
@@ -82,26 +79,13 @@ private fun ZashiPreview() =
         val address = runBlocking { WalletAddressFixture.unified() }
         QrCodeView(
             state =
-                QrCodeState.Prepared(
-                    title = stringRes(R.string.accounts_zashi_shieldedAddress),
+                QrCodeState.Prepared.create(
                     walletAddress = address,
-                    badgeText = stringRes(R.string.component_maxPrivacy),
-                    formatterAddress = stringResByAddress(address.address),
+                    title = stringRes(R.string.accounts_zashi_shieldedAddress),
+                    onShare = {},
+                    onCopy = {},
                     onAddressCopy = {},
-                    onQrCodeShare = {},
                     onBack = {},
-                    shareButton =
-                        ButtonState(
-                            text = stringRes(R.string.addressDetails_shareQR),
-                            style = ButtonStyle.PRIMARY,
-                            icon = R.drawable.ic_share
-                        ),
-                    copyButton =
-                        ButtonState(
-                            text = stringRes(R.string.addressDetails_copyAddress),
-                            style = ButtonStyle.SECONDARY,
-                            icon = R.drawable.ic_qr_copy
-                        ),
                 ),
             snackbarHostState = SnackbarHostState(),
         )
@@ -114,26 +98,13 @@ private fun KeystonePreview() =
         val address = runBlocking { WalletAddressFixture.unified() }
         QrCodeView(
             state =
-                QrCodeState.Prepared(
-                    title = stringRes(R.string.qr_code_wallet_address_shielded_keystone),
+                QrCodeState.Prepared.create(
                     walletAddress = address,
-                    badgeText = stringRes(R.string.component_maxPrivacy),
-                    formatterAddress = stringResByAddress(address.address),
+                    title = stringRes(R.string.qr_code_wallet_address_shielded_keystone),
+                    onShare = {},
+                    onCopy = {},
                     onAddressCopy = {},
-                    onQrCodeShare = {},
                     onBack = {},
-                    shareButton =
-                        ButtonState(
-                            text = stringRes(R.string.addressDetails_shareQR),
-                            style = ButtonStyle.PRIMARY,
-                            icon = R.drawable.ic_share
-                        ),
-                    copyButton =
-                        ButtonState(
-                            text = stringRes(R.string.addressDetails_copyAddress),
-                            style = ButtonStyle.SECONDARY,
-                            icon = R.drawable.ic_qr_copy
-                        ),
                 ),
             snackbarHostState = SnackbarHostState(),
         )

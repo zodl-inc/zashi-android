@@ -2,11 +2,17 @@ package co.electriccoin.zcash.ui.screen.qrcode
 
 import androidx.annotation.DrawableRes
 import cash.z.ecc.android.sdk.model.WalletAddress
+import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.QrState
+import co.electriccoin.zcash.ui.design.util.Ellipsize
 import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.StyledStringResource
+import co.electriccoin.zcash.ui.design.util.stringRes
+import co.electriccoin.zcash.ui.design.util.stringResByAddress
+import co.electriccoin.zcash.ui.design.R as DesignR
 
 sealed class QrCodeState {
     data object Loading : QrCodeState()
@@ -28,7 +34,6 @@ sealed class QrCodeState {
         val shareButton: ButtonState,
         val copyButton: ButtonState,
         val onAddressCopy: (String) -> Unit,
-        val onQrCodeShare: (String) -> Unit,
         val onBack: () -> Unit,
     ) : QrCodeState() {
         fun toQrState(
@@ -39,5 +44,54 @@ sealed class QrCodeState {
             contentDescription = contentDescription,
             centerImage = centerImageResId
         )
+
+        companion object {
+            /** Built by the ViewModel and the previews; the PQ Transparent address gets its warning, badge and buttons. */
+            fun create(
+                walletAddress: WalletAddress,
+                title: StringResource,
+                onShare: () -> Unit,
+                onCopy: () -> Unit,
+                onAddressCopy: (String) -> Unit,
+                onBack: () -> Unit,
+            ): Prepared {
+                val isPq = walletAddress is WalletAddress.PqTransparent
+                return Prepared(
+                    title = title,
+                    formatterAddress =
+                        stringResByAddress(
+                            walletAddress.address,
+                            if (walletAddress is WalletAddress.Transparent) Ellipsize.NONE else Ellipsize.MIDDLE
+                        ),
+                    walletAddress = walletAddress,
+                    warning = stringRes(R.string.pqMigration_qr_limitedSupport).takeIf { isPq },
+                    badgeText =
+                        stringRes(
+                            if (walletAddress is WalletAddress.Unified || walletAddress is WalletAddress.Sapling) {
+                                R.string.component_maxPrivacy
+                            } else {
+                                R.string.component_lowPrivacy
+                            }
+                        ),
+                    badgeIcon = ImageResource.ByDrawable(DesignR.drawable.ic_alert_circle_outline).takeIf { isPq },
+                    shareButton =
+                        ButtonState(
+                            text = stringRes(R.string.addressDetails_shareQR),
+                            style = if (isPq) ButtonStyle.TERTIARY else ButtonStyle.PRIMARY,
+                            icon = R.drawable.ic_share,
+                            onClick = onShare
+                        ),
+                    copyButton =
+                        ButtonState(
+                            text = stringRes(R.string.addressDetails_copyAddress),
+                            style = if (isPq) ButtonStyle.PRIMARY else ButtonStyle.SECONDARY,
+                            icon = R.drawable.ic_qr_copy,
+                            onClick = onCopy
+                        ),
+                    onAddressCopy = onAddressCopy,
+                    onBack = onBack,
+                )
+            }
+        }
     }
 }

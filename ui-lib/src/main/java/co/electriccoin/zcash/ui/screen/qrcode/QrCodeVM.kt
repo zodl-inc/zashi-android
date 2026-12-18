@@ -16,13 +16,8 @@ import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
-import co.electriccoin.zcash.ui.design.component.ButtonState
-import co.electriccoin.zcash.ui.design.component.ButtonStyle
-import co.electriccoin.zcash.ui.design.util.Ellipsize
-import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
-import co.electriccoin.zcash.ui.design.util.stringResByAddress
 import co.electriccoin.zcash.ui.screen.qrcode.ext.fromReceiveAddressType
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType
 import co.electriccoin.zcash.ui.util.CURRENCY_TICKER
@@ -32,7 +27,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import co.electriccoin.zcash.ui.design.R as DesignR
 
 class QrCodeVM(
     observeSelectedWalletAccount: ObserveSelectedWalletAccountUseCase,
@@ -55,35 +49,13 @@ class QrCodeVM(
             if (walletAddress == null) {
                 QrCodeState.Loading
             } else {
-                val isPq = walletAddress is WalletAddress.PqTransparent
-                QrCodeState.Prepared(
+                QrCodeState.Prepared.create(
                     walletAddress = walletAddress,
-                    formatterAddress =
-                        stringResByAddress(
-                            walletAddress.address,
-                            if (walletAddress is WalletAddress.Transparent) Ellipsize.NONE else Ellipsize.MIDDLE
-                        ),
-                    onAddressCopy = { address -> onAddressCopyClick(address) },
-                    onQrCodeShare = { onShareClick(it, walletAddress) },
-                    onBack = ::onBack,
                     title = addressTitle(account, walletAddress),
-                    warning = stringRes(R.string.pqMigration_qr_limitedSupport).takeIf { isPq },
-                    badgeText = badgeTextOf(walletAddress),
-                    badgeIcon = ImageResource.ByDrawable(DesignR.drawable.ic_alert_circle_outline).takeIf { isPq },
-                    shareButton =
-                        ButtonState(
-                            text = stringRes(R.string.addressDetails_shareQR),
-                            style = if (isPq) ButtonStyle.TERTIARY else ButtonStyle.PRIMARY,
-                            icon = R.drawable.ic_share,
-                            onClick = { onShareClick(walletAddress.address, walletAddress) }
-                        ),
-                    copyButton =
-                        ButtonState(
-                            text = stringRes(R.string.addressDetails_copyAddress),
-                            style = if (isPq) ButtonStyle.PRIMARY else ButtonStyle.SECONDARY,
-                            icon = R.drawable.ic_qr_copy,
-                            onClick = { onAddressCopyClick(walletAddress.address) }
-                        ),
+                    onShare = { onShareClick(walletAddress) },
+                    onCopy = { onAddressCopyClick(walletAddress.address) },
+                    onAddressCopy = ::onAddressCopyClick,
+                    onBack = ::onBack,
                 )
             }
         }.stateIn(
@@ -94,19 +66,10 @@ class QrCodeVM(
 
     private fun onBack() = navigationRouter.back()
 
-    private fun badgeTextOf(walletAddress: WalletAddress) =
-        stringRes(
-            if (walletAddress is WalletAddress.Unified || walletAddress is WalletAddress.Sapling) {
-                R.string.component_maxPrivacy
-            } else {
-                R.string.component_lowPrivacy
-            }
-        )
-
-    private fun onShareClick(qrData: String, walletAddress: WalletAddress) {
+    private fun onShareClick(walletAddress: WalletAddress) {
         viewModelScope.launch {
             shareQR(
-                qrData = qrData,
+                qrData = walletAddress.address,
                 shareText = stringRes(R.string.qr_code_share_chooser_text, CURRENCY_TICKER),
                 sharePickerText = stringRes(R.string.qr_code_share_chooser_title, CURRENCY_TICKER),
                 filenamePrefix = "zcash_address_qr_",
