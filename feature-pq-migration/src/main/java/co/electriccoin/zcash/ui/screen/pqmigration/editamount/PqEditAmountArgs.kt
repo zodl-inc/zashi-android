@@ -38,7 +38,6 @@ import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiCheckboxIndicator
 import co.electriccoin.zcash.ui.design.component.ZashiChipButton
-import co.electriccoin.zcash.ui.design.component.ZashiChipButtonDefaults
 import co.electriccoin.zcash.ui.design.component.ZashiIconButton
 import co.electriccoin.zcash.ui.design.component.ZashiMaxChip
 import co.electriccoin.zcash.ui.design.component.ZashiNumberTextField
@@ -66,6 +65,9 @@ fun PqEditAmountScreen() {
 }
 
 private val CONTENT_PADDING = PaddingValues(horizontal = 24.dp)
+
+/** The chips are 32 dp high in a 48 dp touch target: the spacing around their row leaves out the 8 dp each side. */
+private val CHIP_TOUCH_INSET = 8.dp
 
 /**
  * The pool card and the "Moving X of Y" line scroll, while the warning and the buttons stay pinned at the bottom, above
@@ -100,7 +102,7 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                     textAlign = TextAlign.Center,
                 )
                 if (innerState.pools.isNotEmpty()) {
-                    Spacer(24.dp)
+                    Spacer(24.dp - CHIP_TOUCH_INSET)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
@@ -109,7 +111,7 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                     }
                 }
                 innerState.pool?.let {
-                    Spacer(24.dp)
+                    Spacer(if (innerState.pools.isNotEmpty()) 24.dp - CHIP_TOUCH_INSET else 24.dp)
                     PoolCard(
                         state = it,
                         message = innerState.tooLargeError ?: innerState.minimumError,
@@ -164,7 +166,9 @@ private fun Header(state: PqEditAmountState) {
     }
 }
 
-/** A selected chip is filled with the primary text colour; the chip's text colour comes with its text style. */
+/**
+ * A selected chip is filled with the primary text colour. The chip is drawn compact but reserves a 48 dp touch target.
+ */
 @Composable
 private fun PoolChip(state: PqEditAmountState.ChipPoolState) {
     ZashiChipButton(
@@ -173,10 +177,8 @@ private fun PoolChip(state: PqEditAmountState.ChipPoolState) {
         color = if (state.isSelected) ZashiColors.Text.textPrimary else ZashiColors.Surfaces.bgPrimary,
         border = if (state.isSelected) null else BorderStroke(1.dp, ZashiColors.Surfaces.strokeSecondary),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-        textStyle =
-            ZashiChipButtonDefaults.textStyle.copy(
-                color = if (state.isSelected) ZashiColors.Surfaces.bgPrimary else ZashiColors.Text.textPrimary
-            ),
+        textColor = if (state.isSelected) ZashiColors.Surfaces.bgPrimary else ZashiColors.Text.textPrimary,
+        reserveMinimumTouchTarget = true,
     )
 }
 

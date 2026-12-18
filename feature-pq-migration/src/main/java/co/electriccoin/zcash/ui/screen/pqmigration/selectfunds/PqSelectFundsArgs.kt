@@ -157,7 +157,7 @@ private fun Note(state: PqNoteState) {
 private fun PoolCard(state: PqPoolCardState) {
     val textColor = if (state.isDimmed) ZashiColors.Text.textSecondary else ZashiColors.Text.textPrimary
     BaseListItem(
-        modifier = Modifier.fillMaxWidth().heightIn(min = CARD_MIN_HEIGHT),
+        modifier = Modifier.fillMaxWidth(),
         leading = null,
         trailing = {
             Row(
@@ -168,6 +168,7 @@ private fun PoolCard(state: PqPoolCardState) {
                     ZashiButton(
                         state = it,
                         minHeight = EDIT_AMOUNT_MIN_HEIGHT,
+                        reserveMinimumTouchTarget = true,
                         style = ZashiTypography.textSm,
                     )
                 }
@@ -175,7 +176,7 @@ private fun PoolCard(state: PqPoolCardState) {
             }
         },
         onClick = state.onClick,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = CARD_VERTICAL_PADDING),
         shape = RoundedCornerShape(ZashiDimensions.Radius.radiusXl),
         color = ZashiColors.Surfaces.bgPrimary,
         border =
@@ -185,7 +186,10 @@ private fun PoolCard(state: PqPoolCardState) {
                 BorderStroke(1.dp, ZashiColors.Surfaces.strokeSecondary)
             },
     ) { modifier ->
-        Column(modifier = modifier) {
+        Column(
+            modifier = modifier.heightIn(min = CARD_MIN_HEIGHT - CARD_VERTICAL_PADDING * 2),
+            verticalArrangement = Arrangement.Center
+        ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -218,9 +222,18 @@ private fun PoolCard(state: PqPoolCardState) {
     }
 }
 
+/**
+ * Figma's card height. The minimum is set on the content inside the padding, so a card without a caption keeps its
+ * content and checkbox vertically centred.
+ */
 private val CARD_MIN_HEIGHT = 84.dp
 
-/** The compact height of the Edit Amount button (Figma: secondary xs button); its touch target stays 48 dp. */
+private val CARD_VERTICAL_PADDING = 12.dp
+
+/**
+ * The compact height of the Edit Amount button (Figma: secondary xs button). The button reserves a 48 dp slot around
+ * it, so a tap just above or below it reaches the button, not the card, and does not untick the pool.
+ */
 private val EDIT_AMOUNT_MIN_HEIGHT = 32.dp
 
 @Composable
