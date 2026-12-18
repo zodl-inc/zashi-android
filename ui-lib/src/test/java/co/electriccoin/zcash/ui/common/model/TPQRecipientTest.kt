@@ -107,7 +107,8 @@ class TPQRecipientTest {
 
     @Test
     fun anInvalidAmountToATPQOnlyRecipientGetsTheMinimumAmount() {
-        val message = assertIs<StringResource.ByResource>(invalidAmount().recipientRefusalMessage(isTPQRecipient = true))
+        val message =
+            assertIs<StringResource.ByResource>(invalidAmount().recipientRefusalMessage(isTPQRecipient = true))
 
         assertEquals(R.string.send_error_pqMinimumAmount, message.resource)
         assertEquals(

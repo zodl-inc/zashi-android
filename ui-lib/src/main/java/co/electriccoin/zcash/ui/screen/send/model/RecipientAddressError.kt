@@ -48,8 +48,8 @@ internal fun RecipientAddressState.error(
     }
 
 /**
- * Why this recipient cannot be paid from [account], when it is a PQ-only address that cannot be ([tpqRecipientRefusal]);
- * null for any other recipient. Review stays off while it is non-null.
+ * Why this recipient cannot be paid from [account], when it is a PQ-only address that cannot be
+ * ([tpqRecipientRefusal]); null for any other recipient. Review stays off while it is non-null.
  */
 internal fun RecipientAddressState.tpqRefusal(
     account: WalletAccount

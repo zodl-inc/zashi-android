@@ -219,7 +219,8 @@ class LedgerProposalRepositoryImpl(
 
     override suspend fun createPCZTFromProposal() {
         val transactionProposal = getTransactionProposal()
-        check(transactionProposal is SdkTransactionProposal && transactionProposal !is TPQMigrationTransactionProposal) {
+        val isTPQMigration = transactionProposal is TPQMigrationTransactionProposal
+        check(transactionProposal is SdkTransactionProposal && !isTPQMigration) {
             "The PQ migration cannot be signed with Ledger"
         }
         val result =

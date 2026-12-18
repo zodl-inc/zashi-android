@@ -30,7 +30,8 @@ class GetTPQAddressUseCase(
      * Asked only while PQ is available ([GetIsTPQAvailableUseCase]) and only for a Zodl account, the one kind that
      * can hold PQ funds; any other case answers null at once. Right after the app starts the wallet may not be able to
      * issue the address yet (the first answer is null or a failure), and a screen must not wait for the user to reopen
-     * it. So the address is asked again with a growing delay until it arrives, at most [TPQ_ADDRESS_MAX_ATTEMPTS] times.
+     * it. So the address is asked again with a growing delay until it arrives, at most [TPQ_ADDRESS_MAX_ATTEMPTS]
+     * times.
      * When the first answer is null, that null is emitted before the first retry, so Receive shows its other rows
      * while the address is still asked for.
      */
