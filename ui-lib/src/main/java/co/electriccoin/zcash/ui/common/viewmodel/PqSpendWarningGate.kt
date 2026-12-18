@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.time.Duration.Companion.milliseconds
 
-/** How long the sheet gets to animate out after Continue Anyway before the quote request starts and can navigate. */
-private const val SHEET_HIDE_DELAY_MS = 350L
+/**
+ * How long the PQ spending warning gets to animate out after Continue Anyway before the tap goes on (a quote request,
+ * a review or the quote's submission) and can navigate. Shared by this gate and the quote's own warning.
+ */
+internal const val PQ_WARNING_SHEET_HIDE_DELAY_MS = 350L
 
 /**
  * The PQ spending warning (MOB-2986) on the Pay and Swap input screens. [confirm] shows it over the screen when the
@@ -37,7 +40,7 @@ internal class PqSpendWarningGate(
 
     private var pendingAnswer: CompletableDeferred<Boolean>? = null
 
-    /** Whether a Continue Anyway answer is still waiting out [SHEET_HIDE_DELAY_MS] before its tap goes on. */
+    /** Whether a Continue Anyway answer is still waiting out [PQ_WARNING_SHEET_HIDE_DELAY_MS] before its tap goes on. */
     private var isProceeding = false
 
     /** The warning sheet while it is shown, null otherwise. */
@@ -87,7 +90,7 @@ internal class PqSpendWarningGate(
             warnings.setWarned(true)
             isProceeding = true
             try {
-                delay(SHEET_HIDE_DELAY_MS.milliseconds)
+                delay(PQ_WARNING_SHEET_HIDE_DELAY_MS.milliseconds)
             } finally {
                 isProceeding = false
             }

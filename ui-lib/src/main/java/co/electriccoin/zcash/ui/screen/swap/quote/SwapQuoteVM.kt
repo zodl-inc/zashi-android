@@ -32,6 +32,7 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.SelectSwapProviderUseCase
 import co.electriccoin.zcash.ui.common.usecase.SubmitProposalUseCase
+import co.electriccoin.zcash.ui.common.viewmodel.PQ_WARNING_SHEET_HIDE_DELAY_MS
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.imageRes
@@ -358,7 +359,7 @@ internal class SwapQuoteVM(
         confirm {
             isContinuingPastPqWarning = true
             try {
-                delay(PQ_WARNING_HIDE_DELAY_MS.milliseconds)
+                delay(PQ_WARNING_SHEET_HIDE_DELAY_MS.milliseconds)
             } finally {
                 isContinuingPastPqWarning = false
             }
@@ -383,9 +384,6 @@ internal class SwapQuoteVM(
 
 /** How long a provider selection may rebuild the proposal before Confirm shows loading. */
 internal const val CONFIRM_LOADING_DELAY_MS = 300L
-
-/** How long the PQ spending warning gets to animate out after Continue Anyway before the proposal is submitted. */
-private const val PQ_WARNING_HIDE_DELAY_MS = 350L
 
 /**
  * @param proposal the deposit proposal of [quote], or null while none that pays it exists yet.
