@@ -7,6 +7,11 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ## [Unreleased]
 
+### Added:
+
+- [#2607] Two more public servers are available in Choose a Server: zero.zec.rocks and shield.fastz.cash. In Public
+  mode they can be selected by the automatic switch.
+
 ## [3.23.0 (4116)] - 2026-12-08
 
 ### Added:
