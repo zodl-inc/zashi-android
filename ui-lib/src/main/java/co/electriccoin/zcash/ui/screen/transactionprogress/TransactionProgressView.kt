@@ -458,3 +458,10 @@ private fun SendingPreview() =
                 )
         )
     }
+
+@PreviewScreens
+@Composable
+private fun TPQMigrationSuccessPreview() =
+    ZcashTheme {
+        TransactionProgressView(state = TransactionProgressState.previewTPQMigrationSuccess)
+    }

@@ -14,7 +14,6 @@ import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.ButtonState
-import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -56,9 +55,7 @@ class BalanceBreakdownVM(
         if (pools == null) return null
         val tpqPool = tpqPoolItem(pools, exchangeRate, tpqMoveState)
         val isTPQShown = tpqPool != null
-        return BalanceBreakdownState(
-            title = stringRes(R.string.balance_breakdown_title),
-            subtitle = stringRes(R.string.balance_breakdown_subtitle),
+        return BalanceBreakdownState.create(
             total =
                 BalanceBreakdownItemState.create(
                     title = stringRes(R.string.balance_breakdown_total),
@@ -73,12 +70,6 @@ class BalanceBreakdownVM(
                     poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate, isTPQShown),
                 ),
             tpqPool = tpqPool,
-            positive =
-                ButtonState(
-                    text = stringRes(co.electriccoin.zcash.ui.design.R.string.general_dismiss),
-                    style = ButtonStyle.SECONDARY,
-                    onClick = ::onBack
-                ),
             onBack = ::onBack,
         )
     }

@@ -202,8 +202,9 @@ class TransactionProgressVM(
         result: SubmitResult.Success
     ): TransactionProgressState {
         if (proposal is TPQMigrationTransactionProposal) {
-            return createTPQMigrationSuccessState(
-                proposal = proposal,
+            return TransactionProgressState.createTPQMigrationSuccess(
+                amountReceived = proposal.amountReceived,
+                fee = proposal.fee,
                 time = tpqMigrationSuccessTime,
                 onClose = ::onCloseClick,
                 onViewBalances = viewTransactionsAfterSuccessfulProposal::viewBalances

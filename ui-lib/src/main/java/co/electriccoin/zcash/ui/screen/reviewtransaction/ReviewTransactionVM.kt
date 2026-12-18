@@ -31,13 +31,10 @@ import co.electriccoin.zcash.ui.common.usecase.SubmitProposalUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
-import co.electriccoin.zcash.ui.design.component.CheckboxState
 import co.electriccoin.zcash.ui.design.component.ChipButtonState
-import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationState
 import co.electriccoin.zcash.ui.design.util.Ellipsize
 import co.electriccoin.zcash.ui.design.util.ImageResource
-import co.electriccoin.zcash.ui.design.util.asPrivacySensitive
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByAddress
 import co.electriccoin.zcash.ui.screen.contact.AddZashiABContactArgs
@@ -56,7 +53,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import co.electriccoin.zcash.ui.design.R as DesignR
 
 class ReviewTransactionVM(
     getWalletAccounts: GetWalletAccountsUseCase,
@@ -324,66 +320,15 @@ class ReviewTransactionVM(
     private fun createTPQMigrationState(
         migration: TPQMigrationTransactionProposal,
         isAcknowledged: Boolean
-    ) = ReviewTransactionState(
-        title = stringRes(DesignR.string.pqMigration_review_title),
-        header =
-            ReviewHeaderState(
-                appBarTitle = stringRes(DesignR.string.pqMigration_selectFunds_appBarTitle),
-                heading = stringRes(DesignR.string.pqMigration_review_title),
-                subheading = stringRes(DesignR.string.pqMigration_review_subtitle),
-                helpButton = IconButtonState(R.drawable.ic_help, onClick = tpqMigrationEntry::navigateToHelp)
-            ),
-        items =
-            listOfNotNull(
-                migration.shieldedMoved().takeIf { it.value > 0 }?.let {
-                    SummaryRowState(
-                        label = stringRes(DesignR.string.pqMigration_review_fromShielded),
-                        value = stringRes(it).asPrivacySensitive(),
-                        icon = ImageResource.ByDrawable(R.drawable.ic_shield_tick)
-                    )
-                },
-                migration.proposal.amountDrawnFrom(TransactionPool.TRANSPARENT).takeIf { it.value > 0 }?.let {
-                    SummaryRowState(
-                        label = stringRes(DesignR.string.pqMigration_review_fromTransparent),
-                        value = stringRes(it).asPrivacySensitive(),
-                        icon = ImageResource.ByDrawable(R.drawable.ic_shield_off)
-                    )
-                },
-                SummaryRowState(
-                    label = stringRes(DesignR.string.pqMigration_selectFunds_sendTo),
-                    value = stringRes(DesignR.string.pqMigration_review_yourAddress)
-                ),
-                SummaryRowState(
-                    label = stringRes(DesignR.string.pqMigration_review_fee),
-                    value = stringRes(migration.fee).asPrivacySensitive()
-                ),
-                DividerState,
-                SummaryRowState(
-                    label = stringRes(DesignR.string.pqMigration_review_receive),
-                    value = stringRes(migration.amountReceived).asPrivacySensitive()
-                ),
-            ),
-        pinnedItems =
-            listOf(
-                AcknowledgementState(
-                    CheckboxState(
-                        title = stringRes(DesignR.string.pqMigration_review_acknowledge),
-                        isChecked = isAcknowledged,
-                        onClick = { isTPQAcknowledged.update { !it } }
-                    )
-                )
-            ),
-        primaryButton =
-            ButtonState(
-                text =
-                    stringRes(
-                        DesignR.string.pqMigration_review_move,
-                        stringRes(migration.amountReceived).asPrivacySensitive()
-                    ),
-                style = ButtonStyle.PRIMARY,
-                isEnabled = isAcknowledged,
-                onClick = ::onConfirmClick
-            ),
+    ) = ReviewTransactionState.createTPQMigration(
+        shieldedMoved = migration.shieldedMoved(),
+        transparentMoved = migration.proposal.amountDrawnFrom(TransactionPool.TRANSPARENT),
+        fee = migration.fee,
+        amountReceived = migration.amountReceived,
+        isAcknowledged = isAcknowledged,
+        onHelp = tpqMigrationEntry::navigateToHelp,
+        onAcknowledge = { isTPQAcknowledged.update { !it } },
+        onConfirm = ::onConfirmClick,
         onBack = ::onBack,
     )
 

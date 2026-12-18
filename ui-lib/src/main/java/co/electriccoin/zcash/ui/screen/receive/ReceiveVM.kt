@@ -84,14 +84,16 @@ class ReceiveVM(
                             isExpanded = expandedIndex == 1,
                             onClick = { onAddressClick(1) }
                         ),
-                        tpqAddress.addressOf(account)?.let {
-                            createAddressState(
-                                account = account,
+                        tpqAddress.addressOf(account)?.let { address ->
+                            ReceiveAddressState.createTPQ(
                                 icon = icon,
-                                address = it,
-                                type = TPQ,
+                                address = address,
                                 isExpanded = expandedIndex == 2,
-                                onClick = { onAddressClick(2) }
+                                onClick = { onAddressClick(2) },
+                                onCopyClicked = { copyToClipboard(value = address) },
+                                onQrClicked = { onQrCodeClick(TPQ) },
+                                onRequestClicked = { onRequestClick(TPQ) },
+                                onInfoClicked = { onAddressInfoClick(TPQ) },
                             )
                         },
                     ),
@@ -121,12 +123,7 @@ class ReceiveVM(
         onClick: () -> Unit,
     ) = ReceiveAddressState(
         icon = icon,
-        title =
-            if (type == TPQ) {
-                stringRes(R.string.pqMigration_receive_title)
-            } else {
-                accountTitle(account, type)
-            },
+        title = accountTitle(account, type),
         subtitle = stringResByAddress(value = address),
         isShielded = type == Unified,
         onCopyClicked = {

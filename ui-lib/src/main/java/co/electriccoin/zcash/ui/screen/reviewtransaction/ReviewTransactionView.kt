@@ -890,3 +890,10 @@ private fun PayPreview() =
     }
 
 private const val PREVIEW_COLOR = 0xFFBE38F3
+
+@PreviewScreens
+@Composable
+private fun TPQMigrationPreview() =
+    ZcashTheme {
+        ReviewTransactionView(state = ReviewTransactionState.previewTPQMigration)
+    }
