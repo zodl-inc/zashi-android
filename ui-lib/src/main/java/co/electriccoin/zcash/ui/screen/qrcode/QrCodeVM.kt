@@ -68,6 +68,7 @@ class QrCodeVM(
                     onBack = ::onBack,
                     title = addressTitle(account, walletAddress),
                     warning = stringRes(R.string.pqMigration_qr_limitedSupport).takeIf { isPq },
+                    badgeText = badgeTextOf(walletAddress),
                     badgeIcon = ImageResource.ByDrawable(DesignR.drawable.ic_alert_circle_outline).takeIf { isPq },
                     shareButton =
                         ButtonState(
@@ -92,6 +93,15 @@ class QrCodeVM(
         )
 
     private fun onBack() = navigationRouter.back()
+
+    private fun badgeTextOf(walletAddress: WalletAddress) =
+        stringRes(
+            if (walletAddress is WalletAddress.Unified || walletAddress is WalletAddress.Sapling) {
+                R.string.component_maxPrivacy
+            } else {
+                R.string.component_lowPrivacy
+            }
+        )
 
     private fun onShareClick(qrData: String, walletAddress: WalletAddress) {
         viewModelScope.launch {

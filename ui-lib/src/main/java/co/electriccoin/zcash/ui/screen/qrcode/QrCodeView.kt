@@ -85,6 +85,7 @@ private fun ZashiPreview() =
                 QrCodeState.Prepared(
                     title = stringRes(R.string.accounts_zashi_shieldedAddress),
                     walletAddress = address,
+                    badgeText = stringRes(R.string.component_maxPrivacy),
                     formatterAddress = stringResByAddress(address.address),
                     onAddressCopy = {},
                     onQrCodeShare = {},
@@ -116,6 +117,7 @@ private fun KeystonePreview() =
                 QrCodeState.Prepared(
                     title = stringRes(R.string.qr_code_wallet_address_shielded_keystone),
                     walletAddress = address,
+                    badgeText = stringRes(R.string.component_maxPrivacy),
                     formatterAddress = stringResByAddress(address.address),
                     onAddressCopy = {},
                     onQrCodeShare = {},
@@ -294,7 +296,7 @@ private fun QrCodePanel(
 
         val badgeColors = addressType.badgeColors()
         ZashiBadge(
-            text = stringRes(addressType.badgeText),
+            text = state.badgeText,
             leadingIconVector = painterResource(id = state.badgeIcon?.resource ?: addressType.badgeIcon),
             leadingIconTint = if (state.badgeIcon != null) badgeColors.text else Color.Unspecified,
             colors = badgeColors
@@ -373,13 +375,6 @@ private enum class AddressType {
     UNIFIED,
     SAPLING,
     TRANSPARENT;
-
-    val badgeText: Int
-        get() =
-            when (this) {
-                UNIFIED, SAPLING -> R.string.component_maxPrivacy
-                TRANSPARENT -> R.string.component_lowPrivacy
-            }
 
     val badgeIcon: Int
         get() =

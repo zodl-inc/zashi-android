@@ -17,6 +17,8 @@ sealed class QrCodeState {
         val walletAddress: WalletAddress,
         /** A red line under the address, such as the limited-support warning of the PQ Transparent address. */
         val warning: StringResource? = null,
+        /** The privacy badge under the QR: maximum privacy for shielded addresses, low privacy for transparent ones. */
+        val badgeText: StringResource,
         /**
          * Drawn in the privacy badge in the badge's text colour in place of the address type's own icon: the outlined
          * alert of the PQ Transparent address. Null keeps the address type's icon.

@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.qrcode
 
 import androidx.navigation.NavBackStackEntry
 import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.WalletAddress
 import co.electriccoin.zcash.ui.BaseNavigationCommand
 import co.electriccoin.zcash.ui.NavigationCommand
@@ -131,6 +132,19 @@ class QrCodeVMTest {
         }
 
     @Test
+    fun theQrAppearsOnceThePqAddressAnswersAfterAnEarlyFailure() =
+        runTest(dispatcher) {
+            val vm =
+                startedVm(
+                    addressType = ReceiveAddressType.PqTransparent,
+                    pqAddressAnswers = listOf(null, null, "tu1pqaddress")
+                )
+
+            val state = assertIs<QrCodeState.Prepared>(vm.state.value)
+            assertEquals("tu1pqaddress", state.walletAddress.address)
+        }
+
+    @Test
     fun theQrOfThePqTransparentAddressSharesAsATextButtonCopiesAsThePrimaryAndHasTheOutlinedBadge() =
         runTest(dispatcher) {
             val copyToClipboard = mockk<CopyToClipboardUseCase>(relaxed = true)
@@ -145,6 +159,7 @@ class QrCodeVMTest {
             assertEquals(ButtonStyle.TERTIARY, state.shareButton.style)
             assertEquals(ButtonStyle.PRIMARY, state.copyButton.style)
             assertEquals(ImageResource.ByDrawable(DesignR.drawable.ic_alert_circle_outline), state.badgeIcon)
+            assertEquals(StringResource.ByResource(R.string.component_lowPrivacy, emptyList()), state.badgeText)
 
             state.copyButton.onClick()
 
@@ -245,6 +260,7 @@ class QrCodeVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
+            pqTransparentBalance = PqTransparentBalance.ZERO,
         )
 
     private fun keystoneAccount() =
@@ -281,6 +297,7 @@ class QrCodeVMTest {
         router: FakeNavigationRouter = FakeNavigationRouter(),
         viewOnlyContent: ViewOnlyContent = mockk(relaxed = true),
         pqAddress: String? = null,
+        pqAddressAnswers: List<String?> = listOf(pqAddress),
     ): QrCodeVM {
         val observeSelectedWalletAccount =
             mockk<ObserveSelectedWalletAccountUseCase> {
@@ -300,8 +317,8 @@ class QrCodeVMTest {
                         isPqAvailable = mockk { every { observe() } returns flowOf(true) },
                         pqMigrationEntry =
                             mockk<PqMigrationEntry> {
-                                every { isEnabled } returns (pqAddress != null)
-                                coEvery { getPqAddress(any()) } returns pqAddress
+                                every { isEnabled } returns (pqAddressAnswers.last() != null)
+                                coEvery { getPqAddress(any()) } returnsMany pqAddressAnswers
                             },
                     ),
             )

@@ -57,7 +57,7 @@ class ReceiveVM(
             expandedIndex,
             observeSelectedWalletAccount.require(),
             observeAccountIcon.observeAll(),
-            observePqAddress.observeWithRetries(),
+            observePqAddress.observe(),
         ) { expandedIndex, account, colors, pqAddress ->
             val icon =
                 if (account is ZodlAccount) {

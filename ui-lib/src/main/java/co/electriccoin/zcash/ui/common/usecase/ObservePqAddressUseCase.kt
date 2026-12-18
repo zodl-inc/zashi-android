@@ -14,33 +14,28 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.mapLatest
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The PQ transparent address of the selected account, asked once per account rather than on every balance update.
- * Every answer names the account it was asked for, so a screen never shows one account's address for another. A
- * failure to issue the address counts as no address; cancellation is passed on.
+ * The PQ transparent address of the selected account for Receive, the address QR and Request, asked per account rather
+ * than on every balance update. Every answer names the account it was asked for, so a screen never shows one account's
+ * address for another. A failure to issue the address counts as no address; cancellation is passed on.
  */
 class ObservePqAddressUseCase(
     private val observeSelectedWalletAccount: ObserveSelectedWalletAccountUseCase,
     private val isPqAvailable: ObserveIsPqAvailableUseCase,
     private val pqMigrationEntry: PqMigrationEntry,
 ) {
-    /** One request per selected account. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<AccountPqAddress> =
-        selectedAccounts().mapLatest { AccountPqAddress(it.sdkAccount.accountUuid, request(it)) }
-
     /**
-     * For the Receive row: asked only while PQ is available ([ObserveIsPqAvailableUseCase]) and only for a Zodl
-     * account, the one kind that can hold PQ funds. Right after the app starts the wallet may not be able to issue the
-     * address yet (the first answer is null or a failure), and the row must not wait for the user to reopen the screen.
-     * So the address is asked again with a growing delay until it arrives, at most [PQ_ADDRESS_MAX_ATTEMPTS] times.
-     * Until then the first emission is null, so the other rows show at once.
+     * Asked only while PQ is available ([ObserveIsPqAvailableUseCase]) and only for a Zodl account, the one kind that
+     * can hold PQ funds; any other case answers null at once. Right after the app starts the wallet may not be able to
+     * issue the address yet (the first answer is null or a failure), and a screen must not wait for the user to reopen
+     * it. So the address is asked again with a growing delay until it arrives, at most [PQ_ADDRESS_MAX_ATTEMPTS] times.
+     * When the first answer is null, that null is emitted before the first retry, so Receive shows its other rows
+     * while the address is still asked for.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeWithRetries(): Flow<AccountPqAddress> =
+    fun observe(): Flow<AccountPqAddress> =
         combine(isPqAvailable.observe(), selectedAccounts(), ::Pair)
             .flatMapLatest { (isAvailable, account) ->
                 if (isAvailable && account is ZodlAccount) {
