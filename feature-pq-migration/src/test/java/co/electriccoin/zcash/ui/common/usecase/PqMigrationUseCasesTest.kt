@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.minMovableFrom
 import co.electriccoin.zcash.ui.common.minMovableOf
 import co.electriccoin.zcash.ui.common.minMovableRefusing
+import co.electriccoin.zcash.ui.common.model.AccountOperationUnsupportedException
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
@@ -128,7 +129,18 @@ class PqMigrationUseCasesTest {
             create(account = mockk<KeystoneAccount>())()
             create(account = mockk<LedgerAccount>())()
 
-            verify(exactly = 3) { navigateToError(ofType<ErrorArgs.General>(), any()) }
+            listOf(
+                AccountOperationUnsupportedException.Kind.VIEW_ONLY,
+                AccountOperationUnsupportedException.Kind.KEYSTONE,
+                AccountOperationUnsupportedException.Kind.LEDGER,
+            ).forEach { kind ->
+                verify(exactly = 1) {
+                    navigateToError(
+                        match<ErrorArgs.General> { (it.exception as? AccountOperationUnsupportedException)?.kind == kind },
+                        any()
+                    )
+                }
+            }
             verify(exactly = 0) { proposals.setPqMigrationProposal(any()) }
             coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
         }

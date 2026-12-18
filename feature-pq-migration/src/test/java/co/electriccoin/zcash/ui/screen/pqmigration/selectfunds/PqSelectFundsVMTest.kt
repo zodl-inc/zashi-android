@@ -119,7 +119,7 @@ class PqSelectFundsVMTest {
 
             val state = assertNotNull(vm.state.value)
             assertFalse(state.reviewButton.isEnabled)
-            assertEquals(stringRes(R.string.pqMigration_selectFunds_zeroTotal), state.total)
+            assertEquals(stringRes(Zatoshi(0L)), state.total)
         }
 
     @Test
@@ -245,7 +245,7 @@ class PqSelectFundsVMTest {
             assertNull(state.transparent)
             assertNull(state.shielded)
             assertFalse(state.reviewButton.isEnabled)
-            assertEquals(stringRes(R.string.pqMigration_selectFunds_zeroTotal), state.total)
+            assertEquals(stringRes(Zatoshi(0L)), state.total)
         }
 
     @Test

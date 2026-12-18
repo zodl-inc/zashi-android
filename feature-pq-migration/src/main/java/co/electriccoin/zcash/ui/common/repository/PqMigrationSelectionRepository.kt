@@ -8,6 +8,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
+interface PqMigrationSelectionRepository {
+    val selection: StateFlow<PqSelection>
+
+    fun onTransparentToggled()
+
+    /** Ticking Shielded selects the whole shielded balance, Ironwood included: amounts typed earlier are dropped. */
+    fun onShieldedToggled()
+
+    /** Sets (or, with null, clears back to max) the amount moved from one shielded pool. */
+    fun setShieldedAmount(
+        pool: TransactionPool,
+        amount: Zatoshi?
+    )
+
+    fun clear()
+}
+
 /**
  * What the user picked on Select Funds / Edit Amount, shared by the screens of the flow.
  *
@@ -103,23 +120,6 @@ fun BalancePools.drawsOf(amounts: Map<TransactionPool, Zatoshi>): Map<Transactio
 
 /** The sum of the shielded pools. */
 val BalancePools.shielded: Zatoshi get() = Zatoshi(orchard.value + sapling.value + ironwood.value)
-
-interface PqMigrationSelectionRepository {
-    val selection: StateFlow<PqSelection>
-
-    fun onTransparentToggled()
-
-    /** Ticking Shielded selects the whole shielded balance, Ironwood included: amounts typed earlier are dropped. */
-    fun onShieldedToggled()
-
-    /** Sets (or, with null, clears back to max) the amount moved from one shielded pool. */
-    fun setShieldedAmount(
-        pool: TransactionPool,
-        amount: Zatoshi?
-    )
-
-    fun clear()
-}
 
 class PqMigrationSelectionRepositoryImpl : PqMigrationSelectionRepository {
     override val selection = MutableStateFlow(PqSelection())

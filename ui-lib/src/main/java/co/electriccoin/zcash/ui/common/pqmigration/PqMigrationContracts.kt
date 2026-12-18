@@ -80,7 +80,7 @@ interface PqMigrationEntry {
 
     /**
      * The More row and the Pool Balances tile: opens the announcement sheet while the PQ transparent balance is 0, and
-     * Select Funds after a partial move.
+     * Select Funds after a partial move. Either replaces the calling sheet.
      */
     suspend fun navigateToPqMigration()
 

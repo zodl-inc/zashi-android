@@ -4,6 +4,7 @@ import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.ModalBottomSheetState
+import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.common.PqInfoPointState
@@ -31,22 +32,22 @@ data class PqAnnouncementState(
             points =
                 listOf(
                     PqInfoPointState(
-                        PqR.drawable.ic_pq_atom,
+                        ImageResource.ByDrawable(PqR.drawable.ic_pq_atom),
                         stringRes(R.string.pqMigration_announcement_point1_title),
                         stringRes(R.string.pqMigration_announcement_point1_text)
                     ),
                     PqInfoPointState(
-                        PqR.drawable.ic_pq_check_circle,
+                        ImageResource.ByDrawable(PqR.drawable.ic_pq_check_circle),
                         stringRes(R.string.pqMigration_announcement_point2_title),
                         stringRes(R.string.pqMigration_announcement_point2_text)
                     ),
                     PqInfoPointState(
-                        PqR.drawable.ic_pq_shield_off,
+                        ImageResource.ByDrawable(PqR.drawable.ic_pq_shield_off),
                         stringRes(R.string.pqMigration_announcement_point3_title),
                         stringRes(R.string.pqMigration_announcement_point3_text)
                     ),
                     PqInfoPointState(
-                        PqR.drawable.ic_pq_wallet,
+                        ImageResource.ByDrawable(PqR.drawable.ic_pq_wallet),
                         stringRes(R.string.pqMigration_announcement_point4_title),
                         stringRes(R.string.pqMigration_announcement_point4_text)
                     ),

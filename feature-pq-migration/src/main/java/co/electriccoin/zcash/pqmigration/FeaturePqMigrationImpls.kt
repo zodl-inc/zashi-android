@@ -133,7 +133,10 @@ class PqMigrationEntryImpl(
 
     override fun navigateToAnnouncement() = navigationRouter.forward(PqAnnouncementArgs)
 
-    /** Every visit to Select Funds starts from the default selection (transparent only, shielded at max). */
+    /**
+     * Every visit to Select Funds starts from the default selection (transparent only, shielded at max). Both callers
+     * are sheets (More, Pool Balances), so the destination replaces the sheet instead of opening over it.
+     */
     override suspend fun navigateToPqMigration() {
         val pqTotal =
             pqBalance
@@ -142,10 +145,10 @@ class PqMigrationEntryImpl(
                 .first()
                 .total
         if (pqTotal.value == 0L) {
-            navigateToAnnouncement()
+            navigationRouter.replace(PqAnnouncementArgs)
         } else {
             selectionRepository.clear()
-            navigationRouter.forward(PqSelectFundsArgs)
+            navigationRouter.replace(PqSelectFundsArgs)
         }
     }
 

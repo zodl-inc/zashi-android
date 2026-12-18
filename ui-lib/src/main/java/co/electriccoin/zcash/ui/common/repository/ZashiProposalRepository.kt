@@ -23,7 +23,6 @@ import co.electriccoin.zcash.ui.common.model.SwapQuote
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -206,9 +205,6 @@ class ZashiProposalRepositoryImpl(
                             }
                         }
                         result
-                    } catch (e: CancellationException) {
-                        submitState.update { SubmitProposalState.Result(SubmitResult.Error(e)) }
-                        throw e
                     } catch (e: Exception) {
                         submitState.update { SubmitProposalState.Result(SubmitResult.Error(e)) }
                         throw e

@@ -906,6 +906,8 @@
     <string name="sign_keystone_transaction_bottom_sheet_subtitle">Rejecting the signature will cancel the transaction, and you’ll need to start over if you want to proceed. This action cannot be undone.</string>
     <string name="keystoneTransactionReject_goBack">Go back</string>
     <string name="keystoneTransactionReject_rejectSig">Reject Signature</string>
+    <string name="keystone_unsupported_title">Not available yet</string>
+    <string name="keystone_unsupported_message">This action is not available for Keystone yet.</string>
     <string name="coinVote_common_confirmation" tools:ignore="MissingTranslation">Confirmation</string>
     <string name="coinVote_delegationSigning_instruction" tools:ignore="MissingTranslation" translatable="false">After you have signed with Keystone, tap on the Scan Signature button below.</string>
     <string name="coinVote_delegationSigning_scanSignature" tools:ignore="MissingTranslation" translatable="false">Scan Signature</string>
@@ -1494,7 +1496,6 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_selectFunds_inPool">in %1$s</string>
     <string name="pqMigration_selectFunds_inTwoPools">in %1$s and %2$s</string>
     <string name="pqMigration_selectFunds_ofTotal">of %1$s</string>
-    <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">in %1$d pools</string>
     <string name="pqMigration_selectFunds_infoNote">Sending from a Post Quantum (PQ) transparent address, including back to Shielded, costs slightly more than a normal transaction. Many exchanges don’t support PQ addresses yet.</string>
     <string name="pqMigration_selectFunds_tooLarge">These funds are spread across too many small payments to move in one transaction. Move a smaller amount first.</string>

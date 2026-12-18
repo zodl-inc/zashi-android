@@ -157,7 +157,7 @@ class ReviewTransactionVM(
                 observeProposal.filterSend().first {
                     it.proposal.usesOrchardInputs() || it.sendPqSpendUse() != null
                 }
-            orchardWarningSheet.value =
+            orchardWarningSheet.update {
                 pqSpendingWarningSheetState(
                     flow = PqSpendFlow.SEND,
                     use = send.sendPqSpendUse(),
@@ -168,6 +168,7 @@ class ReviewTransactionVM(
                     onContinue = ::onOrchardWarningContinue,
                     onCancel = ::onOrchardWarningCancel,
                 )
+            }
         }
     }
 
@@ -338,14 +339,14 @@ class ReviewTransactionVM(
                     SummaryRowState(
                         label = stringRes(DesignR.string.pqMigration_review_fromShielded),
                         value = stringRes(it).asPrivacySensitive(),
-                        icon = R.drawable.ic_shield_tick
+                        icon = ImageResource.ByDrawable(R.drawable.ic_shield_tick)
                     )
                 },
                 migration.proposal.amountDrawnFrom(TransactionPool.TRANSPARENT).takeIf { it.value > 0 }?.let {
                     SummaryRowState(
                         label = stringRes(DesignR.string.pqMigration_review_fromTransparent),
                         value = stringRes(it).asPrivacySensitive(),
-                        icon = R.drawable.ic_shield_off
+                        icon = ImageResource.ByDrawable(R.drawable.ic_shield_off)
                     )
                 },
                 SummaryRowState(
@@ -393,13 +394,13 @@ class ReviewTransactionVM(
     // "Continue anyway": dismiss the sheet and stay on the review screen; the user still has to tap
     // the primary button to broadcast, exactly as without the warning.
     private fun onOrchardWarningContinue() {
-        orchardWarningSheet.value = null
+        orchardWarningSheet.update { null }
     }
 
     // "Cancel" (and back gesture / scrim tap): dismiss the sheet and leave the review screen back to
     // Send, reusing the screen's existing cancel-proposal-flow action.
     private fun onOrchardWarningCancel() {
-        orchardWarningSheet.value = null
+        orchardWarningSheet.update { null }
         onBack()
     }
 
@@ -408,7 +409,7 @@ class ReviewTransactionVM(
      * (MOB-2986), unlike the Orchard warning, whose Cancel goes back to Send.
      */
     private fun onPqWarningDismiss() {
-        orchardWarningSheet.value = null
+        orchardWarningSheet.update { null }
     }
 
     private fun onConfirmClick() {

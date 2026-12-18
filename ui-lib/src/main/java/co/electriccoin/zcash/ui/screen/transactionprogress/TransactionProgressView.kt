@@ -304,12 +304,10 @@ private fun ColumnScope.Receipt(receipt: TransactionReceiptState) {
         textColor = ZashiColors.Text.textPrimary,
         textStyle =
             StyledBalanceDefaults.textStyles(
-                mostSignificantPart = ZashiTypography.header3.copy(fontWeight = FontWeight.SemiBold),
-                leastSignificantPart =
-                    ZashiTypography.header6.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = ZashiColors.Text.textTertiary
-                    ),
+                mostSignificantPart = ZashiTypography.header3,
+                leastSignificantPart = ZashiTypography.header6,
+                fontWeight = FontWeight.SemiBold,
+                leastSignificantColor = ZashiColors.Text.textTertiary,
             )
     )
     Spacer(24.dp)

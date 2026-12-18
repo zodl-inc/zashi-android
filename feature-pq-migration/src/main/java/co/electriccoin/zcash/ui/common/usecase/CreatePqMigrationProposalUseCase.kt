@@ -58,9 +58,7 @@ class CreatePqMigrationProposalUseCase(
             }
 
             is KeystoneAccount -> {
-                navigateToError(
-                    ErrorArgs.General(UnsupportedOperationException("This action is not available for Keystone yet."))
-                )
+                navigateToError(ErrorArgs.General(AccountOperationUnsupportedException.keystone()))
             }
         }
     }

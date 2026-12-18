@@ -39,7 +39,7 @@ data class ReviewHeaderState(
 data class SummaryRowState(
     val label: StringResource,
     val value: StringResource,
-    @param:DrawableRes val icon: Int? = null,
+    val icon: ImageResource.ByDrawable? = null,
 ) : ReviewTransactionItemState
 
 sealed interface ReviewTransactionItemState

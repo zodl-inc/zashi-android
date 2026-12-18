@@ -4,6 +4,7 @@ import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.ModalBottomSheetState
+import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.pqmigration.common.PqInfoPointState
@@ -27,22 +28,22 @@ data class PqHelpState(
                 points =
                     listOf(
                         PqInfoPointState(
-                            PqR.drawable.ic_pq_check_circle,
+                            ImageResource.ByDrawable(PqR.drawable.ic_pq_check_circle),
                             stringRes(R.string.pqMigration_help_point1_title),
                             stringRes(R.string.pqMigration_help_point1_text)
                         ),
                         PqInfoPointState(
-                            PqR.drawable.ic_pq_eye,
+                            ImageResource.ByDrawable(PqR.drawable.ic_pq_eye),
                             stringRes(R.string.pqMigration_help_point2_title),
                             stringRes(R.string.pqMigration_help_point2_text)
                         ),
                         PqInfoPointState(
-                            PqR.drawable.ic_pq_switch,
+                            ImageResource.ByDrawable(PqR.drawable.ic_pq_switch),
                             stringRes(R.string.pqMigration_help_point3_title),
                             stringRes(R.string.pqMigration_help_point3_text)
                         ),
                         PqInfoPointState(
-                            PqR.drawable.ic_pq_info_circle,
+                            ImageResource.ByDrawable(PqR.drawable.ic_pq_info_circle),
                             stringRes(R.string.pqMigration_help_point4_title),
                             stringRes(R.string.pqMigration_help_point4_text)
                         ),

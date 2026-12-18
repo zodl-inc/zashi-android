@@ -108,8 +108,9 @@ class PqMigrationEntryImplTest {
 
             entry(pq = PqTransparentBalance(Zatoshi(7L), Zatoshi(3L))).navigateToPqMigration()
 
-            verify(exactly = 1) { router.forward(PqSelectFundsArgs) }
-            verify(exactly = 0) { router.forward(PqAnnouncementArgs) }
+            verify(exactly = 1) { router.replace(PqSelectFundsArgs) }
+            verify(exactly = 0) { router.replace(PqAnnouncementArgs) }
+            verify(exactly = 0) { router.forward(any()) }
             assertEquals(false, selection.selection.value.includeShielded)
         }
 
@@ -118,8 +119,9 @@ class PqMigrationEntryImplTest {
         runBlocking<Unit> {
             entry(pq = PqTransparentBalance(Zatoshi(0L), Zatoshi(0L))).navigateToPqMigration()
 
-            verify(exactly = 1) { router.forward(PqAnnouncementArgs) }
-            verify(exactly = 0) { router.forward(PqSelectFundsArgs) }
+            verify(exactly = 1) { router.replace(PqAnnouncementArgs) }
+            verify(exactly = 0) { router.replace(PqSelectFundsArgs) }
+            verify(exactly = 0) { router.forward(any()) }
         }
 
     @Test

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -132,14 +133,21 @@ data class BalanceTextStyle(
 )
 
 object StyledBalanceDefaults {
+    /**
+     * [fontWeight] applies to both parts and [leastSignificantColor] to the least significant one, so callers can pass
+     * typography tokens as they are; null and [Color.Unspecified] keep the styles' own.
+     */
     @Stable
     @Composable
     fun textStyles(
         mostSignificantPart: TextStyle = ZcashTheme.extendedTypography.balanceWidgetStyles.first,
         leastSignificantPart: TextStyle = ZcashTheme.extendedTypography.balanceWidgetStyles.second,
+        fontWeight: FontWeight? = null,
+        leastSignificantColor: Color = Color.Unspecified,
     ) = BalanceTextStyle(
-        mostSignificantPart = mostSignificantPart,
-        leastSignificantPart = leastSignificantPart
+        mostSignificantPart = mostSignificantPart.merge(TextStyle(fontWeight = fontWeight)),
+        leastSignificantPart =
+            leastSignificantPart.merge(TextStyle(fontWeight = fontWeight, color = leastSignificantColor))
     )
 }
 

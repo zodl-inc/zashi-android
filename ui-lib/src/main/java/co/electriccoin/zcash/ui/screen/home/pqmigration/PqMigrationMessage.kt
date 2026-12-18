@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.design.component.BlankSurface
@@ -16,6 +15,8 @@ import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.newcomponent.PreviewScreens
 import co.electriccoin.zcash.ui.design.theme.ZcashTheme
+import co.electriccoin.zcash.ui.design.util.StringResource
+import co.electriccoin.zcash.ui.design.util.getValue
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.home.HomeMessageState
 import co.electriccoin.zcash.ui.screen.home.HomeMessageWrapper
@@ -45,25 +46,32 @@ fun PqMigrationMessage(
                 colorFilter = ColorFilter.tint(LocalContentColor.current)
             )
         },
-        title = { Text(stringResource(DesignR.string.home_message_pqMigration_title)) },
-        subtitle = { Text(stringResource(DesignR.string.home_message_pqMigration_subtitle)) },
-        end = {
-            ZashiButton(
-                minHeight = 36.dp,
-                state =
-                    ButtonState(
-                        onClick = state.onButtonClick,
-                        text = stringRes(DesignR.string.home_message_pqMigration_button)
-                    )
-            )
-        }
+        title = { Text(state.title.getValue()) },
+        subtitle = { Text(state.subtitle.getValue()) },
+        end = { ZashiButton(minHeight = 36.dp, state = state.button) }
     )
 }
 
-class PqMigrationMessageState(
+/** [onClick] is the tap on the prompt itself; [button] is its View button. */
+data class PqMigrationMessageState(
+    val title: StringResource,
+    val subtitle: StringResource,
+    val button: ButtonState,
     val onClick: () -> Unit,
-    val onButtonClick: () -> Unit,
-) : HomeMessageState
+) : HomeMessageState {
+    companion object {
+        val preview = create(onView = {})
+
+        /** The prompt and its View button both run [onView]. */
+        fun create(onView: () -> Unit) =
+            PqMigrationMessageState(
+                title = stringRes(DesignR.string.home_message_pqMigration_title),
+                subtitle = stringRes(DesignR.string.home_message_pqMigration_subtitle),
+                button = ButtonState(text = stringRes(DesignR.string.home_message_pqMigration_button), onClick = onView),
+                onClick = onView,
+            )
+    }
+}
 
 @PreviewScreens
 @Composable
@@ -71,7 +79,7 @@ private fun Preview() =
     ZcashTheme {
         BlankSurface {
             PqMigrationMessage(
-                state = PqMigrationMessageState(onClick = {}, onButtonClick = {}),
+                state = PqMigrationMessageState.preview,
                 contentPadding = PaddingValues()
             )
         }

@@ -275,10 +275,7 @@ class HomeVM(
             }
 
             HomeMessageData.PqMigration -> {
-                PqMigrationMessageState(
-                    onClick = pqMigrationEntry::navigateToAnnouncement,
-                    onButtonClick = pqMigrationEntry::navigateToAnnouncement
-                )
+                PqMigrationMessageState.create(onView = pqMigrationEntry::navigateToAnnouncement)
             }
 
             HomeMessageData.CoinholderPolling -> {

@@ -517,9 +517,7 @@ private fun SummaryRowWidget(state: SummaryRowState) {
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             state.icon?.let {
-                Image(
-                    painter = painterResource(it),
-                    contentDescription = null,
+                it.Compose(
                     colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary),
                     modifier = Modifier.size(20.dp)
                 )

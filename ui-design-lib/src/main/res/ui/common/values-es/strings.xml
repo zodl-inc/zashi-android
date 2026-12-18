@@ -858,6 +858,8 @@
     <string name="sign_keystone_transaction_bottom_sheet_subtitle">Rechazar la firma cancelará la transacción y tendrás que empezar de nuevo si deseas continuar. Esta acción no se puede deshacer.</string>
     <string name="keystoneTransactionReject_goBack">Volver</string>
     <string name="keystoneTransactionReject_rejectSig">Rechazar firma</string>
+    <string name="keystone_unsupported_title">Todavía no disponible</string>
+    <string name="keystone_unsupported_message">Esta acción todavía no está disponible para Keystone.</string>
 
     <!-- ===== swap ===== -->
     <string name="swap_info_message">Haz swap de ZEC con cualquier activo compatible con NEAR y Maya.\n\nAl hacer swap a ZEC, envías fondos desde una wallet de terceros y proporcionas una dirección para reembolsos.\n\nCon NEAR, los reembolsos solo se aplican a swaps de $300 o más. Los swaps de menos de $300 no son elegibles para reembolso si se envía el activo incorrecto o en la red incorrecta.\n\nAl hacer swap desde ZEC, ingresa una dirección válida para el activo al que haces swap.</string>
@@ -1487,7 +1489,6 @@
     <string name="pqMigration_selectFunds_inPool">en %1$s</string>
     <string name="pqMigration_selectFunds_inTwoPools">en %1$s y %2$s</string>
     <string name="pqMigration_selectFunds_ofTotal">de %1$s</string>
-    <string name="pqMigration_selectFunds_zeroTotal">0 ZEC</string>
     <string name="pqMigration_selectFunds_inPools">en %1$d pools</string>
     <string name="pqMigration_selectFunds_infoNote">Enviar desde una dirección transparente poscuántica (PQ), incluso de vuelta a protegido, cuesta un poco más que una transacción normal. Muchos exchanges aún no admiten direcciones PQ.</string>
     <string name="pqMigration_selectFunds_tooLarge">Estos fondos están repartidos en demasiados pagos pequeños para moverlos en una sola transacción. Mueve primero un monto menor.</string>

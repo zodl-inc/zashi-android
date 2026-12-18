@@ -104,12 +104,7 @@ class PqSelectFundsVM(
                 },
             transparentChecked = selection.movesTransparent(balances, minMovable),
             shieldedChecked = shieldedMoves,
-            total =
-                if (total.value == 0L) {
-                    stringRes(R.string.pqMigration_selectFunds_zeroTotal)
-                } else {
-                    stringRes(total)
-                },
+            total = stringRes(total),
             isReviewEnabled = minimum != null && total.isMovable(minimum),
             isTooLarge = moveMinimum.isTooLargeFor(sources),
             onTransparentClick = selectionRepository::onTransparentToggled,
