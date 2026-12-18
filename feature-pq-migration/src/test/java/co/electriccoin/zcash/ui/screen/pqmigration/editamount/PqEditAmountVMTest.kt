@@ -548,6 +548,7 @@ class PqEditAmountVMTest {
 
             assertFalse(vm.current().doneButton.isEnabled)
             assertEquals(minimumOf(TEST_MIN_MOVABLE), vm.current().minimumError)
+            assertNotNull(vm.pool().zecField.explicitError)
         }
 
     @Test
@@ -559,6 +560,7 @@ class PqEditAmountVMTest {
 
             assertTrue(vm.current().doneButton.isEnabled)
             assertNull(vm.current().minimumError)
+            assertNull(vm.pool().zecField.explicitError)
         }
 
     @Test

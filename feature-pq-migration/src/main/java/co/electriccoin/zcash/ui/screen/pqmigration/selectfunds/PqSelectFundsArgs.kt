@@ -2,10 +2,9 @@ package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,23 +24,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.electriccoin.zcash.ui.design.component.BlankBgScaffold
-import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiCheckboxIndicator
 import co.electriccoin.zcash.ui.design.component.ZashiIconButton
 import co.electriccoin.zcash.ui.design.component.ZashiSmallTopAppBar
 import co.electriccoin.zcash.ui.design.component.ZashiTopAppBarBackNavigation
+import co.electriccoin.zcash.ui.design.component.listitem.BaseListItem
 import co.electriccoin.zcash.ui.design.newcomponent.PreviewScreens
 import co.electriccoin.zcash.ui.design.theme.ZcashTheme
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.dimensions.ZashiDimensions
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
+import co.electriccoin.zcash.ui.design.util.Compose
 import co.electriccoin.zcash.ui.design.util.getValue
 import co.electriccoin.zcash.ui.design.util.scaffoldPadding
 import kotlinx.serialization.Serializable
@@ -129,22 +127,16 @@ private fun Actions(state: PqSelectFundsState) {
     }
 }
 
+/** A warning note uses the error colour, as iOS does; any other note the tertiary text colour. */
 @Composable
 private fun Note(state: PqNoteState) {
-    val color =
-        if (state.isWarning) {
-            ZashiColors.Utility.WarningYellow.utilityOrange700
-        } else {
-            ZashiColors.Text.textTertiary
-        }
+    val color = if (state.isWarning) ZashiColors.Text.textError else ZashiColors.Text.textTertiary
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Image(
-            painter = painterResource(state.icon),
-            contentDescription = null,
+        state.icon.Compose(
             colorFilter = ColorFilter.tint(color),
             modifier = Modifier.size(16.dp)
         )
@@ -157,10 +149,33 @@ private fun Note(state: PqNoteState) {
     }
 }
 
+/**
+ * A pool card. The card toggles the pool; the Edit Amount button in its trailing slot is a tap target of its own. A
+ * dimmed card greys its icon with its text.
+ */
 @Composable
 private fun PoolCard(state: PqPoolCardState) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
+    val textColor = if (state.isDimmed) ZashiColors.Text.textSecondary else ZashiColors.Text.textPrimary
+    BaseListItem(
+        modifier = Modifier.fillMaxWidth().heightIn(min = CARD_MIN_HEIGHT),
+        leading = null,
+        trailing = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                state.editAmountButton?.let {
+                    ZashiButton(
+                        state = it,
+                        minHeight = EDIT_AMOUNT_MIN_HEIGHT,
+                        style = ZashiTypography.textSm,
+                    )
+                }
+                ZashiCheckboxIndicator(state.isChecked)
+            }
+        },
+        onClick = state.onClick,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         shape = RoundedCornerShape(ZashiDimensions.Radius.radiusXl),
         color = ZashiColors.Surfaces.bgPrimary,
         border =
@@ -169,74 +184,44 @@ private fun PoolCard(state: PqPoolCardState) {
             } else {
                 BorderStroke(1.dp, ZashiColors.Surfaces.strokeSecondary)
             },
-    ) {
-        val textColor = if (state.isDimmed) ZashiColors.Text.textSecondary else ZashiColors.Text.textPrimary
-        Row(
-            modifier =
-                Modifier
-                    .heightIn(min = CARD_MIN_HEIGHT)
-                    .clickable(onClick = state.onClick)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = state.title.getValue(),
-                        style = ZashiTypography.textSm,
-                        fontWeight = FontWeight.Medium,
-                        color = textColor,
-                    )
-                    Image(
-                        painter = painterResource(state.icon),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+    ) { modifier ->
+        Column(modifier = modifier) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = state.amount.getValue(),
-                    style = ZashiTypography.textLg,
-                    fontWeight = FontWeight.SemiBold,
+                    text = state.title.getValue(),
+                    style = ZashiTypography.textSm,
+                    fontWeight = FontWeight.Medium,
                     color = textColor,
                 )
-                state.caption?.let {
-                    Text(
-                        text = it.getValue(),
-                        style = ZashiTypography.textXs,
-                        color = ZashiColors.Text.textTertiary,
-                    )
-                }
+                state.icon.Compose(
+                    colorFilter = ColorFilter.tint(textColor),
+                    modifier = Modifier.size(16.dp)
+                )
             }
-            state.editAmountButton?.let { EditAmountPill(it) }
-            ZashiCheckboxIndicator(state.isChecked)
+            Text(
+                text = state.amount.getValue(),
+                style = ZashiTypography.textLg,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+            )
+            state.caption?.let {
+                Text(
+                    text = it.getValue(),
+                    style = ZashiTypography.textXs,
+                    color = ZashiColors.Text.textTertiary,
+                )
+            }
         }
     }
 }
 
-/** The small "Edit Amount" pill of the Shielded card (Figma: secondary xs button). */
-@Composable
-private fun EditAmountPill(state: ButtonState) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = ZashiColors.Surfaces.bgSecondary,
-        onClick = state.onClick,
-    ) {
-        Text(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            text = state.text.getValue(),
-            style = ZashiTypography.textSm,
-            fontWeight = FontWeight.SemiBold,
-            color = ZashiColors.Text.textPrimary,
-        )
-    }
-}
-
 private val CARD_MIN_HEIGHT = 84.dp
+
+/** The compact height of the Edit Amount button (Figma: secondary xs button); its touch target stays 48 dp. */
+private val EDIT_AMOUNT_MIN_HEIGHT = 32.dp
 
 @Composable
 private fun SummaryRow(

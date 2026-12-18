@@ -124,6 +124,10 @@ class PqEditAmountVM(
         val isBelowMinimum = shownMinimum != null && !moving.isMovable(shownMinimum)
         val isMinimumHidden =
             edited == null || amounts[edited] == null || withFunds.none { isIncluded(it, draft, selection) }
+        val minimumError =
+            shownMinimum?.let { stringRes(R.string.pqMigration_editAmount_minimum, stringRes(it)) }?.takeIf {
+                isBelowMinimum && !isMinimumHidden
+            }
         return PqEditAmountState.create(
             isSinglePool = withFunds.size < 2,
             pools =
@@ -135,7 +139,9 @@ class PqEditAmountVM(
                     )
                 },
             pool =
-                edited?.let { createPool(it, draft, selection, balances, rate, amounts[it], withFunds.size < 2) },
+                edited?.let {
+                    createPool(it, draft, selection, balances, rate, amounts[it], withFunds.size < 2, minimumError != null)
+                },
             moving =
                 stringRes(
                     R.string.pqMigration_editAmount_moving,
@@ -147,10 +153,7 @@ class PqEditAmountVM(
                     text = stringRes(R.string.pqMigration_editAmount_useFullBalance),
                     onClick = ::onUseFullBalanceClick
                 ).takeIf { !isFull },
-            minimumError =
-                shownMinimum?.let { stringRes(R.string.pqMigration_editAmount_minimum, stringRes(it)) }?.takeIf {
-                    isBelowMinimum && !isMinimumHidden
-                },
+            minimumError = minimumError,
             tooLargeError =
                 stringRes(R.string.pqMigration_editAmount_tooLarge).takeIf {
                     moveMinimum.isTooLargeFor(balances.drawsOf(movingAmounts)) && !isMinimumHidden
@@ -165,7 +168,8 @@ class PqEditAmountVM(
 
     /**
      * With one pool the card says "Shielded" and names the pool next to the spendable amount. The fiat field is always
-     * shown, like on the Pay screen; without a price it stays empty and disabled.
+     * shown, like on the Pay screen; without a price it stays empty and disabled. The ZEC field is outlined in red
+     * while its amount is above the balance or [isBelowMinimum] shows the minimum.
      */
     @Suppress("LongParameterList")
     private fun createPool(
@@ -176,6 +180,7 @@ class PqEditAmountVM(
         rate: Rate?,
         amount: Zatoshi?,
         isSinglePool: Boolean,
+        isBelowMinimum: Boolean,
     ): PqEditAmountState.PoolCardState {
         val balance = balances[pool]
         val isIncluded = isIncluded(pool, draft, selection)
@@ -204,7 +209,8 @@ class PqEditAmountVM(
                 NumberTextFieldState(
                     innerState = zec,
                     isEnabled = isIncluded,
-                    explicitError = stringRes("").takeIf { isIncluded && amount == null && zec.amount != null },
+                    explicitError =
+                        stringRes("").takeIf { isIncluded && (isBelowMinimum || (amount == null && zec.amount != null)) },
                     onValueChange = { onZecChange(pool, it, rate, balance) }
                 ),
             fiatField =

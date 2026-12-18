@@ -1,10 +1,10 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.selectfunds
 
-import androidx.annotation.DrawableRes
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.IconButtonState
+import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.R as UiR
@@ -81,7 +81,7 @@ data class PqSelectFundsState(
                 transparentAmount?.let {
                     PqPoolCardState(
                         title = stringRes(R.string.pqMigration_selectFunds_transparent),
-                        icon = UiR.drawable.ic_shield_off,
+                        icon = ImageResource.ByDrawable(UiR.drawable.ic_shield_off),
                         amount = it,
                         caption = null,
                         isChecked = transparentChecked,
@@ -94,7 +94,7 @@ data class PqSelectFundsState(
                 shieldedAmount?.let {
                     PqPoolCardState(
                         title = stringRes(R.string.pqMigration_selectFunds_shielded),
-                        icon = UiR.drawable.ic_shield_tick,
+                        icon = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick),
                         amount = it,
                         caption = shieldedCaption,
                         isChecked = shieldedChecked,
@@ -115,17 +115,17 @@ data class PqSelectFundsState(
             notes =
                 listOfNotNull(
                     PqNoteState(
-                        icon = UiR.drawable.ic_warning_triangle,
+                        icon = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
                         text = stringRes(R.string.pqMigration_selectFunds_tooLarge),
                         isWarning = true
                     ).takeIf { isTooLarge },
                     PqNoteState(
-                        icon = UiR.drawable.ic_warning_triangle,
+                        icon = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
                         text = stringRes(R.string.pqMigration_selectFunds_shieldedDisclaimer),
                         isWarning = true
                     ).takeIf { shieldedChecked },
                     PqNoteState(
-                        icon = R.drawable.ic_info,
+                        icon = ImageResource.ByDrawable(R.drawable.ic_info),
                         text = stringRes(R.string.pqMigration_selectFunds_infoNote),
                         isWarning = false
                     ),
@@ -180,11 +180,11 @@ data class PqSelectFundsState(
 
 /**
  * One pool card: icon and title, the amount, an optional caption, an Edit Amount button and the checkbox. [isDimmed]
- * shows the title and amount in the secondary text colour, as the Shielded card does until it is ticked.
+ * shows the title, its icon and the amount in the secondary text colour, as the Shielded card does until it is ticked.
  */
 data class PqPoolCardState(
     val title: StringResource,
-    @param:DrawableRes val icon: Int,
+    val icon: ImageResource.ByDrawable,
     val amount: StringResource,
     val caption: StringResource?,
     val isChecked: Boolean,
@@ -195,7 +195,7 @@ data class PqPoolCardState(
 )
 
 data class PqNoteState(
-    @param:DrawableRes val icon: Int,
+    val icon: ImageResource.ByDrawable,
     val text: StringResource,
     val isWarning: Boolean,
 )

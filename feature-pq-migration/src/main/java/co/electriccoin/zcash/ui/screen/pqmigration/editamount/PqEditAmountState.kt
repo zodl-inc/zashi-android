@@ -3,18 +3,24 @@ package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
+import co.electriccoin.zcash.ui.design.component.ChipButtonState
+import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.component.ModalBottomSheetState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
 import co.electriccoin.zcash.ui.design.component.SendMaxChipState
+import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
+import co.electriccoin.zcash.pqmigration.R as PqR
+import co.electriccoin.zcash.ui.R as UiR
 
 /**
  * Edit Amount drawer: how much to move from each shielded pool. Pools without funds are not shown at all, and the
- * pool chips only appear when at least two pools hold funds. [onBack] is also the X button.
+ * pool chips only appear when at least two pools hold funds. [closeButton] calls [onBack].
  */
 data class PqEditAmountState(
+    val closeButton: IconButtonState,
     val title: StringResource,
     val subtitle: StringResource,
     /** One chip per pool holding funds; empty when only one pool does. */
@@ -24,7 +30,8 @@ data class PqEditAmountState(
     /** "Use Full Balance": shown while less than the whole shielded balance moves. */
     val useFullBalanceButton: ButtonState?,
     /**
-     * "Minimum to move is X ZEC", in the error colour above the buttons: shown while the shielded amount is below the
+     * "Minimum to move is X ZEC", in the error colour as the last line of the pool card, with the ZEC field outlined in
+     * red ([PoolCardState.zecField]): shown while the shielded amount is below the
      * minimum of the amounts being moved, which also disables Done. Hidden while that minimum is unknown, while the
      * visible pool's amount is invalid (above its balance or empty: its own error already shows) and while no pool is
      * ticked (iOS parity); Done stays disabled either way.
@@ -46,15 +53,22 @@ data class PqEditAmountState(
         val name: StringResource,
         val isSelected: Boolean,
         val onClick: () -> Unit,
-    )
+    ) {
+        val chip: ChipButtonState
+            get() = ChipButtonState(text = name, onClick = onClick)
+    }
 
     data class WarningState(
         val text: StringResource,
         /** "Move to Ironwood", above Done: only on the Orchard warning. */
         val button: ButtonState?,
+        val icon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
     )
 
-    /** The card of the pool being edited: header with its checkbox, then the amount in ZEC and in fiat. */
+    /**
+     * The card of the pool being edited: header with its checkbox, then the amount in ZEC and in fiat. Tapping the
+     * header toggles [isIncluded].
+     */
     data class PoolCardState(
         val name: StringResource,
         val spendable: StringResource,
@@ -68,6 +82,9 @@ data class PqEditAmountState(
         /** Always shown; empty and disabled while no USD price is known. */
         val fiatField: NumberTextFieldState,
         val fiatSymbol: StringResource,
+        val icon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick),
+        val zecPrefixIcon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_send_zashi),
+        val convertIcon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_send_convert),
     )
 
     companion object {
@@ -98,6 +115,7 @@ data class PqEditAmountState(
             onDoneClick: () -> Unit,
             onBack: () -> Unit,
         ) = PqEditAmountState(
+            closeButton = IconButtonState(PqR.drawable.ic_pq_close, onClick = onBack),
             title = stringRes(R.string.pqMigration_editAmount_title),
             subtitle =
                 stringRes(

@@ -3,8 +3,7 @@
 package co.electriccoin.zcash.ui.screen.pqmigration.editamount
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,21 +34,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiCheckboxIndicator
+import co.electriccoin.zcash.ui.design.component.ZashiChipButton
+import co.electriccoin.zcash.ui.design.component.ZashiChipButtonDefaults
+import co.electriccoin.zcash.ui.design.component.ZashiIconButton
 import co.electriccoin.zcash.ui.design.component.ZashiMaxChip
 import co.electriccoin.zcash.ui.design.component.ZashiNumberTextField
 import co.electriccoin.zcash.ui.design.component.ZashiScreenModalBottomSheet
+import co.electriccoin.zcash.ui.design.component.ZashiTextButton
+import co.electriccoin.zcash.ui.design.component.listitem.BaseListItem
 import co.electriccoin.zcash.ui.design.newcomponent.PreviewScreens
 import co.electriccoin.zcash.ui.design.theme.ZcashTheme
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
+import co.electriccoin.zcash.ui.design.util.Compose
+import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.getValue
 import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
-import co.electriccoin.zcash.pqmigration.R as PqR
 
 @Serializable
 data object PqEditAmountArgs
@@ -107,7 +110,12 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                 }
                 innerState.pool?.let {
                     Spacer(24.dp)
-                    PoolCard(it, keyboardOptions, keyboardActions)
+                    PoolCard(
+                        state = it,
+                        message = innerState.tooLargeError ?: innerState.minimumError,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions
+                    )
                 }
                 Spacer(24.dp)
                 Moving(innerState)
@@ -121,15 +129,6 @@ fun PqEditAmountView(state: PqEditAmountState?) {
                         .padding(bottom = contentPadding.calculateBottomPadding())
             ) {
                 Spacer(8.dp)
-                (innerState.tooLargeError ?: innerState.minimumError)?.let {
-                    Text(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                        text = it.getValue(),
-                        style = ZashiTypography.textXs,
-                        color = ZashiColors.Inputs.ErrorDefault.hint,
-                    )
-                    Spacer(12.dp)
-                }
                 innerState.warning?.let {
                     Warning(it)
                     Spacer(24.dp)
@@ -148,20 +147,14 @@ fun PqEditAmountView(state: PqEditAmountState?) {
 @Composable
 private fun Header(state: PqEditAmountState) {
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Surface(
-            modifier = Modifier.align(Alignment.CenterStart).size(44.dp),
-            shape = CircleShape,
-            color = ZashiColors.Surfaces.bgSecondary,
-            onClick = state.onBack,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(PqR.drawable.ic_pq_close),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary)
-                )
-            }
-        }
+        ZashiIconButton(
+            state = state.closeButton,
+            modifier =
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .background(ZashiColors.Surfaces.bgSecondary, CircleShape),
+            iconTint = ZashiColors.Text.textPrimary,
+        )
         Text(
             text = state.title.getValue(),
             style = ZashiTypography.textMd,
@@ -171,31 +164,31 @@ private fun Header(state: PqEditAmountState) {
     }
 }
 
+/** A selected chip is filled with the primary text colour; the chip's text colour comes with its text style. */
 @Composable
 private fun PoolChip(state: PqEditAmountState.ChipPoolState) {
-    Surface(
+    ZashiChipButton(
+        state = state.chip,
         shape = CircleShape,
         color = if (state.isSelected) ZashiColors.Text.textPrimary else ZashiColors.Surfaces.bgPrimary,
         border = if (state.isSelected) null else BorderStroke(1.dp, ZashiColors.Surfaces.strokeSecondary),
-        onClick = state.onClick,
-    ) {
-        Text(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            text = state.name.getValue(),
-            style = ZashiTypography.textSm,
-            fontWeight = FontWeight.SemiBold,
-            color = if (state.isSelected) ZashiColors.Surfaces.bgPrimary else ZashiColors.Text.textPrimary,
-        )
-    }
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+        textStyle =
+            ZashiChipButtonDefaults.textStyle.copy(
+                color = if (state.isSelected) ZashiColors.Surfaces.bgPrimary else ZashiColors.Text.textPrimary
+            ),
+    )
 }
 
 /**
  * A cleared pool is collapsed to its header: nothing moves, so there is no amount to edit. A ticked one has the same
- * two-way field row as the Pay screen: typing in either field fills the other.
+ * two-way field row as the Pay screen: typing in either field fills the other. The header toggles the pool. [message]
+ * (the minimum or the too-large error) is the card's last line, left-aligned, as on iOS.
  */
 @Composable
 private fun PoolCard(
     state: PqEditAmountState.PoolCardState,
+    message: StringResource?,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
 ) {
@@ -213,48 +206,17 @@ private fun PoolCard(
         Column(
             modifier =
                 Modifier.padding(
-                    start = 16.dp,
-                    top = 12.dp,
-                    end = 16.dp,
-                    bottom = if (state.isIncluded) 16.dp else 12.dp
+                    start = 8.dp,
+                    top = 4.dp,
+                    end = 8.dp,
+                    bottom = if (state.isIncluded || message != null) 16.dp else 4.dp
                 )
         ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = state.name.getValue(),
-                            style = ZashiTypography.textSm,
-                            fontWeight = FontWeight.Medium,
-                            color = ZashiColors.Text.textPrimary,
-                        )
-                        Spacer(4.dp)
-                        Image(
-                            painter = painterResource(R.drawable.ic_shield_tick),
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Text(
-                        text = state.spendable.getValue(),
-                        style = ZashiTypography.textXs,
-                        color =
-                            if (state.isError) {
-                                ZashiColors.Inputs.ErrorDefault.hint
-                            } else {
-                                ZashiColors.Text.textTertiary
-                            },
-                    )
-                }
-                Box(modifier = Modifier.clickable(onClick = state.onIncludedClick)) {
-                    ZashiCheckboxIndicator(state.isIncluded)
-                }
-            }
+            PoolHeader(state)
             if (state.isIncluded) {
-                Spacer(12.dp)
+                Spacer(8.dp)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -267,18 +229,19 @@ private fun PoolCard(
                     ZashiMaxChip(state = state.maxChip)
                 }
                 Spacer(6.dp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     ZashiNumberTextField(
                         modifier = Modifier.weight(1f),
                         state = state.zecField,
                         keyboardOptions = keyboardOptions,
                         keyboardActions = keyboardActions,
-                        prefix = {
-                            Image(painter = painterResource(R.drawable.ic_send_zashi), contentDescription = null)
-                        },
+                        prefix = { state.zecPrefixIcon.Compose() },
                     )
                     Spacer(4.dp)
-                    Image(painter = painterResource(R.drawable.ic_send_convert), contentDescription = null)
+                    state.convertIcon.Compose()
                     Spacer(4.dp)
                     ZashiNumberTextField(
                         modifier = Modifier.weight(1f),
@@ -295,22 +258,67 @@ private fun PoolCard(
                     )
                 }
             }
+            message?.let {
+                Spacer(12.dp)
+                Text(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    text = it.getValue(),
+                    style = ZashiTypography.textXs,
+                    color = ZashiColors.Inputs.ErrorDefault.hint,
+                )
+            }
         }
     }
 }
 
-/** The red note above the buttons: a warning icon and the text. */
+/** The pool's name and spendable balance with its checkbox; tapping anywhere on it toggles the pool. */
+@Composable
+private fun PoolHeader(state: PqEditAmountState.PoolCardState) {
+    BaseListItem(
+        leading = null,
+        trailing = { ZashiCheckboxIndicator(state.isIncluded) },
+        onClick = state.onIncludedClick,
+        contentPadding = PaddingValues(8.dp),
+        shape = RoundedCornerShape(12.dp),
+    ) { modifier ->
+        Column(modifier = modifier) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = state.name.getValue(),
+                    style = ZashiTypography.textSm,
+                    fontWeight = FontWeight.Medium,
+                    color = ZashiColors.Text.textPrimary,
+                )
+                Spacer(4.dp)
+                state.icon.Compose(
+                    colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Text(
+                text = state.spendable.getValue(),
+                style = ZashiTypography.textXs,
+                color =
+                    if (state.isError) {
+                        ZashiColors.Inputs.ErrorDefault.hint
+                    } else {
+                        ZashiColors.Text.textTertiary
+                    },
+            )
+        }
+    }
+}
+
+/** The note above the buttons in the error colour, as iOS shows it: a warning icon and the text. */
 @Composable
 private fun Warning(state: PqEditAmountState.WarningState) {
-    val color = ZashiColors.Utility.WarningYellow.utilityOrange700
+    val color = ZashiColors.Text.textError
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_warning_triangle),
-            contentDescription = null,
+        state.icon.Compose(
             colorFilter = ColorFilter.tint(color),
             modifier = Modifier.size(16.dp)
         )
@@ -336,14 +344,15 @@ private fun Moving(state: PqEditAmountState) {
             color = ZashiColors.Text.textTertiary,
         )
         state.useFullBalanceButton?.let {
-            Text(
-                modifier = Modifier.clickable(onClick = it.onClick),
-                text = it.text.getValue(),
-                style = ZashiTypography.textXs,
-                fontWeight = FontWeight.SemiBold,
-                textDecoration = TextDecoration.Underline,
-                color = ZashiColors.Text.textPrimary,
-            )
+            ZashiTextButton(onClick = it.onClick) {
+                Text(
+                    text = it.text.getValue(),
+                    style = ZashiTypography.textXs,
+                    fontWeight = FontWeight.SemiBold,
+                    textDecoration = TextDecoration.Underline,
+                    color = ZashiColors.Text.textPrimary,
+                )
+            }
         }
     }
 }
