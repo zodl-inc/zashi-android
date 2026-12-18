@@ -10,6 +10,7 @@ import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
 import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.util.StringResource
@@ -19,8 +20,10 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -112,7 +115,7 @@ class ReceiveVMTest {
         runTest {
             items(EditAccountFixtures.zodl(), pqAddress = "t1pqaddress", isPqAvailable = false)
 
-            coVerify(exactly = 0) { pqMigrationEntry.getPqAddress() }
+            coVerify(exactly = 0) { pqMigrationEntry.getPqAddress(any()) }
         }
 
     @Test
@@ -127,7 +130,7 @@ class ReceiveVMTest {
             val entry =
                 mockk<PqMigrationEntry> {
                     every { isEnabled } returns true
-                    coEvery { getPqAddress() } returnsMany listOf(null, "t1pqaddress")
+                    coEvery { getPqAddress(any()) } returnsMany listOf(null, "t1pqaddress")
                 }
             val vm = viewModel(EditAccountFixtures.zodl(), entry)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
@@ -146,7 +149,7 @@ class ReceiveVMTest {
             val entry =
                 mockk<PqMigrationEntry> {
                     every { isEnabled } returns true
-                    coEvery { getPqAddress() } throws IllegalStateException("the wallet is not ready") andThen
+                    coEvery { getPqAddress(any()) } throws IllegalStateException("the wallet is not ready") andThen
                         "t1pqaddress"
                 }
             val vm = viewModel(EditAccountFixtures.zodl(), entry)
@@ -166,7 +169,7 @@ class ReceiveVMTest {
             val entry =
                 mockk<PqMigrationEntry> {
                     every { isEnabled } returns true
-                    coEvery { getPqAddress() } returns null
+                    coEvery { getPqAddress(any()) } returns null
                 }
             val vm = viewModel(EditAccountFixtures.zodl(), entry)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
@@ -175,7 +178,63 @@ class ReceiveVMTest {
             testScheduler.runCurrent()
 
             assertEquals(2, assertNotNull(vm.state.value.items).size)
-            coVerify(exactly = 8) { entry.getPqAddress() }
+            coVerify(exactly = 8) { entry.getPqAddress(any()) }
+        }
+
+    @Test
+    fun thePqAddressIsNotRequestedForAHardwareOrViewOnlyAccount() =
+        runTest {
+            assertEquals(2, items(EditAccountFixtures.keystone(), pqAddress = "t1pqaddress").size)
+            assertEquals(2, items(EditAccountFixtures.viewOnly(), pqAddress = "t1pqaddress").size)
+
+            coVerify(exactly = 0) { pqMigrationEntry.getPqAddress(any()) }
+        }
+
+    @Test
+    fun switchingAccountsAsksForTheNewAccountsAddressAndNeverShowsTheOldOne() =
+        runTest {
+            val first = EditAccountFixtures.zodl()
+            val second = first.copy(sdkAccount = EditAccountFixtures.sdkAccount(id = 5))
+            val secondAddress = CompletableDeferred<String?>()
+            val entry =
+                mockk<PqMigrationEntry> {
+                    every { isEnabled } returns true
+                    coEvery { getPqAddress(first) } returns "t1pqfirst"
+                    coEvery { getPqAddress(second) } coAnswers { secondAddress.await() }
+                }
+            val accounts = MutableStateFlow<WalletAccount>(first)
+            val vm = viewModel(accounts, entry)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
+            assertEquals(3, assertNotNull(vm.state.value.items).size)
+
+            accounts.value = second
+
+            assertEquals(2, assertNotNull(vm.state.value.items).size)
+
+            secondAddress.complete("t1pqsecond")
+
+            assertEquals(3, assertNotNull(vm.state.value.items).size)
+            coVerify(exactly = 1) { entry.getPqAddress(first) }
+            coVerify(exactly = 1) { entry.getPqAddress(second) }
+        }
+
+    @Test
+    fun aBalanceUpdateOfTheSameAccountDoesNotAskForTheAddressAgain() =
+        runTest {
+            val account = EditAccountFixtures.zodl()
+            val entry =
+                mockk<PqMigrationEntry> {
+                    every { isEnabled } returns true
+                    coEvery { getPqAddress(any()) } returns "t1pqaddress"
+                }
+            val accounts = MutableStateFlow<WalletAccount>(account)
+            val vm = viewModel(accounts, entry)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
+
+            accounts.value = account.copy(transparentAddress = "t-rotated")
+
+            assertEquals(3, assertNotNull(vm.state.value.items).size)
+            coVerify(exactly = 1) { entry.getPqAddress(any()) }
         }
 
     private fun TestScope.items(
@@ -186,7 +245,7 @@ class ReceiveVMTest {
         pqMigrationEntry =
             mockk {
                 every { isEnabled } returns (pqAddress != null)
-                coEvery { getPqAddress() } returns pqAddress
+                coEvery { getPqAddress(any()) } returns pqAddress
             }
         val vm = viewModel(account, pqMigrationEntry, isPqAvailable)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
@@ -197,13 +256,20 @@ class ReceiveVMTest {
         account: WalletAccount,
         pqMigrationEntry: PqMigrationEntry,
         isPqAvailable: Boolean = true
+    ) = viewModel(flowOf(account), pqMigrationEntry, isPqAvailable)
+
+    private fun viewModel(
+        accounts: Flow<WalletAccount>,
+        pqMigrationEntry: PqMigrationEntry,
+        isPqAvailable: Boolean = true
     ): ReceiveVM {
+        val observeSelectedWalletAccount =
+            mockk<ObserveSelectedWalletAccountUseCase> {
+                every { require() } returns accounts
+            }
         val vm =
             ReceiveVM(
-                observeSelectedWalletAccount =
-                    mockk<ObserveSelectedWalletAccountUseCase> {
-                        every { require() } returns flowOf(account)
-                    },
+                observeSelectedWalletAccount = observeSelectedWalletAccount,
                 copyToClipboard = mockk(relaxed = true),
                 navigationRouter = mockk(relaxed = true),
                 navigateToRequestZec = mockk(relaxed = true),
@@ -214,10 +280,15 @@ class ReceiveVMTest {
                     },
                 observeAccountIcon = AccountIconFixtures.useCase(allMetadata),
                 pqMigrationEntry = pqMigrationEntry,
-                isPqAvailable =
-                    mockk<ObserveIsPqAvailableUseCase> {
-                        every { observe() } returns flowOf(isPqAvailable)
-                    },
+                observePqAddress =
+                    ObservePqAddressUseCase(
+                        observeSelectedWalletAccount = observeSelectedWalletAccount,
+                        isPqAvailable =
+                            mockk<ObserveIsPqAvailableUseCase> {
+                                every { observe() } returns flowOf(isPqAvailable)
+                            },
+                        pqMigrationEntry = pqMigrationEntry,
+                    ),
             )
         return vm
     }

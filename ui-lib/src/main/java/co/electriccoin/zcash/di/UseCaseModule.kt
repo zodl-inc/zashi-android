@@ -115,6 +115,7 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveKeepScreenOnSyncSessionUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpOptInVisibleUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpUnavailablePromptUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSeedMismatchUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
@@ -307,6 +308,7 @@ val useCaseModule =
         factoryOf(::GetSpendableBalancePoolsUseCase)
         factoryOf(::GetPqTransparentBalanceUseCase)
         factoryOf(::ObserveIsPqAvailableUseCase)
+        factoryOf(::ObservePqAddressUseCase)
         factoryOf(::GetSelectedAccountBalanceUseCase)
         factoryOf(::IsABContactHintVisibleUseCase)
         factoryOf(::CancelSwapQuoteUseCase)

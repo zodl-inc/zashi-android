@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
+import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
@@ -265,11 +266,16 @@ class QrCodeVMTest {
                 navigationRouter = router,
                 shareQR = shareQR,
                 viewOnlyContent = viewOnlyContent,
-                pqMigrationEntry =
-                    mockk<PqMigrationEntry> {
-                        every { isEnabled } returns (pqAddress != null)
-                        coEvery { getPqAddress() } returns pqAddress
-                    },
+                observePqAddress =
+                    ObservePqAddressUseCase(
+                        observeSelectedWalletAccount = observeSelectedWalletAccount,
+                        isPqAvailable = mockk { every { observe() } returns flowOf(true) },
+                        pqMigrationEntry =
+                            mockk<PqMigrationEntry> {
+                                every { isEnabled } returns (pqAddress != null)
+                                coEvery { getPqAddress(any()) } returns pqAddress
+                            },
+                    ),
             )
         backgroundScope.launch { vm.state.collect { } }
         advanceUntilIdle()

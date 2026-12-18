@@ -6,6 +6,7 @@ import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
+import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.pqmigration.PQ_MIGRATION_ENABLED
 import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
@@ -76,14 +77,12 @@ class PqMigrationEntryImpl(
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
     /** Disabled builds and accounts without their own spending key never touch the synchronizer. */
-    override suspend fun getPqAddress(): String? {
-        val account = accountDataSource.getSelectedAccount()
-        return if (isEnabled && account is ZodlAccount) {
+    override suspend fun getPqAddress(account: WalletAccount): String? =
+        if (isEnabled && account is ZodlAccount) {
             synchronizerProvider.getSynchronizer().getPqTransparentAddress(account.sdkAccount)
         } else {
             null
         }
-    }
 
     override fun observeMoveState(): Flow<PqMoveState?> =
         combine(

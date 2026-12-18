@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.common.pqmigration
 import androidx.navigation.NavGraphBuilder
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.BuildConfig
+import co.electriccoin.zcash.ui.common.model.WalletAccount
 import kotlinx.coroutines.flow.Flow
 
 /*
@@ -50,8 +51,11 @@ interface PqMigrationEntry {
      */
     fun observeMoveState(): Flow<PqMoveState?>
 
-    /** The wallet's PQ transparent address, or null while there is none (feature disabled or not derivable yet). */
-    suspend fun getPqAddress(): String?
+    /**
+     * The PQ transparent address of [account], or null while there is none (feature disabled, an account that cannot
+     * hold PQ funds, or not derivable yet).
+     */
+    suspend fun getPqAddress(account: WalletAccount): String?
 
     /**
      * Whether the Home "New: Post Quantum Address" prompt is shown (MOB-2974): PQ is available (NU8 active), the

@@ -130,7 +130,7 @@ class PqMigrationEntryImplTest {
     @Test
     fun theAddressComesFromTheSynchronizerForAZodlAccount() =
         runBlocking<Unit> {
-            assertEquals(PQ_ADDRESS, entry().getPqAddress())
+            assertEquals(PQ_ADDRESS, entry().getPqAddress(zodl()))
             coVerify(exactly = 1) { fakeSynchronizer.getPqTransparentAddress(sdkAccount) }
         }
 
@@ -365,7 +365,7 @@ class PqMigrationEntryImplTest {
                 .forEach { account ->
                     val entry = entry(account = account)
 
-                    assertNull(entry.getPqAddress(), "address for $account")
+                    assertNull(entry.getPqAddress(account), "address for $account")
                     assertNull(entry.observeMoveState().first(), "move state for $account")
                     assertEquals(false, entry.observeIsHomePromptVisible().first(), "prompt for $account")
                 }
