@@ -102,24 +102,25 @@ class BalanceBreakdownVMPqTest {
         }
 
     @Test
-    fun aPoolAtExactlyZeroIsDimmedAndAPoolWithFundsIsNot() =
+    fun whileThePqTileShowsAPoolAtExactlyZeroIsDimmedAndAPoolWithFundsIsNot() =
         runTest(UnconfinedTestDispatcher()) {
-            every { entry.observeMoveState() } returns flowOf(null)
-            val vm =
-                vm(
-                    BalancePools(
-                        total = Zatoshi(1L),
-                        orchard = Zatoshi(1L),
-                        sapling = Zatoshi(0L),
-                        transparent = Zatoshi(0L),
-                        ironwood = Zatoshi(0L)
-                    )
-                )
+            every { entry.observeMoveState() } returns flowOf(PqMoveState(Zatoshi(0L), hasMovableFunds = true))
+            val vm = vm(onlyOrchard())
             backgroundScope.launch { vm.state.collect() }
 
             val state = assertNotNull(vm.state.value)
             assertFalse(state.pools.single { it.amount == Zatoshi(1L) }.isAmountDimmed)
             assertEquals(3, state.pools.count { it.amount == Zatoshi(0L) && it.isAmountDimmed })
+        }
+
+    @Test
+    fun withoutThePqTileNoPoolIsDimmed() =
+        runTest(UnconfinedTestDispatcher()) {
+            every { entry.observeMoveState() } returns flowOf(null)
+            val vm = vm(onlyOrchard())
+            backgroundScope.launch { vm.state.collect() }
+
+            assertTrue(assertNotNull(vm.state.value).pools.none { it.isAmountDimmed })
         }
 
     @Test
@@ -141,6 +142,15 @@ class BalanceBreakdownVMPqTest {
 
             assertFalse(assertNotNull(assertNotNull(vm.state.value).pqPool).isAmountDimmed)
         }
+
+    private fun onlyOrchard() =
+        BalancePools(
+            total = Zatoshi(1L),
+            orchard = Zatoshi(1L),
+            sapling = Zatoshi(0L),
+            transparent = Zatoshi(0L),
+            ironwood = Zatoshi(0L)
+        )
 
     private fun zeroPools(): BalancePools {
         val zero = Zatoshi(0L)

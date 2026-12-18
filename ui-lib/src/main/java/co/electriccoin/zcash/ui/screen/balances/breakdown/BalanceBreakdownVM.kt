@@ -55,6 +55,8 @@ class BalanceBreakdownVM(
         pqMoveState: PqMoveState?
     ): BalanceBreakdownState? {
         if (pools == null) return null
+        val pqPool = pqPoolItem(pools, exchangeRate, pqMoveState)
+        val isPqShown = pqPool != null
         return BalanceBreakdownState(
             title = stringRes(R.string.balance_breakdown_title),
             subtitle = stringRes(R.string.balance_breakdown_subtitle),
@@ -66,12 +68,12 @@ class BalanceBreakdownVM(
                 ),
             pools =
                 listOf(
-                    poolItem(R.string.balance_breakdown_pool_ironwood, pools.ironwood, exchangeRate),
-                    poolItem(R.string.balance_breakdown_pool_orchard, pools.orchard, exchangeRate),
-                    poolItem(R.string.balance_breakdown_pool_sapling, pools.sapling, exchangeRate),
-                    poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate),
+                    poolItem(R.string.balance_breakdown_pool_ironwood, pools.ironwood, exchangeRate, isPqShown),
+                    poolItem(R.string.balance_breakdown_pool_orchard, pools.orchard, exchangeRate, isPqShown),
+                    poolItem(R.string.balance_breakdown_pool_sapling, pools.sapling, exchangeRate, isPqShown),
+                    poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate, isPqShown),
                 ),
-            pqPool = pqPoolItem(pools, exchangeRate, pqMoveState),
+            pqPool = pqPool,
             positive =
                 ButtonState(
                     text = stringRes(co.electriccoin.zcash.ui.design.R.string.general_dismiss),
@@ -105,15 +107,17 @@ class BalanceBreakdownVM(
         )
     }
 
+    /** An empty pool is dimmed only while the PQ Transparent tile shows, as on iOS. */
     private fun poolItem(
         titleRes: Int,
         amount: Zatoshi,
-        exchangeRate: ExchangeRateState
+        exchangeRate: ExchangeRateState,
+        isPqShown: Boolean,
     ) = BalanceBreakdownItemState(
         title = stringRes(titleRes),
         amount = amount,
         fiat = fiatOf(amount, exchangeRate),
-        isAmountDimmed = amount.value == 0L
+        isAmountDimmed = isPqShown && amount.value == 0L
     )
 
     private fun fiatOf(amount: Zatoshi, exchangeRate: ExchangeRateState): StringResource? {
