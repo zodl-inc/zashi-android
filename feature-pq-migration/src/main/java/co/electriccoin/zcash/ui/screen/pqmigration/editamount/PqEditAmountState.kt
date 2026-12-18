@@ -54,15 +54,14 @@ data class PqEditAmountState(
         val isSelected: Boolean,
         val onClick: () -> Unit,
     ) {
-        val chip: ChipButtonState
-            get() = ChipButtonState(text = name, onClick = onClick)
+        val chip: ChipButtonState = ChipButtonState(text = name, onClick = onClick)
     }
 
     data class WarningState(
         val text: StringResource,
         /** "Move to Ironwood", above Done: only on the Orchard warning. */
         val button: ButtonState?,
-        val icon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
+        val icon: ImageResource.ByDrawable,
     )
 
     /**
@@ -82,9 +81,9 @@ data class PqEditAmountState(
         /** Always shown; empty and disabled while no USD price is known. */
         val fiatField: NumberTextFieldState,
         val fiatSymbol: StringResource,
-        val icon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick),
-        val zecPrefixIcon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_send_zashi),
-        val convertIcon: ImageResource.ByDrawable = ImageResource.ByDrawable(UiR.drawable.ic_send_convert),
+        val icon: ImageResource.ByDrawable,
+        val zecPrefixIcon: ImageResource.ByDrawable,
+        val convertIcon: ImageResource.ByDrawable,
     )
 
     companion object {
@@ -175,7 +174,10 @@ data class PqEditAmountState(
                                 onValueChange = {}
                             ),
                         fiatField = NumberTextFieldState(innerState = NumberTextFieldInnerState(), onValueChange = {}),
-                        fiatSymbol = stringRes("$")
+                        fiatSymbol = stringRes("$"),
+                        icon = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick),
+                        zecPrefixIcon = ImageResource.ByDrawable(UiR.drawable.ic_send_zashi),
+                        convertIcon = ImageResource.ByDrawable(UiR.drawable.ic_send_convert),
                     ),
                 moving = stringRes(if (isBelowMinimum) "Moving 0.0001 of 3.100 ZEC" else "Moving 4.500 of 8.000 ZEC"),
                 useFullBalanceButton =
@@ -185,7 +187,8 @@ data class PqEditAmountState(
                 warning =
                     WarningState(
                         text = stringRes("Orchard funds aren't quantum recoverable. Migrate to Ironwood instead."),
-                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.SECONDARY, onClick = {})
+                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.SECONDARY, onClick = {}),
+                        icon = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
                     ),
                 isDoneEnabled = !isError && !isBelowMinimum && !isTooLarge,
                 onDoneClick = {},

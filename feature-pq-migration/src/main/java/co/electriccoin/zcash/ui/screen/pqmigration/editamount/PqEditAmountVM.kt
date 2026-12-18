@@ -37,6 +37,7 @@ import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
 import co.electriccoin.zcash.ui.design.component.SendMaxChipState
 import co.electriccoin.zcash.ui.design.component.TextSelection
+import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -54,6 +55,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
+import co.electriccoin.zcash.ui.R as UiR
 
 /**
  * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
@@ -80,6 +82,9 @@ class PqEditAmountVM(
 ) : ViewModel() {
     private val draft = MutableStateFlow(Draft())
 
+    /** Move to Ironwood is looking up where the Orchard migration stands: its button shows progress. */
+    private val isResolvingOrchardMigration = MutableStateFlow(false)
+
     init {
         viewModelScope.launch { swapRepository.requestRefreshAssetsOnce() }
     }
@@ -90,21 +95,35 @@ class PqEditAmountVM(
 
     val state: StateFlow<PqEditAmountState?> =
         combine(
-            draft,
-            selectionRepository.selection,
-            balances.filterNotNull(),
-            combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
-            combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
-                PqMoveRequest(pools.drawsOf(movingAmountsOf(edits, selection, pools)), pools)
-            }.moveMinimums { sources ->
-                if (sources.isEmpty()) {
-                    getPqMinMovable.observe().map { PqMovePrice.Minimum(it) }
-                } else {
-                    getPqMinMovable.observePrice(sources)
-                }
-            },
-            ::createState
+            combine(
+                draft,
+                selectionRepository.selection,
+                balances.filterNotNull(),
+                combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
+                combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
+                    PqMoveRequest(pools.drawsOf(movingAmountsOf(edits, selection, pools)), pools)
+                }.moveMinimums { sources ->
+                    if (sources.isEmpty()) {
+                        getPqMinMovable.observe().map { PqMovePrice.Minimum(it) }
+                    } else {
+                        getPqMinMovable.observePrice(sources)
+                    }
+                },
+                ::createState
+            ),
+            isResolvingOrchardMigration,
+            ::withOrchardMigrationProgress
         ).stateIn(this)
+
+    private fun withOrchardMigrationProgress(
+        state: PqEditAmountState,
+        isResolving: Boolean
+    ): PqEditAmountState =
+        if (isResolving) {
+            state.copy(warning = state.warning?.let { it.copy(button = it.button?.copy(isLoading = true)) })
+        } else {
+            state
+        }
 
     private fun createState(
         draft: Draft,
@@ -231,7 +250,10 @@ class PqEditAmountVM(
                     isEnabled = isIncluded && rate != null,
                     onValueChange = { fiat -> rate?.let { onFiatChange(pool, fiat, it, balance) } }
                 ),
-            fiatSymbol = rate?.symbol ?: stringRes(USD_SYMBOL)
+            fiatSymbol = rate?.symbol ?: stringRes(USD_SYMBOL),
+            icon = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick),
+            zecPrefixIcon = ImageResource.ByDrawable(UiR.drawable.ic_send_zashi),
+            convertIcon = ImageResource.ByDrawable(UiR.drawable.ic_send_convert),
         )
     }
 
@@ -330,8 +352,9 @@ class PqEditAmountVM(
         return true
     }
 
+    /** Ignored while Move to Ironwood resolves: popping the drawer then would let its replace remove Select Funds. */
     private fun onDoneClick() {
-        if (doneJob?.isActive == true) return
+        if (doneJob?.isActive == true || navigateJob?.isActive == true) return
         doneJob =
             viewModelScope.launch {
                 if (commit()) navigationRouter.back()
@@ -342,12 +365,21 @@ class PqEditAmountVM(
 
     /**
      * Opens the Orchard migration where the Home banner would, so a wallet already mid-migration lands on its progress.
-     * The navigation replaces the drawer, which animates out on its own, so no state hides it first.
+     * The navigation replaces the drawer, which animates out on its own, so no state hides it first. The button shows
+     * progress until the navigation is sent or abandoned.
      */
     private fun onMoveToIronwoodClick() {
         if (navigateJob?.isActive == true) return
         doneJob?.cancel()
-        navigateJob = viewModelScope.launch { migrationNavigator.replaceWithOrchardMigration() }
+        navigateJob =
+            viewModelScope.launch {
+                isResolvingOrchardMigration.update { true }
+                try {
+                    migrationNavigator.replaceWithOrchardMigration()
+                } finally {
+                    isResolvingOrchardMigration.update { false }
+                }
+            }
     }
 
     private fun onBack() {
@@ -507,21 +539,24 @@ private fun warningOf(
                         text = stringRes(R.string.pqMigration_editAmount_moveToIronwood),
                         style = ButtonStyle.SECONDARY,
                         onClick = onMigrateOrchard
-                    )
+                    ),
+                icon = warningIcon()
             )
         }
 
         TransactionPool.SAPLING -> {
             PqEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_saplingWarning),
-                button = null
+                button = null,
+                icon = warningIcon()
             )
         }
 
         TransactionPool.IRONWOOD -> {
             PqEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_ironwoodNote),
-                button = null
+                button = null,
+                icon = warningIcon()
             )
         }
 
@@ -529,3 +564,5 @@ private fun warningOf(
             null
         }
     }
+
+private fun warningIcon() = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle)

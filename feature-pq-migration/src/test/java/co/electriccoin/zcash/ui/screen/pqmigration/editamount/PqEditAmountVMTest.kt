@@ -31,6 +31,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -404,6 +405,30 @@ class PqEditAmountVMTest {
             assertTrue(isCancelled)
             verify(exactly = 1) { router.back() }
             coVerify(exactly = 1) { migrationNavigator.replaceWithOrchardMigration() }
+        }
+
+    /**
+     * Done while Move to Ironwood still resolves would pop the drawer, and the replace that follows would then remove
+     * Select Funds. The button shows progress until the navigation is sent.
+     */
+    @Test
+    fun doneIsIgnoredWhileMoveToIronwoodResolvesAndItsButtonShowsProgress() =
+        runTest(UnconfinedTestDispatcher()) {
+            val resolved = CompletableDeferred<Unit>()
+            coEvery { migrationNavigator.replaceWithOrchardMigration() } coAnswers { resolved.await() }
+            val vm = vm()
+            assertFalse(assertNotNull(vm.warning().button).isLoading)
+
+            assertNotNull(vm.warning().button).onClick()
+            assertTrue(assertNotNull(vm.warning().button).isLoading)
+            vm.current().doneButton.onClick()
+
+            verify(exactly = 0) { router.back() }
+
+            resolved.complete(Unit)
+
+            assertFalse(assertNotNull(vm.warning().button).isLoading)
+            verify(exactly = 0) { router.back() }
         }
 
     @Test
