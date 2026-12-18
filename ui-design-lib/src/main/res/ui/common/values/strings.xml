@@ -1460,7 +1460,7 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_help_point2_title">Shielded funds become public</string>
     <string name="pqMigration_help_point2_text">Once moved, the amount and any future payments are visible on the blockchain.</string>
     <string name="pqMigration_help_point3_title">You can move back later</string>
-    <string name="pqMigration_help_point3_text">Send funds back to your shielded balance anytime. Fees are slightly higher.</string>
+    <string name="pqMigration_help_point3_text">Send funds back to your shielded balance anytime. Fees are significantly higher.</string>
     <string name="pqMigration_help_point4_title">Limited support for now</string>
     <string name="pqMigration_help_point4_text">Many exchanges and wallets cannot send to Post Quantum transparent addresses yet.</string>
     <string name="pqMigration_help_gotIt">Got It</string>

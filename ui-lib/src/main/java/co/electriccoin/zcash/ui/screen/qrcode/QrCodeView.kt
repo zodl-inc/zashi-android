@@ -40,12 +40,13 @@ import cash.z.ecc.android.sdk.fixture.WalletAddressFixture
 import cash.z.ecc.android.sdk.model.WalletAddress
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.design.component.BlankBgScaffold
+import co.electriccoin.zcash.ui.design.component.ButtonState
+import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.CircularScreenProgressIndicator
 import co.electriccoin.zcash.ui.design.component.ZashiBadge
 import co.electriccoin.zcash.ui.design.component.ZashiBadgeColors
 import co.electriccoin.zcash.ui.design.component.ZashiBottomBar
 import co.electriccoin.zcash.ui.design.component.ZashiButton
-import co.electriccoin.zcash.ui.design.component.ZashiButtonDefaults
 import co.electriccoin.zcash.ui.design.component.ZashiQr
 import co.electriccoin.zcash.ui.design.component.ZashiSmallTopAppBar
 import co.electriccoin.zcash.ui.design.component.rememberZashiFrostState
@@ -88,6 +89,18 @@ private fun ZashiPreview() =
                     onAddressCopy = {},
                     onQrCodeShare = {},
                     onBack = {},
+                    shareButton =
+                        ButtonState(
+                            text = stringRes(R.string.addressDetails_shareQR),
+                            style = ButtonStyle.PRIMARY,
+                            icon = R.drawable.ic_share
+                        ),
+                    copyButton =
+                        ButtonState(
+                            text = stringRes(R.string.addressDetails_copyAddress),
+                            style = ButtonStyle.SECONDARY,
+                            icon = R.drawable.ic_qr_copy
+                        ),
                 ),
             snackbarHostState = SnackbarHostState(),
         )
@@ -107,6 +120,18 @@ private fun KeystonePreview() =
                     onAddressCopy = {},
                     onQrCodeShare = {},
                     onBack = {},
+                    shareButton =
+                        ButtonState(
+                            text = stringRes(R.string.addressDetails_shareQR),
+                            style = ButtonStyle.PRIMARY,
+                            icon = R.drawable.ic_share
+                        ),
+                    copyButton =
+                        ButtonState(
+                            text = stringRes(R.string.addressDetails_copyAddress),
+                            style = ButtonStyle.SECONDARY,
+                            icon = R.drawable.ic_qr_copy
+                        ),
                 ),
             snackbarHostState = SnackbarHostState(),
         )
@@ -216,22 +241,11 @@ private fun QrCodeBottomBar(
         isElevated = false,
         color = Color.Transparent
     ) {
-        ZashiButton(
-            text = stringResource(id = R.string.addressDetails_shareQR),
-            icon = R.drawable.ic_share,
-            onClick = { state.onQrCodeShare(state.walletAddress.address) },
-            modifier = buttonModifier
-        )
+        ZashiButton(state = state.shareButton, modifier = buttonModifier)
 
         Spacer(modifier = Modifier.height(ZcashTheme.dimens.spacingSmall))
 
-        ZashiButton(
-            text = stringResource(id = R.string.addressDetails_copyAddress),
-            icon = R.drawable.ic_qr_copy,
-            onClick = { state.onAddressCopy(state.walletAddress.address) },
-            colors = ZashiButtonDefaults.secondaryColors(),
-            modifier = buttonModifier
-        )
+        ZashiButton(state = state.copyButton, modifier = buttonModifier)
     }
 }
 
@@ -278,10 +292,12 @@ private fun QrCodePanel(
 
         val addressType = state.walletAddress.toAddressType()
 
+        val badgeColors = addressType.badgeColors()
         ZashiBadge(
-            text = stringResource(id = addressType.badgeText),
-            leadingIconVector = painterResource(id = addressType.badgeIcon),
-            colors = addressType.badgeColors()
+            text = stringRes(addressType.badgeText),
+            leadingIconVector = painterResource(id = state.badgeIcon?.resource ?: addressType.badgeIcon),
+            leadingIconTint = if (state.badgeIcon != null) badgeColors.text else Color.Unspecified,
+            colors = badgeColors
         )
 
         Spacer(modifier = Modifier.height(ZcashTheme.dimens.spacingDefault))

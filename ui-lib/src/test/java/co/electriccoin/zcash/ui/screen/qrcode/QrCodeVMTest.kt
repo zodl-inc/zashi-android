@@ -17,6 +17,8 @@ import co.electriccoin.zcash.ui.common.usecase.ObservePqAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
+import co.electriccoin.zcash.ui.design.component.ButtonStyle
+import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType
@@ -45,6 +47,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import co.electriccoin.zcash.ui.design.R as DesignR
 
 /**
  * The address QR screen: it shows the selected account's address of the requested type, shares that address
@@ -128,11 +131,36 @@ class QrCodeVMTest {
         }
 
     @Test
-    fun otherAddressesCarryNoWarning() =
+    fun theQrOfThePqTransparentAddressSharesAsATextButtonCopiesAsThePrimaryAndHasTheOutlinedBadge() =
+        runTest(dispatcher) {
+            val copyToClipboard = mockk<CopyToClipboardUseCase>(relaxed = true)
+            val vm =
+                startedVm(
+                    addressType = ReceiveAddressType.PqTransparent,
+                    pqAddress = "tu1pqaddress",
+                    copyToClipboard = copyToClipboard
+                )
+
+            val state = assertIs<QrCodeState.Prepared>(vm.state.value)
+            assertEquals(ButtonStyle.TERTIARY, state.shareButton.style)
+            assertEquals(ButtonStyle.PRIMARY, state.copyButton.style)
+            assertEquals(ImageResource.ByDrawable(DesignR.drawable.ic_alert_circle_outline), state.badgeIcon)
+
+            state.copyButton.onClick()
+
+            verify(exactly = 1) { copyToClipboard("tu1pqaddress") }
+        }
+
+    @Test
+    fun otherAddressesCarryNoWarningAndKeepTheirLayout() =
         runTest(dispatcher) {
             val vm = startedVm(addressType = ReceiveAddressType.Transparent)
 
-            assertEquals(null, assertIs<QrCodeState.Prepared>(vm.state.value).warning)
+            val state = assertIs<QrCodeState.Prepared>(vm.state.value)
+            assertEquals(null, state.warning)
+            assertEquals(null, state.badgeIcon)
+            assertEquals(ButtonStyle.PRIMARY, state.shareButton.style)
+            assertEquals(ButtonStyle.SECONDARY, state.copyButton.style)
         }
 
     @Test

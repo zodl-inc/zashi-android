@@ -1001,7 +1001,7 @@
     <string name="transaction_migrating">Migrando</string>
     <string name="transaction_migrationFailed">Error al migrar</string>
     <string name="transaction_movedToPq">Movido a Transparente PQ</string>
-    <string name="transaction_movingToPqFailed">Error al mover a Transparente PQ</string>
+    <string name="transaction_movingToPqFailed">Movimiento a Transparente PQ fallido</string>
     <string name="transaction_received">Recibido</string>
     <string name="transaction_receiving">Recibiendo</string>
     <string name="transaction_failedReceive">Error al recibir</string>
@@ -1452,7 +1452,7 @@
     <string name="pqMigration_editAmount_spendableIn">%1$s disponibles · %2$s</string>
     <string name="pqMigration_editAmount_orchardWarning">Los fondos de Orchard no son recuperables ante computadoras cuánticas. Moverlos a una dirección PQ los hace públicos. Mejor migra de forma privada a Ironwood.</string>
     <string name="pqMigration_editAmount_saplingWarning">Los fondos de Sapling no son recuperables ante computadoras cuánticas. Moverlos a una dirección PQ los hace públicos. Más adelante llegará una migración privada a Ironwood.</string>
-    <string name="pqMigration_editAmount_moveToIronwood">Mover a Ironwood</string>
+    <string name="pqMigration_editAmount_moveToIronwood">Migrar a Ironwood</string>
     <string name="pqMigration_editAmount_subtitle">Elige cuánto mover de cada pool.</string>
     <string name="pqMigration_editAmount_subtitleSingle">Elige cuánto de tu saldo protegido quieres mover.</string>
     <string name="pqMigration_editAmount_title">Monto protegido</string>
@@ -1463,7 +1463,7 @@
     <string name="pqMigration_help_point1_title">Mueve todo o una parte</string>
     <string name="pqMigration_help_point2_text">Una vez movidos, el monto y los pagos futuros son visibles en la cadena de bloques.</string>
     <string name="pqMigration_help_point2_title">Los fondos protegidos se vuelven públicos</string>
-    <string name="pqMigration_help_point3_text">Devuelve los fondos a tu saldo protegido cuando quieras. Las comisiones son un poco más altas.</string>
+    <string name="pqMigration_help_point3_text">Devuelve los fondos a tu saldo protegido cuando quieras. Las comisiones son bastante más altas.</string>
     <string name="pqMigration_help_point3_title">Puedes moverlos de vuelta después</string>
     <string name="pqMigration_help_point4_text">Muchos exchanges y billeteras aún no pueden enviar a direcciones transparentes poscuánticas.</string>
     <string name="pqMigration_help_point4_title">Compatibilidad limitada por ahora</string>
