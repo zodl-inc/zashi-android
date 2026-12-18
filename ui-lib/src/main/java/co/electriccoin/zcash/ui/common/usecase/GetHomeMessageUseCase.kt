@@ -170,6 +170,8 @@ class GetHomeMessageUseCase(
         val isDisconnectedSustained: Boolean,
         /** The phone offline for the same grace. */
         val isOfflineSustained: Boolean,
+        /** [WalletSnapshot.status] is SYNCING or SYNCED: the SDK reaches its server whatever the phone reports. */
+        val isSdkMakingProgress: Boolean,
         /** The phone online right now. */
         val isOnline: Boolean,
     )
@@ -204,7 +206,15 @@ class GetHomeMessageUseCase(
                 online.map { !it }.isHeldFor(DISCONNECTED_GRACE),
                 online,
             ) { snapshot, disconnectedSustained, offlineSustained, isOnline ->
-                snapshot to ConnectionInputs(disconnectedSustained, offlineSustained, isOnline)
+                snapshot to
+                    ConnectionInputs(
+                        isDisconnectedSustained = disconnectedSustained,
+                        isOfflineSustained = offlineSustained,
+                        isSdkMakingProgress =
+                            snapshot.status == Synchronizer.Status.SYNCED ||
+                                snapshot.status == Synchronizer.Status.SYNCING,
+                        isOnline = isOnline
+                    )
             }
         return channelFlow {
             var firstSyncingMessage: HomeMessageData.Syncing? = null
@@ -236,6 +246,7 @@ class GetHomeMessageUseCase(
                     disconnectedMessageFor(
                         isDisconnectedSustained = inputs.connection.isDisconnectedSustained,
                         isOfflineSustained = inputs.connection.isOfflineSustained,
+                        isSdkMakingProgress = inputs.connection.isSdkMakingProgress,
                         isOnline = inputs.connection.isOnline,
                     )
                         ?: createSynchronizerErrorMessage(walletSnapshot)
@@ -403,15 +414,19 @@ internal fun prioritizeHomeMessage(
  * shared [DISCONNECTED_GRACE], so a failed call or a Wi-Fi to cellular handover shows nothing. The SDK's DISCONNECTED
  * covers both an offline phone and a server that doesn't answer, so the phone's own connection decides which one the
  * banner names: [ConnectionProblem.OFFLINE] while the phone is offline, [ConnectionProblem.SERVER_UNREACHABLE] while
- * it is online. Offline wins while both hold.
+ * it is online.
+ *
+ * The phone being offline alone is not enough: Android's validated-network check can fail (captive-portal probe
+ * blocked) while the server is reachable, so a SYNCING or SYNCED wallet ([isSdkMakingProgress]) shows no banner.
  */
 internal fun disconnectedMessageFor(
     isDisconnectedSustained: Boolean,
     isOfflineSustained: Boolean,
+    isSdkMakingProgress: Boolean,
     isOnline: Boolean,
 ): HomeMessageData.Disconnected? =
     when {
-        isOfflineSustained -> HomeMessageData.Disconnected(ConnectionProblem.OFFLINE)
+        isOfflineSustained && !isSdkMakingProgress -> HomeMessageData.Disconnected(ConnectionProblem.OFFLINE)
         !isDisconnectedSustained -> null
         isOnline -> HomeMessageData.Disconnected(ConnectionProblem.SERVER_UNREACHABLE)
         else -> HomeMessageData.Disconnected(ConnectionProblem.OFFLINE)

@@ -14,7 +14,14 @@ class DisconnectedMessageTest {
     @Test
     fun noBannerBeforeEitherGraceRunsOut() {
         listOf(true, false).forEach { isOnline ->
-            assertNull(disconnectedMessageFor(isDisconnectedSustained = false, isOfflineSustained = false, isOnline))
+            assertNull(
+                disconnectedMessageFor(
+                    isDisconnectedSustained = false,
+                    isOfflineSustained = false,
+                    isSdkMakingProgress = false,
+                    isOnline = isOnline
+                )
+            )
         }
     }
 
@@ -22,23 +29,51 @@ class DisconnectedMessageTest {
     fun anOnlinePhoneThatCanNotReachTheServerGetsCanNotReachTheServer() {
         assertEquals(
             HomeMessageData.Disconnected(ConnectionProblem.SERVER_UNREACHABLE),
-            disconnectedMessageFor(isDisconnectedSustained = true, isOfflineSustained = false, isOnline = true)
+            disconnectedMessageFor(
+                isDisconnectedSustained = true,
+                isOfflineSustained = false,
+                isSdkMakingProgress = false,
+                isOnline = true
+            )
+        )
+    }
+
+    /** Replaces `anOfflinePhoneGetsOfflineEvenBeforeTheSdkReportsDisconnected`: offline alone no longer shows. */
+    @Test
+    fun anOfflinePhoneWithASyncingOrSyncedSdkShowsNoBanner() {
+        assertNull(
+            disconnectedMessageFor(
+                isDisconnectedSustained = false,
+                isOfflineSustained = true,
+                isSdkMakingProgress = true,
+                isOnline = false
+            )
         )
     }
 
     @Test
-    fun anOfflinePhoneGetsOfflineEvenBeforeTheSdkReportsDisconnected() {
+    fun anOfflinePhoneThatTheSdkCanNotWorkAroundGetsOffline() {
         assertEquals(
             HomeMessageData.Disconnected(ConnectionProblem.OFFLINE),
-            disconnectedMessageFor(isDisconnectedSustained = false, isOfflineSustained = true, isOnline = false)
+            disconnectedMessageFor(
+                isDisconnectedSustained = false,
+                isOfflineSustained = true,
+                isSdkMakingProgress = false,
+                isOnline = false
+            )
         )
     }
 
     @Test
-    fun offlineWinsWhileBothHold() {
+    fun aSustainedSdkDisconnectWithAnOfflinePhoneGetsOffline() {
         assertEquals(
             HomeMessageData.Disconnected(ConnectionProblem.OFFLINE),
-            disconnectedMessageFor(isDisconnectedSustained = true, isOfflineSustained = true, isOnline = false)
+            disconnectedMessageFor(
+                isDisconnectedSustained = true,
+                isOfflineSustained = true,
+                isSdkMakingProgress = false,
+                isOnline = false
+            )
         )
     }
 
@@ -46,7 +81,12 @@ class DisconnectedMessageTest {
     fun aPhoneThatJustWentOfflineDuringAnOutageReadsOffline() {
         assertEquals(
             HomeMessageData.Disconnected(ConnectionProblem.OFFLINE),
-            disconnectedMessageFor(isDisconnectedSustained = true, isOfflineSustained = false, isOnline = false)
+            disconnectedMessageFor(
+                isDisconnectedSustained = true,
+                isOfflineSustained = false,
+                isSdkMakingProgress = false,
+                isOnline = false
+            )
         )
     }
 }
