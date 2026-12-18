@@ -243,8 +243,9 @@ class HomeVM(
                 )
             }
 
-            HomeMessageData.Disconnected -> {
-                WalletDisconnectedMessageState(
+            is HomeMessageData.Disconnected -> {
+                WalletDisconnectedMessageState.create(
+                    problem = data.problem,
                     onClick = ::onWalletDisconnectedMessageClick
                 )
             }

@@ -9,6 +9,14 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed:
 
+- [MOB-3042] Shield waits for the sync. The NU8 SDK can't shield while the wallet is behind the chain tip, so Shield
+  is disabled while the wallet syncs, on the balances sheet, the Home shield banner and the sheet it opens. Once a
+  sync has kept going for 4 seconds, the balances sheet says "You can shield once your wallet finishes syncing."
+- [MOB-3042] The disconnected banner now tells an offline phone apart from a server that doesn't answer. With no
+  internet on the phone it still reads "Wallet Disconnected", and its help says "Your phone isn't connected to the
+  internet. Your wallet resumes syncing once you're back online." With the phone online it reads "Can't Reach the
+  Server" and "Reconnecting…", and its help offers another server. With Tor on, it also says Tor isn't connecting
+  reliably and offers Turn Off Tor, which turns Tor off the way Tor settings do.
 - OHTTP: the post-quantum path is switched per network by app-config 1.4.0 (`PQ_ENABLED_MAINNET`,
   `PQ_ENABLED_TESTNET`) instead of a build constant. It stays off for a network whose post-quantum values are missing
   or invalid, with one warning.

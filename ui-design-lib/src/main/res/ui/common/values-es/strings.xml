@@ -405,6 +405,9 @@
     <string name="smartBanner_content_backup_info">Evita la posible pérdida de fondos</string>
     <string name="smartBanner_content_backup_button">Iniciar</string>
     <string name="smartBanner_content_disconnected_info">Revisa tu conexión y recarga Zodl</string>
+    <!-- MOB-3042: needs translation review -->
+    <string name="smartBanner_content_serverUnreachable_title">No se puede conectar con el servidor</string>
+    <string name="smartBanner_content_serverUnreachable_info">Reconectando…</string>
     <string name="home_message_transparent_balance_subtitle">%1$s %2$s</string>
     <string name="smartBanner_content_shield_title">Saldo No Protegido</string>
     <string name="smartBanner_content_currencyConversion_info">Activa para mostrar valores fiat</string>
@@ -437,7 +440,11 @@
     <string name="smartBanner_help_shield_info1">Para proteger la privacidad del usuario, Zodl no permite gastar %s transparentes. Toca el botón "Proteger" abajo para hacer que tus fondos transparentes sean utilizables y tu balance total en Zodl sea privado.</string>
     <string name="smartBanner_help_shield_info2">Esto creará una transacción de protección dentro de la wallet, consolidando tus fondos transparentes y protegidos. (Comisión típica: %1$s %2$s)</string>
     <string name="smartBanner_content_disconnected_title">Wallet Desconectada</string>
-    <string name="smartBanner_help_diconnected_info">Parece que estás sin conexión. Restaura tu conexión a internet para usar la wallet Zodl.</string>
+    <!-- MOB-3042: needs translation review -->
+    <string name="smartBanner_help_diconnected_info">Tu teléfono no está conectado a internet. Tu billetera retomará la sincronización cuando vuelvas a estar en línea.</string>
+    <string name="smartBanner_help_serverUnreachable_info">Tu billetera sigue intentando reconectarse y retomará la sincronización cuando el servidor responda. Si esto continúa, revisa tu conexión a internet o cambia a otro servidor.</string>
+    <string name="smartBanner_help_serverUnreachable_tor">Tor no se está conectando de forma estable en este momento. Desactivarlo puede solucionarlo.</string>
+    <string name="smartBanner_help_serverUnreachable_turnOffTor">Desactivar Tor</string>
     <string name="smartBanner_help_restore_title">Restauración de Wallet en Progreso</string>
     <string name="smartBanner_help_restore_info">Zodl está escaneando la blockchain para recuperar tus transacciones. Restaurar wallets antiguas puede tardar horas. Sigue estos pasos para evitar interrupciones:</string>
     <string name="home_info_restoring_bullet_1">Mantén la app de Zodl abierta en la pantalla activa del teléfono.</string>
@@ -464,6 +471,8 @@
     <string name="balances_infoPending">Pendiente de recibir el cambio de una transacción previa.</string>
     <string name="balances_infoSyncing">Zodl está escaneando la blockchain para asegurar que tus balances se muestren correctamente.</string>
     <string name="balances_infoShielding">Protege tu %1$s transparente para hacerlo utilizable y privado. Esto creará una transacción de protección dentro de la wallet, consolidando tus fondos transparentes y protegidos. (Comisión típica: %2$s %3$s)</string>
+    <!-- MOB-3042: needs translation review -->
+    <string name="balances_shieldAfterSync">Podrás proteger cuando tu billetera termine de sincronizarse.</string>
     <string name="balances_spendableBalance">Protegido (Disponible)</string>
     <string name="balances_pending">Pendiente</string>
     <string name="crosspay_pay">Pagar</string>

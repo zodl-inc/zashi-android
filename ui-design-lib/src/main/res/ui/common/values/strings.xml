@@ -430,6 +430,8 @@
     <string name="smartBanner_content_backup_button">Start</string>
     <string name="smartBanner_content_disconnected_title">Wallet Disconnected</string>
     <string name="smartBanner_content_disconnected_info">Check your connection and reload Zodl</string>
+    <string name="smartBanner_content_serverUnreachable_title">Can\'t Reach the Server</string>
+    <string name="smartBanner_content_serverUnreachable_info">Reconnecting…</string>
     <string name="home_message_transparent_balance_subtitle">%1$s %2$s</string>
     <string name="smartBanner_content_shield_title">Unshielded Balance</string>
     <string name="smartBanner_content_currencyConversion_info">Enable to display fiat values</string>
@@ -467,8 +469,10 @@
         %s. Tap the \"Shield\" button below to make your transparent funds spendable and your total Zodl balance private. </string>
     <string name="smartBanner_help_shield_info2">This will create a shielding in-wallet transaction, consolidating your
         transparent and shielded funds. (Typical fee: &lt; %1$s %2$s)</string>
-    <string name="smartBanner_help_diconnected_info">You appear to be offline. Please restore your internet connection
-        to use Zodl wallet.</string>
+    <string name="smartBanner_help_diconnected_info">Your phone isn\'t connected to the internet. Your wallet resumes syncing once you\'re back online.</string>
+    <string name="smartBanner_help_serverUnreachable_info">Your wallet keeps trying to reconnect and resumes syncing once the server answers. If this continues, check your internet connection or switch to another server.</string>
+    <string name="smartBanner_help_serverUnreachable_tor">Tor isn\'t connecting reliably right now. Turning it off may fix this.</string>
+    <string name="smartBanner_help_serverUnreachable_turnOffTor">Turn Off Tor</string>
     <string name="smartBanner_help_restore_title">Wallet Restore in Progress</string>
     <string name="smartBanner_help_restore_info">Zodl is scanning the blockchain to retrieve your transactions. Older
         wallets can take hours to restore. Follow these steps to prevent interruption:</string>
@@ -499,6 +503,7 @@
     <string name="balances_infoPending">Pending receipt of change from a prior transaction.</string>
     <string name="balances_infoSyncing">Zodl is scanning the blockchain to make sure your balances are displayed correctly.</string>
     <string name="balances_infoShielding">Shield your transparent %1$s to make it spendable and private. Doing so will create a shielding in-wallet transaction, consolidating your transparent and shielded funds. (Typical fee: %2$s %3$s)</string>
+    <string name="balances_shieldAfterSync">You can shield once your wallet finishes syncing.</string>
     <string name="balances_spendableBalance">Shielded (Spendable)</string>
     <string name="balances_pending">Pending</string>
     <string name="crosspay_pay">Pay</string>
