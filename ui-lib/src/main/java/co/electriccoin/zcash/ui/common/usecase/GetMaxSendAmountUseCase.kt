@@ -160,7 +160,7 @@ class GetMaxSendAmountUseCase(
                 }
             }
         if (amount.value <= buffer.value) throw InsufficientFundsException()
-        return copy(amount = Zatoshi(amount.value - buffer.value))
+        return copy(amount = Zatoshi(amount.value - buffer.value), buffer = buffer)
     }
 }
 

@@ -330,10 +330,7 @@ internal class SwapVM(
         maxFeedback.clearError()
         val generation = ++maxIntentGeneration
         maxAmountRequester.clearIntent()
-        maxAmountRequester.request(
-            target = MaxSendTarget.OwnTransparentReceiver,
-            spendableAtTap = selectedAccount.value?.spendability?.shieldedSpendableOrNull()
-        ) {
+        maxAmountRequester.request(target = MaxSendTarget.OwnTransparentReceiver) {
             // Stale-resolve guard: an edit, a direction flip or a re-tap since the tap ended this intent
             if (generation == maxIntentGeneration) applyMaxAmount(it.amount, showHint = true)
         }

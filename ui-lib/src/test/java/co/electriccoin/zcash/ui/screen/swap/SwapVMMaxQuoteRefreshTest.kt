@@ -65,10 +65,29 @@ class SwapVMMaxQuoteRefreshTest {
 
     private fun SwapVmHarness.fill(): BigDecimal? = capturedState.amountTextState.amount
 
-    /** The account holds `baseline + reserve` at the tap, so the reserve captured at the tap is [reserve]. */
-    private fun TestScope.tappedMax(baseline: Long = 100_000_000, reserve: Long = 20_000): SwapVmHarness =
-        maxHarness(max = Zatoshi(baseline), account = spendableAccount(Zatoshi(baseline + reserve)))
-            .also { it.onMaxClick() }
+    /** The proposal reserves [reserve] (its fee plus the buffer); the account holds `baseline + reserve` at the tap. */
+    private fun TestScope.tappedMax(
+        baseline: Long = 100_000_000,
+        reserve: Long = 20_000,
+        spendableAtTap: Long = baseline + reserve
+    ): SwapVmHarness =
+        maxHarness(
+            max = Zatoshi(baseline),
+            account = spendableAccount(Zatoshi(spendableAtTap)),
+            reserve = Zatoshi(reserve)
+        ).also { it.onMaxClick() }
+
+    @Test
+    fun aBalanceTheScreenReadAtTheTapDoesNotChangeTheReserve() =
+        runTest {
+            // A sync landed between the proposal and the tap's balance read: the screen saw 0.05 ZEC more than the
+            // proposal spent. The reserve still is the proposal's 20_000, not 0.05 ZEC + 20_000.
+            val harness = tappedMax(spendableAtTap = 105_020_000)
+            harness.setSpendable(60_000_000)
+            harness.refreshQuote()
+
+            assertEquals(0, BigDecimal("0.5998").compareTo(harness.fill()))
+        }
 
     @Test
     fun aRefreshWithEnoughFundsKeepsTheBaseline() =
