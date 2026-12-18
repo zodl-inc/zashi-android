@@ -35,14 +35,6 @@ data class PqSelectFundsState(
 
         val previewBothChecked = preview(transparentChecked = true, shieldedChecked = true)
 
-        val previewNothingChecked = preview(transparentChecked = false, shieldedChecked = false)
-
-        /**
-         * Only Shielded is shown (frame 4a): the Transparent row is hidden, so the screen opens with nothing ticked and
-         * Review disabled until the user ticks Shielded.
-         */
-        val previewShieldedOnly = preview(transparentChecked = false, shieldedChecked = false, showTransparent = false)
-
         /** After Done in the drawer: the Shielded card shows "X of Y" (frame 7). */
         val previewAfterDone =
             preview(
@@ -145,13 +137,12 @@ data class PqSelectFundsState(
         private fun preview(
             transparentChecked: Boolean,
             shieldedChecked: Boolean,
-            showTransparent: Boolean = true,
             shieldedAmount: String = "6.023 ZEC",
             shieldedCaption: String = "in 3 pools",
             total: String? = null,
             isTooLarge: Boolean = false
         ) = create(
-            transparentAmount = stringRes("0.100 ZEC").takeIf { showTransparent },
+            transparentAmount = stringRes("0.100 ZEC"),
             shieldedAmount = stringRes(shieldedAmount),
             shieldedCaption = stringRes(shieldedCaption),
             transparentChecked = transparentChecked,

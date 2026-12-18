@@ -33,11 +33,11 @@ class ObservePqAddressUseCase(
         selectedAccounts().mapLatest { AccountPqAddress(it.sdkAccount.accountUuid, request(it)) }
 
     /**
-     * For the Receive row: asked only while PQ is available ([ObserveIsPqAvailableUseCase]) and only for a Zodl account,
-     * the one kind that can hold PQ funds. Right after the app starts the wallet may not be able to issue the address
-     * yet (the first answer is null or a failure), and the row must not wait for the user to reopen the screen. So the
-     * address is asked again with a growing delay until it arrives, at most [PQ_ADDRESS_MAX_ATTEMPTS] times. Until then
-     * the first emission is null, so the other rows show at once.
+     * For the Receive row: asked only while PQ is available ([ObserveIsPqAvailableUseCase]) and only for a Zodl
+     * account, the one kind that can hold PQ funds. Right after the app starts the wallet may not be able to issue the
+     * address yet (the first answer is null or a failure), and the row must not wait for the user to reopen the screen.
+     * So the address is asked again with a growing delay until it arrives, at most [PQ_ADDRESS_MAX_ATTEMPTS] times.
+     * Until then the first emission is null, so the other rows show at once.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeWithRetries(): Flow<AccountPqAddress> =

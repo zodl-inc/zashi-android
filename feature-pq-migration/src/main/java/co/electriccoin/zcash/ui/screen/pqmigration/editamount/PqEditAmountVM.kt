@@ -140,7 +140,16 @@ class PqEditAmountVM(
                 },
             pool =
                 edited?.let {
-                    createPool(it, draft, selection, balances, rate, amounts[it], withFunds.size < 2, minimumError != null)
+                    createPool(
+                        pool = it,
+                        draft = draft,
+                        selection = selection,
+                        balances = balances,
+                        rate = rate,
+                        amount = amounts[it],
+                        isSinglePool = withFunds.size < 2,
+                        isBelowMinimum = minimumError != null
+                    )
                 },
             moving =
                 stringRes(
@@ -185,6 +194,7 @@ class PqEditAmountVM(
         val balance = balances[pool]
         val isIncluded = isIncluded(pool, draft, selection)
         val zec = zecOf(pool, draft, selection, balances)
+        val isZecFieldError = isIncluded && (isBelowMinimum || (amount == null && zec.amount != null))
         return PqEditAmountState.PoolCardState(
             name = if (isSinglePool) stringRes(R.string.pqMigration_selectFunds_shielded) else pool.label(),
             spendable =
@@ -209,8 +219,7 @@ class PqEditAmountVM(
                 NumberTextFieldState(
                     innerState = zec,
                     isEnabled = isIncluded,
-                    explicitError =
-                        stringRes("").takeIf { isIncluded && (isBelowMinimum || (amount == null && zec.amount != null)) },
+                    explicitError = stringRes("").takeIf { isZecFieldError },
                     onValueChange = { onZecChange(pool, it, rate, balance) }
                 ),
             fiatField =

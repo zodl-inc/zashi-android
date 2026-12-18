@@ -11,8 +11,9 @@ import co.electriccoin.zcash.ui.design.R as DesignR
  * instead of reaching signing code that cannot run for it.
  *
  * [Kind.LEDGER]: the operation (voting, migrating, the ephemeral gap-limit flow) is not implemented
- * for a [LedgerAccount] yet. [Kind.KEYSTONE]: the same for a [KeystoneAccount] (the PQ migration). [Kind.VIEW_ONLY]: the account is a [ViewOnlyAccount], which holds no
- * spend authority at all, so every spend, shield, swap, vote and migration is refused.
+ * for a [LedgerAccount] yet. [Kind.KEYSTONE]: the same for a [KeystoneAccount] (the PQ migration).
+ * [Kind.VIEW_ONLY]: the account is a [ViewOnlyAccount], which holds no spend authority at all, so every spend, shield,
+ * swap, vote and migration is refused.
  *
  * The error mapping renders it with the copy of its [kind], [errorCopy]; it is never shown as a
  * stack trace.

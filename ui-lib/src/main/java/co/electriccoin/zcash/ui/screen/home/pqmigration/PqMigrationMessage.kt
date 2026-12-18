@@ -67,7 +67,11 @@ data class PqMigrationMessageState(
             PqMigrationMessageState(
                 title = stringRes(DesignR.string.home_message_pqMigration_title),
                 subtitle = stringRes(DesignR.string.home_message_pqMigration_subtitle),
-                button = ButtonState(text = stringRes(DesignR.string.home_message_pqMigration_button), onClick = onView),
+                button =
+                    ButtonState(
+                        text = stringRes(DesignR.string.home_message_pqMigration_button),
+                        onClick = onView
+                    ),
                 onClick = onView,
             )
     }

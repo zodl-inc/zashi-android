@@ -136,7 +136,9 @@ class PqMigrationUseCasesTest {
             ).forEach { kind ->
                 verify(exactly = 1) {
                     navigateToError(
-                        match<ErrorArgs.General> { (it.exception as? AccountOperationUnsupportedException)?.kind == kind },
+                        match<ErrorArgs.General> {
+                            (it.exception as? AccountOperationUnsupportedException)?.kind == kind
+                        },
                         any()
                     )
                 }

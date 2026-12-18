@@ -56,7 +56,8 @@ class ObserveIsPqMovePendingUseCaseTest {
         transactions: List<Transaction>?,
         metadata: MetadataRepository
     ) = ObserveIsPqMovePendingUseCase(
-        transactionRepository = mockk<TransactionRepository> { every { this@mockk.transactions } returns flowOf(transactions) },
+        transactionRepository =
+            mockk<TransactionRepository> { every { this@mockk.transactions } returns flowOf(transactions) },
         metadataRepository = metadata,
     )
 

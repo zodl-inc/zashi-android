@@ -262,17 +262,3 @@ private fun PqSelectFundsAfterDonePreview() =
     ZcashTheme {
         PqSelectFundsView(PqSelectFundsState.previewAfterDone)
     }
-
-@PreviewScreens
-@Composable
-private fun PqSelectFundsNothingCheckedPreview() =
-    ZcashTheme {
-        PqSelectFundsView(PqSelectFundsState.previewNothingChecked)
-    }
-
-@PreviewScreens
-@Composable
-private fun PqSelectFundsShieldedOnlyPreview() =
-    ZcashTheme {
-        PqSelectFundsView(PqSelectFundsState.previewShieldedOnly)
-    }

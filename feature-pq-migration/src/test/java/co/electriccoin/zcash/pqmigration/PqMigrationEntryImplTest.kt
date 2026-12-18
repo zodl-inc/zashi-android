@@ -179,7 +179,8 @@ class PqMigrationEntryImplTest {
                     PqTransparentBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L))
                 )
 
-            assertEquals(false, entry(accountBalance = withPq, bannerStore = store).observeIsHomePromptVisible().first())
+            val isVisible = entry(accountBalance = withPq, bannerStore = store).observeIsHomePromptVisible().first()
+            assertEquals(false, isVisible)
             coVerify(timeout = 2_000, exactly = 1) { store.store(true) }
         }
 
