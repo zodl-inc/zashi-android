@@ -65,8 +65,10 @@ class LightWalletEndpointProvider(
                 LightWalletEndpoint(host = "sa.zec.rocks", port = 443, isSecure = true),
                 LightWalletEndpoint(host = "eu.zec.rocks", port = 443, isSecure = true),
                 LightWalletEndpoint(host = "ap.zec.rocks", port = 443, isSecure = true),
+                LightWalletEndpoint(host = "zero.zec.rocks", port = 443, isSecure = true),
                 LightWalletEndpoint(host = "us.zec.stardust.rest", port = 443, isSecure = true),
                 LightWalletEndpoint(host = "eu.zec.stardust.rest", port = 443, isSecure = true),
+                LightWalletEndpoint(host = "shield.fastz.cash", port = 443, isSecure = true),
             )
         } else {
             listOf(
