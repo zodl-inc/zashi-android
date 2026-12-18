@@ -15,7 +15,7 @@ import kotlin.test.Test
 
 /**
  * A unified address scanned from home opens the send form typed as what it is paid to, so a PQ-only one reaches the
- * form as [cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT] and gets the transparent rules there.
+ * form as [cash.z.ecc.sdk.model.AddressType.TPQ] and gets the transparent rules there.
  */
 class OnAddressScannedTPQRecipientTest {
     private val navigationRouter = mockk<NavigationRouter>(relaxed = true)
@@ -32,7 +32,7 @@ class OnAddressScannedTPQRecipientTest {
     @Test
     fun aTPQOnlyAddressOpensTheSendFormAsTPQ() =
         runTest {
-            coEvery { wallet.isPqTransparentAddress(ADDRESS) } returns true
+            coEvery { wallet.isTPQAddress(ADDRESS) } returns true
 
             useCase(ADDRESS, AddressType.Unified, ScanArgs(ScanFlow.HOMEPAGE))
 
@@ -42,7 +42,7 @@ class OnAddressScannedTPQRecipientTest {
     @Test
     fun anOrdinaryUnifiedAddressOpensTheSendFormAsUnified() =
         runTest {
-            coEvery { wallet.isPqTransparentAddress(ADDRESS) } returns false
+            coEvery { wallet.isTPQAddress(ADDRESS) } returns false
 
             useCase(ADDRESS, AddressType.Unified, ScanArgs(ScanFlow.HOMEPAGE))
 

@@ -74,7 +74,7 @@ class QrCodeVM(
                 sharePickerText = stringRes(R.string.qr_code_share_chooser_title, CURRENCY_TICKER),
                 filenamePrefix = "zcash_address_qr_",
                 centerIcon =
-                    if (walletAddress is WalletAddress.Transparent || walletAddress is WalletAddress.PqTransparent) {
+                    if (walletAddress is WalletAddress.Transparent || walletAddress is WalletAddress.TPQ) {
                         R.drawable.ic_zec_qr_transparent
                     } else {
                         R.drawable.ic_zec_qr_shielded
@@ -114,7 +114,7 @@ class QrCodeVM(
                 }
             }
 
-            is WalletAddress.PqTransparent -> {
+            is WalletAddress.TPQ -> {
                 stringRes(R.string.pqMigration_receive_title)
             }
 

@@ -12,5 +12,5 @@ internal fun TransactionPool.label(): StringResource =
         TransactionPool.SAPLING -> stringRes(R.string.balance_breakdown_pool_sapling)
         TransactionPool.IRONWOOD -> stringRes(R.string.balance_breakdown_pool_ironwood)
         TransactionPool.TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_transparent)
-        TransactionPool.PQ_TRANSPARENT -> stringRes(R.string.pqMigration_selectFunds_quantumSafeAddress)
+        TransactionPool.TPQ -> stringRes(R.string.pqMigration_selectFunds_quantumSafeAddress)
     }

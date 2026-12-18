@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
@@ -84,7 +84,7 @@ class MigrationHomeMessageSourceViewOnlyTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            tpqBalance = PqTransparentBalance.ZERO,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun viewOnly() =

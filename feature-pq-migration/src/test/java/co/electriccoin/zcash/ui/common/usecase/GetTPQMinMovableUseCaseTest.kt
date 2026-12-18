@@ -4,7 +4,7 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.BlockHeight
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZcashNetwork
@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
 class GetTPQMinMovableUseCaseTest {
     private val network = ZcashNetwork.Testnet
     private val sdkAccount = mockk<Account>()
-    private val transparentOnly = mapOf(TransactionPool.TRANSPARENT to PqDraw.All)
+    private val transparentOnly = mapOf(TransactionPool.TRANSPARENT to TPQDraw.All)
 
     private fun synchronizerOf(
         tip: BlockHeight?,
@@ -166,12 +166,12 @@ class GetTPQMinMovableUseCaseTest {
     fun theMinimumOfExactSourcesIsTheCoinSpendFeePlusTheSdkMoveFee() =
         runTest {
             val synchronizer = tipSynchronizer()
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } returns Zatoshi(7_000L)
+            coEvery { synchronizer.getTPQMoveFee(any(), any()) } returns Zatoshi(7_000L)
 
             val min = useCase(synchronizer).observe(transparentOnly).first()
 
             assertEquals(Zatoshi(60_000L), min)
-            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 1) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
         }
 
     @Test
@@ -179,8 +179,8 @@ class GetTPQMinMovableUseCaseTest {
         runTest {
             val synchronizer = tipSynchronizer()
             coEvery {
-                synchronizer.getPqMoveFee(any(), any())
-            } throws TransactionEncoderException.PqMigrationNotActiveException
+                synchronizer.getTPQMoveFee(any(), any())
+            } throws TransactionEncoderException.TPQMigrationNotActiveException
 
             assertEquals(Zatoshi(55_000L), useCase(synchronizer).observe(transparentOnly).first())
         }
@@ -190,7 +190,7 @@ class GetTPQMinMovableUseCaseTest {
         runTest {
             val synchronizer = tipSynchronizer()
             coEvery {
-                synchronizer.getPqMoveFee(any(), any())
+                synchronizer.getTPQMoveFee(any(), any())
             } throws TransactionEncoderException.ProposalSyncRequiredException(IllegalStateException("sync"))
 
             assertEquals(Zatoshi(55_000L), useCase(synchronizer).observe(transparentOnly).first())
@@ -201,8 +201,8 @@ class GetTPQMinMovableUseCaseTest {
         runTest {
             val synchronizer = tipSynchronizer()
             coEvery {
-                synchronizer.getPqMoveFee(any(), any())
-            } throws TransactionEncoderException.PqMigrationNothingSelectedException
+                synchronizer.getTPQMoveFee(any(), any())
+            } throws TransactionEncoderException.TPQMigrationNothingSelectedException
 
             assertNull(useCase(synchronizer).observe(transparentOnly).first())
         }
@@ -213,7 +213,7 @@ class GetTPQMinMovableUseCaseTest {
             val synchronizer = tipSynchronizer()
 
             assertNull(useCase(synchronizer).observe(emptyMap()).first())
-            coVerify(exactly = 0) { synchronizer.getPqMoveFee(any(), any()) }
+            coVerify(exactly = 0) { synchronizer.getTPQMoveFee(any(), any()) }
         }
 
     @Test
@@ -221,13 +221,13 @@ class GetTPQMinMovableUseCaseTest {
         runTest {
             val synchronizer = tipSynchronizer()
             val answer = CompletableDeferred<Zatoshi>()
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } coAnswers { answer.await() }
+            coEvery { synchronizer.getTPQMoveFee(any(), any()) } coAnswers { answer.await() }
             val seen = mutableListOf<Zatoshi?>()
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
                     useCase(synchronizer).observe(transparentOnly).toList(seen)
                 }
-            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 1) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
 
             job.cancel()
             answer.complete(Zatoshi(7_000L))
@@ -240,7 +240,7 @@ class GetTPQMinMovableUseCaseTest {
     fun aSelectionTheSdkRefusesAsTooLargeIsReportedAndNotAskedAgainOnTheNextTip() =
         runTest {
             val synchronizer = tipSynchronizer()
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } throws
+            coEvery { synchronizer.getTPQMoveFee(any(), any()) } throws
                 TransactionEncoderException.ProposalTooLargeException(RuntimeException("raw"))
             val useCase = useCase(synchronizer)
             val requests = MutableSharedFlow<TPQMoveRequest>()
@@ -254,7 +254,7 @@ class GetTPQMinMovableUseCaseTest {
             job.cancel()
 
             assertEquals(TPQMoveMinimum(transparentOnly, minimum = null, isTooLarge = true), seen.last())
-            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 1) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
             assertEquals(null, useCase.observe(transparentOnly).first())
         }
 
@@ -262,7 +262,7 @@ class GetTPQMinMovableUseCaseTest {
     fun aBalanceChangeAsksTheSdkAgainForTheSameSources() =
         runTest {
             val synchronizer = tipSynchronizer()
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } returnsMany listOf(Zatoshi(7_000L), Zatoshi(9_000L))
+            coEvery { synchronizer.getTPQMoveFee(any(), any()) } returnsMany listOf(Zatoshi(7_000L), Zatoshi(9_000L))
             val useCase = useCase(synchronizer)
             val requests = MutableSharedFlow<TPQMoveRequest>()
             val seen = mutableListOf<TPQMoveMinimum?>()
@@ -273,13 +273,13 @@ class GetTPQMinMovableUseCaseTest {
 
             requests.emit(TPQMoveRequest(transparentOnly, testPools()))
             requests.emit(TPQMoveRequest(transparentOnly, testPools()))
-            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 1) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
             assertEquals(TPQMoveMinimum(transparentOnly, Zatoshi(60_000L)), seen.last())
 
             requests.emit(TPQMoveRequest(transparentOnly, testPools(transparent = 20_000_000L)))
             job.cancel()
 
-            coVerify(exactly = 2) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 2) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
             assertEquals(TPQMoveMinimum(transparentOnly, Zatoshi(62_000L)), seen.last())
         }
 
@@ -287,16 +287,16 @@ class GetTPQMinMovableUseCaseTest {
     fun aNewRequestCancelsTheLookupInFlight() =
         runTest {
             val synchronizer = tipSynchronizer()
-            val orchardOnly = mapOf(TransactionPool.ORCHARD to PqDraw.All)
+            val orchardOnly = mapOf(TransactionPool.ORCHARD to TPQDraw.All)
             var isFirstCancelled = false
-            coEvery { synchronizer.getPqMoveFee(any(), transparentOnly) } coAnswers {
+            coEvery { synchronizer.getTPQMoveFee(any(), transparentOnly) } coAnswers {
                 try {
                     awaitCancellation()
                 } finally {
                     isFirstCancelled = true
                 }
             }
-            coEvery { synchronizer.getPqMoveFee(any(), orchardOnly) } returns Zatoshi(7_000L)
+            coEvery { synchronizer.getTPQMoveFee(any(), orchardOnly) } returns Zatoshi(7_000L)
             val useCase = useCase(synchronizer)
             val requests = MutableSharedFlow<TPQMoveRequest>()
             val seen = mutableListOf<TPQMoveMinimum?>()
@@ -306,7 +306,7 @@ class GetTPQMinMovableUseCaseTest {
                 }
 
             requests.emit(TPQMoveRequest(transparentOnly, testPools()))
-            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 1) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
             requests.emit(TPQMoveRequest(orchardOnly, testPools()))
             job.cancel()
 
@@ -320,9 +320,9 @@ class GetTPQMinMovableUseCaseTest {
             val tips = MutableStateFlow<BlockHeight?>(BlockHeight.new(REDUCTION_HEIGHT + 10))
             val synchronizer = synchronizerOf(tips)
             var calls = 0
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } coAnswers {
+            coEvery { synchronizer.getTPQMoveFee(any(), any()) } coAnswers {
                 calls++
-                if (calls == 1) throw TransactionEncoderException.PqMigrationNothingSelectedException
+                if (calls == 1) throw TransactionEncoderException.TPQMigrationNothingSelectedException
                 Zatoshi(7_000L)
             }
             val seen = mutableListOf<Zatoshi?>()
@@ -335,7 +335,7 @@ class GetTPQMinMovableUseCaseTest {
             tips.value = BlockHeight.new(REDUCTION_HEIGHT + 11)
             job.cancel()
 
-            coVerify(exactly = 2) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 2) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
             assertEquals(listOf(null, Zatoshi(60_000L)), seen)
         }
 
@@ -344,8 +344,8 @@ class GetTPQMinMovableUseCaseTest {
         runTest {
             val tips = MutableStateFlow<BlockHeight?>(BlockHeight.new(REDUCTION_HEIGHT + 10))
             val synchronizer = synchronizerOf(tips)
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } throws
-                TransactionEncoderException.PqMigrationNotActiveException andThen Zatoshi(7_000L)
+            coEvery { synchronizer.getTPQMoveFee(any(), any()) } throws
+                TransactionEncoderException.TPQMigrationNotActiveException andThen Zatoshi(7_000L)
             val seen = mutableListOf<Zatoshi?>()
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -363,7 +363,7 @@ class GetTPQMinMovableUseCaseTest {
         runTest {
             val tips = MutableStateFlow<BlockHeight?>(BlockHeight.new(REDUCTION_HEIGHT + 10))
             val synchronizer = synchronizerOf(tips)
-            coEvery { synchronizer.getPqMoveFee(any(), any()) } returns Zatoshi(7_000L)
+            coEvery { synchronizer.getTPQMoveFee(any(), any()) } returns Zatoshi(7_000L)
             val seen = mutableListOf<Zatoshi?>()
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -374,7 +374,7 @@ class GetTPQMinMovableUseCaseTest {
             tips.value = BlockHeight.new(REDUCTION_HEIGHT + 12)
             job.cancel()
 
-            coVerify(exactly = 1) { synchronizer.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 1) { synchronizer.getTPQMoveFee(sdkAccount, transparentOnly) }
             assertEquals(listOf<Zatoshi?>(Zatoshi(60_000L)), seen)
         }
 
@@ -386,7 +386,7 @@ class GetTPQMinMovableUseCaseTest {
             assertEquals(Zatoshi(55_000L), useCase.observe().first())
             val tips = MutableStateFlow<BlockHeight?>(null)
             val rebuilt = synchronizerOf(tips)
-            coEvery { rebuilt.getPqMoveFee(any(), any()) } returnsMany listOf(Zatoshi(20_000L), Zatoshi(7_000L))
+            coEvery { rebuilt.getTPQMoveFee(any(), any()) } returnsMany listOf(Zatoshi(20_000L), Zatoshi(7_000L))
             synchronizer.value = rebuilt
             val seen = mutableListOf<Zatoshi?>()
             val job = launch(UnconfinedTestDispatcher(testScheduler)) { useCase.observe(transparentOnly).toList(seen) }
@@ -396,14 +396,14 @@ class GetTPQMinMovableUseCaseTest {
             tips.value = BlockHeight.new(REDUCTION_HEIGHT + 12)
             job.cancel()
 
-            coVerify(exactly = 2) { rebuilt.getPqMoveFee(sdkAccount, transparentOnly) }
+            coVerify(exactly = 2) { rebuilt.getTPQMoveFee(sdkAccount, transparentOnly) }
             assertEquals(listOf<Zatoshi?>(Zatoshi(73_000L), Zatoshi(60_000L)), seen)
         }
 }
 
 private const val REDUCTION_HEIGHT = 4_465_026L
 
-/** The logical actions the SDK charges for spending one PQ coin, as `Zip317.pqCoinSpendFee` reports them. */
+/** The logical actions the SDK charges for spending one PQ coin, as `Zip317.tpqCoinSpendFee` reports them. */
 private const val TPQ_SPEND_ACTIONS = 53L
 
 private const val GRACE_ACTIONS = 2L

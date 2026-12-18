@@ -184,7 +184,7 @@ class AccountDataSourceImpl(
                                             transparentAddress = transparentAddress,
                                             saplingAddress = saplingAddress,
                                             isSelected = isSelected,
-                                            isTPQSpendingEnabled = synchronizer.supportsPqSpending,
+                                            isTPQSpendingEnabled = synchronizer.supportsTPQSpending,
                                         )
                                     },
                                     observeLedgerBinding(sdkAccount),
@@ -531,7 +531,7 @@ class AccountDataSourceImpl(
                     ironwoodBalance = snapshot.balance?.ironwood,
                     transparentBalance = snapshot.balance?.unshielded,
                     isSelected = snapshot.isSelected,
-                    tpqBalance = snapshot.balance?.pqTransparent,
+                    tpqBalance = snapshot.balance?.tpq,
                     isTPQSpendingEnabled = snapshot.isTPQSpendingEnabled,
                 )
             }

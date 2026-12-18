@@ -18,7 +18,7 @@ class ResolveRecipientAddressUseCase(
         return RecipientAddressState.new(
             address = address,
             type = type,
-            isTPQ = type == AddressType.Unified && synchronizer.isPqTransparentAddress(address)
+            isTPQ = type == AddressType.Unified && synchronizer.isTPQAddress(address)
         )
     }
 }

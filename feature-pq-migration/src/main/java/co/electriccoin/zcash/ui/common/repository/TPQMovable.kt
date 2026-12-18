@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.runningFold
  * The amount a move has to reach: what lands in PQ after the move fee must still pay the fee to spend that coin later
  * (MOB-2976, MOB-2974). It is [tpqCoinSpendFee], the fee of spending one PQ coin in full to a transparent address, plus
  * [moveFee], the fee of the move itself, both from the SDK's ZIP 317 rule
- * ([Zip317.pqCoinSpendFee][cash.z.ecc.android.sdk.model.Zip317.pqCoinSpendFee] and
+ * ([Zip317.tpqCoinSpendFee][cash.z.ecc.android.sdk.model.Zip317.tpqCoinSpendFee] and
  * [Zip317.minimumFee][cash.z.ecc.android.sdk.model.Zip317.minimumFee]), so they follow the network and the ZIP 2009
  * fee reduction. Each Select Funds row must reach it on its own (Transparent its balance, Shielded the sum of Sapling,
  * Orchard and Ironwood), so a dust row is not shown; the Home banner needs Transparent alone, or Sapling and Orchard
@@ -54,10 +54,10 @@ fun Flow<BalancePools?>.heldWhileEmpty(): Flow<BalancePools> =
 
 /**
  * One minimum lookup: the [sources] to price and the spendable [balances] they draw from. The balances are part of the
- * request because a source drawn as [PqDraw.All] selects other notes once they change, so the move fee is asked again.
+ * request because a source drawn as [TPQDraw.All] selects other notes once they change, so the move fee is asked again.
  */
 data class TPQMoveRequest(
-    val sources: Map<TransactionPool, PqDraw>,
+    val sources: Map<TransactionPool, TPQDraw>,
     val balances: BalancePools
 )
 
@@ -66,7 +66,7 @@ data class TPQMoveRequest(
  * [isTooLarge] says whether the SDK refused the sources because they would spend too many notes for one transaction.
  */
 data class TPQMoveMinimum(
-    val sources: Map<TransactionPool, PqDraw>,
+    val sources: Map<TransactionPool, TPQDraw>,
     val minimum: Zatoshi?,
     val isTooLarge: Boolean = false
 )
@@ -78,7 +78,7 @@ data class TPQMoveMinimum(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun Flow<TPQMoveRequest>.moveMinimums(
-    lookup: (Map<TransactionPool, PqDraw>) -> Flow<TPQMovePrice>
+    lookup: (Map<TransactionPool, TPQDraw>) -> Flow<TPQMovePrice>
 ): Flow<TPQMoveMinimum?> =
     distinctUntilChanged()
         .flatMapLatest { request ->
@@ -92,9 +92,9 @@ fun Flow<TPQMoveRequest>.moveMinimums(
         }.onStart<TPQMoveMinimum?> { emit(null) }
 
 /** The minimum of [sources] once it is answered for exactly them; null while it is looked up or cannot be priced. */
-fun TPQMoveMinimum?.minimumOf(sources: Map<TransactionPool, PqDraw>): Zatoshi? =
+fun TPQMoveMinimum?.minimumOf(sources: Map<TransactionPool, TPQDraw>): Zatoshi? =
     this?.takeIf { it.sources == sources }?.minimum
 
 /** Whether the SDK refused exactly [sources] as too large for one transaction; false while it is looked up. */
-fun TPQMoveMinimum?.isTooLargeFor(sources: Map<TransactionPool, PqDraw>): Boolean =
+fun TPQMoveMinimum?.isTooLargeFor(sources: Map<TransactionPool, TPQDraw>): Boolean =
     this?.takeIf { it.sources == sources }?.isTooLarge == true

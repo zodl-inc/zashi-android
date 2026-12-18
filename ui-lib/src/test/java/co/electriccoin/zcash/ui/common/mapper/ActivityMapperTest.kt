@@ -40,12 +40,12 @@ class ActivityMapperTest {
     private val overview =
         mockk<TransactionOverview> {
             every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
-            every { pqTransparentReceived } returns null
+            every { tpqReceived } returns null
         }
     private val tpqOverview =
         mockk<TransactionOverview> {
             every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
-            every { pqTransparentReceived } returns Zatoshi(452_280_000)
+            every { tpqReceived } returns Zatoshi(452_280_000)
         }
 
     @Test

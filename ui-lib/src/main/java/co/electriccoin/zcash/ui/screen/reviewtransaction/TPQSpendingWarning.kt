@@ -45,11 +45,10 @@ internal fun Proposal.tpqSpendUse(): TPQSpendUse? =
  * There is no PQ pool in core: PQ coins are transparent-pool coins held at PQ P2SH receivers. A payment proposal of an
  * account derived from the seed spends shielded funds first and then those PQ coins, and takes no legacy transparent
  * coin (those can only be shielded), see `quantum_safe::pq_spend::spend_policy` in the SDK. So the transparent draw of
- * a payment proposal is the PQ draw; [TransactionPool.PQ_TRANSPARENT] is only this app's label for it. Only for
+ * a payment proposal is the PQ draw; [TransactionPool.TPQ] is only this app's label for it. Only for
  * payment proposals: a PQ move draws legacy transparent coins.
  */
-private fun Proposal.drawsTPQFunds() =
-    usesPqTransparentInputs() || amountDrawnFrom(TransactionPool.TRANSPARENT).value > 0L
+private fun Proposal.drawsTPQFunds() = amountDrawnFrom(TransactionPool.TRANSPARENT).value > 0L
 
 /**
  * How a Pay or Swap from ZEC of [amount] would use PQ transparent funds of [account], decided on the input screen when

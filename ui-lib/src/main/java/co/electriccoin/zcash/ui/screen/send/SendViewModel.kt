@@ -400,7 +400,7 @@ class SendViewModel(
                                 error = e.cause?.message ?: e.message ?: "",
                                 reason =
                                     e.recipientRefusalMessage(
-                                        isTPQRecipient = newZecSend.destination is WalletAddress.PqTransparent
+                                        isTPQRecipient = newZecSend.destination is WalletAddress.TPQ
                                     )
                             )
                         }

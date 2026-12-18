@@ -85,7 +85,7 @@ class CreateTPQMigrationProposalUseCase(
                 return
             }
             val synchronizer = synchronizerProvider.getSynchronizer()
-            zashiProposalRepository.setTPQMigrationProposal(synchronizer.proposePqMigration(account, sources))
+            zashiProposalRepository.setTPQMigrationProposal(synchronizer.proposeTPQMigration(account, sources))
             navigationRouter.forward(ReviewTransactionArgs)
         } catch (e: CancellationException) {
             throw e

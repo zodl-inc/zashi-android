@@ -359,7 +359,7 @@ class ActivityMapper {
             data.transaction !is ShieldTransaction
 
     private fun getTransactionValue(data: ActivityData.ByTransaction): StyledStringResource? =
-        data.pqTransparentReceived()?.let {
+        data.tpqReceived()?.let {
             stringRes(it).withStyle(StyledStringStyle(color = StringResourceColor.PRIMARY))
         } ?: getRegularTransactionValue(data)
 
@@ -404,6 +404,6 @@ private fun ActivityData.ByTransaction.isTPQMove() = transaction.isTPQMove(metad
  * The amount that arrived at our PQ transparent address, shown without a minus in every phase of the move, failed
  * included; null when this row is not a PQ move.
  */
-private fun ActivityData.ByTransaction.pqTransparentReceived() = transaction.tpqMoveAmount(metadata)
+private fun ActivityData.ByTransaction.tpqReceived() = transaction.tpqMoveAmount(metadata)
 
 private const val MONTH_THRESHOLD = 30

@@ -1,7 +1,7 @@
 package co.electriccoin.zcash.ui.common.repository
 
 import android.app.Application
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.ServerConnectionMode
 import co.electriccoin.zcash.ui.common.model.zodlAccount
@@ -92,7 +92,7 @@ class FlexaRepositoryImplTest {
                 zodlAccount(
                     shielded = AVAILABLE,
                     shieldedPending = PENDING,
-                    tpq = PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)),
+                    tpq = TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)),
                     isTPQSpendingEnabled = true
                 ).flexaBalances()
             )
@@ -108,7 +108,7 @@ class FlexaRepositoryImplTest {
             assertNotNull(
                 zodlAccount(
                     shielded = AVAILABLE,
-                    tpq = PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L))
+                    tpq = TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L))
                 ).flexaBalances()
             )
 
@@ -118,7 +118,7 @@ class FlexaRepositoryImplTest {
 
     @Test
     fun flexaGetsNothingWhileTheBalancesHaveNotLoaded() {
-        val account = zodlAccount(tpq = PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L))).copy(orchardBalance = null)
+        val account = zodlAccount(tpq = TPQBalance(Zatoshi(TPQ), Zatoshi(0L))).copy(orchardBalance = null)
 
         assertNull(account.flexaBalances())
     }

@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.usecase
 
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.provider.PersistableWalletProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
@@ -19,7 +19,7 @@ class GetTPQBalanceUseCase(
     private val persistableWalletProvider: PersistableWalletProvider,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<PqTransparentBalance?> =
+    fun observe(): Flow<TPQBalance?> =
         accountDataSource.selectedAccount
             .flatMapLatest { account ->
                 if (account == null) {
@@ -27,7 +27,7 @@ class GetTPQBalanceUseCase(
                 } else {
                     synchronizerProvider
                         .rawWalletBalances()
-                        .map { balances -> balances?.get(account.sdkAccount.accountUuid)?.pqTransparent }
+                        .map { balances -> balances?.get(account.sdkAccount.accountUuid)?.tpq }
                         .retainWhileWalletExists(persistableWalletProvider)
                 }
             }

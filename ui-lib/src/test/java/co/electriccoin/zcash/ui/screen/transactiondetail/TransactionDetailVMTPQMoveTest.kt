@@ -64,7 +64,7 @@ class TransactionDetailVMTPQMoveTest {
                 mockk<SendTransaction.Success>(relaxed = true),
                 R.string.transaction_sent,
                 R.drawable.ic_transaction_sent,
-                tpqReceived = null
+                received = null
             )
         }
 
@@ -72,14 +72,14 @@ class TransactionDetailVMTPQMoveTest {
         transaction: SendTransaction,
         title: Int,
         icon: Int,
-        tpqReceived: Zatoshi? = Zatoshi(5_000L),
+        received: Zatoshi? = Zatoshi(5_000L),
     ) {
         every { transaction.id } returns mockk<TransactionId> { every { txIdString() } returns TX_ID }
         every { transaction.amount } returns Zatoshi(10_000L)
         every { transaction.memoCount } returns 0
         every { transaction.overview } returns
             mockk<TransactionOverview>(relaxed = true) {
-                every { pqTransparentReceived } returns tpqReceived
+                every { tpqReceived } returns received
                 every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
             }
         val data =

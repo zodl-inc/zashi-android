@@ -186,7 +186,7 @@ class RequestVM(
         exchangeRateUsd: ExchangeRateState
     ) {
         when (walletAddress) {
-            is WalletAddress.Transparent, is WalletAddress.PqTransparent -> {
+            is WalletAddress.Transparent, is WalletAddress.TPQ -> {
                 onAmountAndMemoDone(
                     walletAddress.address,
                     zip321BuildUriUseCase,

@@ -81,7 +81,7 @@ class CreateFlexaTransactionUseCaseTest {
     }
 
     /**
-     * A Flexa payment to a PQ-only address reaches the proposal typed as [WalletAddress.PqTransparent], so the data
+     * A Flexa payment to a PQ-only address reaches the proposal typed as [WalletAddress.TPQ], so the data
      * source refuses it on mainnet and for a hardware wallet; the refusal ends the payment without a submission.
      */
     @Test
@@ -93,7 +93,7 @@ class CreateFlexaTransactionUseCaseTest {
                 val synchronizer =
                     mockk<Synchronizer> {
                         coEvery { validateAddress(TPQ_ADDRESS) } returns AddressType.Unified
-                        coEvery { isPqTransparentAddress(TPQ_ADDRESS) } returns true
+                        coEvery { isTPQAddress(TPQ_ADDRESS) } returns true
                     }
                 val send = slot<ZecSend>()
                 val proposals =
@@ -117,7 +117,7 @@ class CreateFlexaTransactionUseCaseTest {
                     context = mockk<Context> { every { resources.configuration } returns mockk() },
                 ).invoke(Result.success(transaction))
 
-                assertIs<WalletAddress.PqTransparent>(send.captured.destination)
+                assertIs<WalletAddress.TPQ>(send.captured.destination)
                 assertEquals(TPQ_ADDRESS, send.captured.destination.address)
                 coVerify(exactly = 0) { proposals.submit() }
             } finally {

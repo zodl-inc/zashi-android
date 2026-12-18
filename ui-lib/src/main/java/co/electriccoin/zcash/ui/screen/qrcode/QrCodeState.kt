@@ -55,7 +55,7 @@ sealed class QrCodeState {
                 onAddressCopy: (String) -> Unit,
                 onBack: () -> Unit,
             ): Prepared {
-                val isTPQ = walletAddress is WalletAddress.PqTransparent
+                val isTPQ = walletAddress is WalletAddress.TPQ
                 return Prepared(
                     title = title,
                     formatterAddress =

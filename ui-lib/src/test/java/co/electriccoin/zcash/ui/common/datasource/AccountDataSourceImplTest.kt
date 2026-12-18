@@ -5,7 +5,7 @@ import cash.z.ecc.android.sdk.ledger.LedgerAccountPairing
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.UnifiedAddressRequest
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -76,9 +76,9 @@ class AccountDataSourceImplTest {
     ): AccountDataSourceImpl {
         val synchronizer =
             mockk<Synchronizer> {
-                every { supportsPqSpending } returns false
+                every { supportsTPQSpending } returns false
                 every { accountsFlow } returns MutableStateFlow(listOf(sdkAccount))
-                every { supportsPqSpending } returns false
+                every { supportsTPQSpending } returns false
                 every { this@mockk.walletBalances } returns walletBalances
                 coEvery { getCustomUnifiedAddress(any(), capture(addressRequests)) } returns "unified-address"
                 coEvery { getTransparentAddress(any()) } returns "transparent-address"
@@ -247,7 +247,7 @@ class AccountDataSourceImplTest {
                 ironwoodBalance = null,
                 transparentBalance = null,
                 isSelected = true,
-                tpqBalance = PqTransparentBalance.ZERO,
+                tpqBalance = TPQBalance.ZERO,
             )
         val keystone =
             KeystoneAccount(
@@ -498,7 +498,7 @@ class AccountDataSourceImplTest {
                     ironwoodBalance = null,
                     transparentBalance = null,
                     isSelected = false,
-                    tpqBalance = PqTransparentBalance.ZERO,
+                    tpqBalance = TPQBalance.ZERO,
                 )
 
             dataSource(synchronizer, ledgerAccountBindingProvider).deleteAccount(zashi)

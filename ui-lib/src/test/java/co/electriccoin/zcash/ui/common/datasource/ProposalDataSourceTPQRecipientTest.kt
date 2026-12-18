@@ -61,7 +61,7 @@ class ProposalDataSourceTPQRecipientTest {
 
             val result = dataSource(synchronizer).createProposal(account, tpqSend())
 
-            assertIs<WalletAddress.PqTransparent>(result.destination)
+            assertIs<WalletAddress.TPQ>(result.destination)
             coVerify(exactly = 1) { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) }
         }
 
@@ -88,7 +88,7 @@ class ProposalDataSourceTPQRecipientTest {
 
             val result = dataSource(synchronizer).createProposal(account, tpqSend())
 
-            assertIs<WalletAddress.PqTransparent>(result.destination)
+            assertIs<WalletAddress.TPQ>(result.destination)
             coVerify(exactly = 1) { synchronizer.proposeTransfer(any(), RECIPIENT, any(), "", bound) }
         }
 
@@ -99,13 +99,13 @@ class ProposalDataSourceTPQRecipientTest {
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val uri = "zcash:$address?amount=1.5"
             coEvery { synchronizer.validateAddress(address) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(address) } returns true
+            coEvery { synchronizer.isTPQAddress(address) } returns true
             coEvery { synchronizer.proposeFulfillingPaymentUri(any(), any(), bound) } returns
                 proposalPaying(Zatoshi(150_000_000L))
 
             val result = dataSource(synchronizer).createZip321Proposal(account, uri)
 
-            assertIs<WalletAddress.PqTransparent>(result.destination)
+            assertIs<WalletAddress.TPQ>(result.destination)
         }
 
     @Test
@@ -114,7 +114,7 @@ class ProposalDataSourceTPQRecipientTest {
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Mainnet }
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             coEvery { synchronizer.validateAddress(address) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(address) } returns true
+            coEvery { synchronizer.isTPQAddress(address) } returns true
 
             val thrown =
                 assertFailsWith<TransactionProposalNotCreatedException> {
@@ -133,7 +133,7 @@ class ProposalDataSourceTPQRecipientTest {
     fun aTPQOnlyRecipientTypedAsUnifiedIsRefusedForALedgerAccountBeforeTheSdkIsAsked() =
         runBlocking {
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Mainnet }
-            coEvery { synchronizer.isPqTransparentAddress(RECIPIENT) } returns true
+            coEvery { synchronizer.isTPQAddress(RECIPIENT) } returns true
             val dataSource = dataSource(synchronizer)
 
             val refusals =
@@ -159,7 +159,7 @@ class ProposalDataSourceTPQRecipientTest {
     fun aTPQOnlyRecipientTypedAsUnifiedIsRefusedForAKeystoneAccountOnTestnet() =
         runBlocking {
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Testnet }
-            coEvery { synchronizer.isPqTransparentAddress(RECIPIENT) } returns true
+            coEvery { synchronizer.isTPQAddress(RECIPIENT) } returns true
             val keystoneAccount =
                 mockk<KeystoneAccount> {
                     every { sdkAccount } returns mockk(relaxed = true)
@@ -185,7 +185,7 @@ class ProposalDataSourceTPQRecipientTest {
                 }
             val synchronizer = sdkSynchronizer { every { network } returns ZcashNetwork.Mainnet }
             coEvery { synchronizer.validateAddress(VAULT) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(VAULT) } returns true
+            coEvery { synchronizer.isTPQAddress(VAULT) } returns true
 
             val thrown =
                 assertFailsWith<TransactionProposalNotCreatedException> {
@@ -202,7 +202,7 @@ class ProposalDataSourceTPQRecipientTest {
     /** A synchronizer for which no address is PQ-only, unless the test stubs one later. */
     private fun sdkSynchronizer(block: Synchronizer.() -> Unit = {}): Synchronizer =
         mockk {
-            coEvery { isPqTransparentAddress(any()) } returns false
+            coEvery { isTPQAddress(any()) } returns false
             block()
         }
 
@@ -223,7 +223,7 @@ class ProposalDataSourceTPQRecipientTest {
 
     private suspend fun tpqSend(): ZecSend =
         ZecSend(
-            destination = WalletAddress.PqTransparent.new(RECIPIENT),
+            destination = WalletAddress.TPQ.new(RECIPIENT),
             amount = Zatoshi(AMOUNT),
             memo = Memo(""),
             proposal = null

@@ -11,7 +11,7 @@ import co.electriccoin.zcash.ui.design.util.stringRes
 
 /**
  * The smallest amount a payment to a PQ-only recipient (one paid through a post-quantum ZIP 333 output, see
- * [cash.z.ecc.android.sdk.Synchronizer.isPqTransparentAddress]) can carry: the post-quantum dust threshold of ZIP 273.
+ * [cash.z.ecc.android.sdk.Synchronizer.isTPQAddress]) can carry: the post-quantum dust threshold of ZIP 273.
  * The SDK refuses a smaller one with `ProposalInvalidAmountException`.
  */
 const val TPQ_MIN_ZATOSHI = 57L
@@ -70,11 +70,11 @@ class TPQRecipientRefusedException(
  * or a PQ-only one.
  */
 fun WalletAddress.isTransparentLike(): Boolean =
-    this is WalletAddress.Transparent || this is WalletAddress.PqTransparent
+    this is WalletAddress.Transparent || this is WalletAddress.TPQ
 
 /**
  * The typed [WalletAddress] of [address], whose type is [type], or null for an invalid one. A unified address that is
- * PQ-only ([Synchronizer.isPqTransparentAddress]) becomes a [WalletAddress.PqTransparent], so it is refused and
+ * PQ-only ([Synchronizer.isTPQAddress]) becomes a [WalletAddress.TPQ], so it is refused and
  * reviewed as the transparent-like recipient it is.
  */
 suspend fun Synchronizer.walletAddressOf(address: String, type: AddressType): WalletAddress? =
@@ -93,8 +93,8 @@ suspend fun Synchronizer.walletAddressOf(address: String): WalletAddress? =
     walletAddressOf(address, validateAddress(address))
 
 private suspend fun Synchronizer.unifiedOrTPQ(address: String): WalletAddress =
-    if (isPqTransparentAddress(address)) {
-        WalletAddress.PqTransparent.new(address)
+    if (isTPQAddress(address)) {
+        WalletAddress.TPQ.new(address)
     } else {
         WalletAddress.Unified.new(address)
     }

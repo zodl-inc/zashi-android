@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.screen.qrcode
 
 import androidx.navigation.NavBackStackEntry
 import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.WalletAddress
 import co.electriccoin.zcash.ui.BaseNavigationCommand
 import co.electriccoin.zcash.ui.NavigationCommand
@@ -124,7 +124,7 @@ class QrCodeVMTest {
             val vm = startedVm(addressType = ReceiveAddressType.TPQ, tpqAddress = "tu1pqaddress")
 
             val state = assertIs<QrCodeState.Prepared>(vm.state.value)
-            assertIs<WalletAddress.PqTransparent>(state.walletAddress)
+            assertIs<WalletAddress.TPQ>(state.walletAddress)
             assertEquals(
                 StringResource.ByResource(R.string.pqMigration_qr_limitedSupport, emptyList()),
                 state.warning
@@ -260,7 +260,7 @@ class QrCodeVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            tpqBalance = PqTransparentBalance.ZERO,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystoneAccount() =

@@ -82,7 +82,7 @@ class SendViewModelRecipientRefusalTest {
 
     private fun invalidAmount() = TransactionEncoderException.ProposalInvalidAmountException(RuntimeException("raw"))
 
-    private suspend fun tpqSend() = ZecSend(WalletAddress.PqTransparent.new(ADDRESS), Zatoshi(0L), Memo(""), null)
+    private suspend fun tpqSend() = ZecSend(WalletAddress.TPQ.new(ADDRESS), Zatoshi(0L), Memo(""), null)
 
     private fun StringResource?.byResource(): StringResource.ByResource = assertIs<StringResource.ByResource>(this)
 

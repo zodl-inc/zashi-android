@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.common.model
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import io.mockk.every
 import io.mockk.mockk
@@ -89,7 +89,7 @@ class LedgerAccountTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = false,
-            tpqBalance = PqTransparentBalance.ZERO,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystone() =

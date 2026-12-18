@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common
 
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
@@ -32,7 +32,7 @@ fun spendablePoolsOf(pools: BalancePools? = testPools()) =
     mockk<GetSpendableBalancePoolsUseCase> { every { observe() } returns flowOf(pools) }
 
 /**
- * What a PQ coin costs to spend (`Zip317.pqCoinSpendFee`, 53,000) plus the move fee (`Zip317.minimumFee`, 2,000) since
+ * What a PQ coin costs to spend (`Zip317.tpqCoinSpendFee`, 53,000) plus the move fee (`Zip317.minimumFee`, 2,000) since
  * ZIP 2009.
  */
 val TEST_MIN_MOVABLE = Zatoshi(55_000L)
@@ -75,9 +75,9 @@ private fun moveMinimumFor(
  */
 fun minMovableRefusing(
     minMovable: Zatoshi,
-    isTooLarge: (Map<TransactionPool, PqDraw>) -> Boolean
+    isTooLarge: (Map<TransactionPool, TPQDraw>) -> Boolean
 ) = minMovableFrom(flowOf(minMovable)).also { useCase ->
-    fun priceOf(sources: Map<TransactionPool, PqDraw>): TPQMovePrice =
+    fun priceOf(sources: Map<TransactionPool, TPQDraw>): TPQMovePrice =
         when {
             sources.isEmpty() -> TPQMovePrice.Unpriced
             isTooLarge(sources) -> TPQMovePrice.TooLarge
@@ -91,4 +91,4 @@ fun minMovableRefusing(
     }
 }
 
-private typealias Sources = Map<TransactionPool, PqDraw>
+private typealias Sources = Map<TransactionPool, TPQDraw>

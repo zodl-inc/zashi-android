@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
@@ -17,7 +17,7 @@ class TPQSelectionTest {
         val selection = TPQSelection()
 
         assertEquals(Zatoshi(100_000L), selection.total(balances, TEST_MIN_MOVABLE))
-        assertEquals(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), selection.toSources(balances, TEST_MIN_MOVABLE))
+        assertEquals(mapOf(TransactionPool.TRANSPARENT to TPQDraw.All), selection.toSources(balances, TEST_MIN_MOVABLE))
     }
 
     @Test
@@ -26,9 +26,9 @@ class TPQSelectionTest {
 
         assertEquals(
             mapOf(
-                TransactionPool.TRANSPARENT to PqDraw.All,
-                TransactionPool.ORCHARD to PqDraw.All,
-                TransactionPool.SAPLING to PqDraw.All
+                TransactionPool.TRANSPARENT to TPQDraw.All,
+                TransactionPool.ORCHARD to TPQDraw.All,
+                TransactionPool.SAPLING to TPQDraw.All
             ),
             selection.toSources(balances, TEST_MIN_MOVABLE)
         )
@@ -59,7 +59,7 @@ class TPQSelectionTest {
             )
 
         assertEquals(
-            mapOf(TransactionPool.ORCHARD to PqDraw.Amount(Zatoshi(500_000L)), TransactionPool.SAPLING to PqDraw.All),
+            mapOf(TransactionPool.ORCHARD to TPQDraw.Amount(Zatoshi(500_000L)), TransactionPool.SAPLING to TPQDraw.All),
             selection.toSources(balances, TEST_MIN_MOVABLE)
         )
     }
@@ -100,7 +100,7 @@ class TPQSelectionTest {
         assertEquals(false, selection.movesTransparent(dustTransparent, TEST_MIN_MOVABLE))
         assertEquals(Zatoshi(3_000_000L), selection.total(dustTransparent, TEST_MIN_MOVABLE))
         assertEquals(
-            mapOf(TransactionPool.ORCHARD to PqDraw.All),
+            mapOf(TransactionPool.ORCHARD to TPQDraw.All),
             selection.toSources(dustTransparent, TEST_MIN_MOVABLE)
         )
     }
@@ -143,7 +143,7 @@ class TPQSelectionTest {
         val selection = repository.selection.value
         assertEquals(emptyMap(), selection.customAmounts)
         assertEquals(
-            mapOf(TransactionPool.ORCHARD to PqDraw.All, TransactionPool.IRONWOOD to PqDraw.All),
+            mapOf(TransactionPool.ORCHARD to TPQDraw.All, TransactionPool.IRONWOOD to TPQDraw.All),
             selection.toSources(withIronwood, TEST_MIN_MOVABLE)
         )
     }

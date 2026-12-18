@@ -147,9 +147,8 @@ class SwapQuoteVMTPQSpendWarningTest {
                 memo = Memo(""),
                 proposal =
                     mockk<Proposal> {
-                        every { usesPqTransparentInputs() } returns (tpqDrawn > 0L)
                         every { amountDrawnFrom(any()) } returns Zatoshi(0L)
-                        every { amountDrawnFrom(TransactionPool.PQ_TRANSPARENT) } returns Zatoshi(tpqDrawn)
+                        every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(tpqDrawn)
                     },
                 quote = quote,
             )

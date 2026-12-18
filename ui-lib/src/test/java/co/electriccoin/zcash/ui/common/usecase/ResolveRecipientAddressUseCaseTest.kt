@@ -26,7 +26,7 @@ class ResolveRecipientAddressUseCaseTest {
     fun aTPQOnlyUnifiedAddressIsResolvedAsTPQ() =
         runTest {
             coEvery { wallet.validateAddress(TPQ) } returns AddressType.Unified
-            coEvery { wallet.isPqTransparentAddress(TPQ) } returns true
+            coEvery { wallet.isTPQAddress(TPQ) } returns true
 
             assertEquals(RecipientAddressState(TPQ, AddressType.Unified, isTPQ = true), useCase(TPQ))
         }
@@ -35,7 +35,7 @@ class ResolveRecipientAddressUseCaseTest {
     fun anOrdinaryUnifiedAddressIsNotTPQ() =
         runTest {
             coEvery { wallet.validateAddress(UA) } returns AddressType.Unified
-            coEvery { wallet.isPqTransparentAddress(UA) } returns false
+            coEvery { wallet.isTPQAddress(UA) } returns false
 
             assertEquals(RecipientAddressState(UA, AddressType.Unified, isTPQ = false), useCase(UA))
         }
@@ -46,7 +46,7 @@ class ResolveRecipientAddressUseCaseTest {
             coEvery { wallet.validateAddress(T_ADDRESS) } returns AddressType.Transparent
 
             assertEquals(RecipientAddressState(T_ADDRESS, AddressType.Transparent), useCase(T_ADDRESS))
-            coVerify(exactly = 0) { wallet.isPqTransparentAddress(any()) }
+            coVerify(exactly = 0) { wallet.isTPQAddress(any()) }
         }
 }
 

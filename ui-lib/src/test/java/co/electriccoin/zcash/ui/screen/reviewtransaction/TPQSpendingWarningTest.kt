@@ -1,8 +1,8 @@
 package co.electriccoin.zcash.ui.screen.reviewtransaction
 
 import cash.z.ecc.android.sdk.model.Memo
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
 import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -30,9 +30,7 @@ class TPQSpendingWarningTest {
         ironwood: Long = 0L,
         transparent: Long = 0L,
     ) = mockk<Proposal> {
-        every { usesPqTransparentInputs() } returns (tpq > 0L)
-        every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(transparent)
-        every { amountDrawnFrom(TransactionPool.PQ_TRANSPARENT) } returns Zatoshi(tpq)
+        every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(transparent + tpq)
         every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(orchard)
         every { amountDrawnFrom(TransactionPool.SAPLING) } returns Zatoshi(sapling)
         every { amountDrawnFrom(TransactionPool.IRONWOOD) } returns Zatoshi(ironwood)
@@ -194,7 +192,7 @@ class TPQSpendingWarningTest {
         isTPQSpendingEnabled: Boolean = false
     ) = zodlAccount(
         shielded,
-        tpq = PqTransparentBalance(spendable = Zatoshi(tpq), pending = Zatoshi(0L)),
+        tpq = TPQBalance(spendable = Zatoshi(tpq), pending = Zatoshi(0L)),
         isTPQSpendingEnabled = isTPQSpendingEnabled
     )
 }

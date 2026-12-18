@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.common.model
 
 import androidx.annotation.DrawableRes
 import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
@@ -235,10 +235,10 @@ data class ZodlAccount(
     override val transparentBalance: Zatoshi?,
     override val isSelected: Boolean,
     /** The funds at the account's PQ transparent address; null while they have not loaded. */
-    val tpqBalance: PqTransparentBalance?,
+    val tpqBalance: TPQBalance?,
     /**
      * Whether payments may spend the PQ transparent funds, so the spendable value of Send, Pay and Swap includes them.
-     * It is `Synchronizer.supportsPqSpending`, true on the SDK's synchronizers: payments select PQ coins after the
+     * It is `Synchronizer.supportsTPQSpending`, true on the SDK's synchronizers: payments select PQ coins after the
      * shielded funds and are signed with the seed. Send max and shielding never include them.
      */
     val isTPQSpendingEnabled: Boolean = false,

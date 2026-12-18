@@ -59,7 +59,7 @@ class GetBalancePoolsUseCase(
                                 val sapling = balance.sapling.total + balance.sapling.locked
                                 val ironwood = balance.ironwood.total + balance.ironwood.locked
                                 val transparent = balance.unshielded
-                                val tpq = balance.pqTransparent.total
+                                val tpq = balance.tpq.total
                                 BalancePools(
                                     total = orchard + sapling + transparent + ironwood + tpq,
                                     orchard = orchard,

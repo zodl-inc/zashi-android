@@ -146,7 +146,7 @@ class SwapQuoteFailureNavigationTest {
         val synchronizer =
             mockk<Synchronizer> {
                 coEvery { validateAddress(any()) } returns AddressType.Unified
-                coEvery { isPqTransparentAddress(any()) } returns false
+                coEvery { isTPQAddress(any()) } returns false
             }
         return createSwapProposalUseCase(
             navigationRouter = router,

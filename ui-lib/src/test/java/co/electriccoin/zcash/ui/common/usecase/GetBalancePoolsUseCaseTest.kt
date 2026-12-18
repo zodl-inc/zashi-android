@@ -4,7 +4,7 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
@@ -48,7 +48,7 @@ class GetBalancePoolsUseCaseTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            tpqBalance = PqTransparentBalance.ZERO,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun balancesFor(
@@ -110,7 +110,7 @@ class GetBalancePoolsUseCaseTest {
         runTest {
             val balance =
                 balancesFor(accountAUuid, available = 500_000L).getValue(accountAUuid).copy(
-                    pqTransparent = PqTransparentBalance(spendable = Zatoshi(200_000L), pending = Zatoshi(30_000L))
+                    tpq = TPQBalance(spendable = Zatoshi(200_000L), pending = Zatoshi(30_000L))
                 )
             val synchronizer =
                 mockk<Synchronizer> {

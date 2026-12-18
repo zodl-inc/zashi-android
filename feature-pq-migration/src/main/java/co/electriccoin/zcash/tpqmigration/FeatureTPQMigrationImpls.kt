@@ -81,7 +81,7 @@ class TPQMigrationEntryImpl(
     /** Disabled builds and accounts without their own spending key never touch the synchronizer. */
     override suspend fun getTPQAddress(account: WalletAccount): String? =
         if (isEnabled && account is ZodlAccount) {
-            synchronizerProvider.getSynchronizer().getPqTransparentAddress(account.sdkAccount)
+            synchronizerProvider.getSynchronizer().getTPQAddress(account.sdkAccount)
         } else {
             null
         }
@@ -117,7 +117,7 @@ class TPQMigrationEntryImpl(
             isTPQMovePending.observe(),
         ) { isTPQAccount, balance, dismissed, minMovable, isMovePending ->
             if (!isTPQAccount || balance == null || dismissed == true) return@combine false
-            val hasTPQFunds = balance.pqTransparent.spendable.value > 0L
+            val hasTPQFunds = balance.tpq.spendable.value > 0L
             !hasTPQFunds && !isMovePending && balance.isConfirmed() && balance.hasMovableFunds(minMovable)
         }.distinctUntilChanged()
 

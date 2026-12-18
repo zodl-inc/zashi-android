@@ -473,7 +473,7 @@ fun SendButton(
 
                                         AddressType.Unified -> {
                                             if (recipientAddressState.isTPQ) {
-                                                WalletAddress.PqTransparent.new(recipientAddressState.address)
+                                                WalletAddress.TPQ.new(recipientAddressState.address)
                                             } else {
                                                 WalletAddress.Unified.new(recipientAddressState.address)
                                             }

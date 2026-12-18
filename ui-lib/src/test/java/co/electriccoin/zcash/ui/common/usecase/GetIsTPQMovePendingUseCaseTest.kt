@@ -22,20 +22,20 @@ class GetIsTPQMovePendingUseCaseTest {
     @Test
     fun aPendingSendToTheTPQAddressIsAPendingMove() =
         runTest {
-            assertEquals(true, observe(listOf(pending(tpqReceived = Zatoshi(5L)))))
+            assertEquals(true, observe(listOf(pending(received = Zatoshi(5L)))))
         }
 
     @Test
     fun aPendingSwapToTheTPQAddressIsNoMove() =
         runTest {
-            assertEquals(false, observe(listOf(pending(tpqReceived = Zatoshi(5L))), swap = mockk()))
+            assertEquals(false, observe(listOf(pending(received = Zatoshi(5L))), swap = mockk()))
         }
 
     @Test
     fun aConfirmedMoveOrAPendingSendElsewhereIsNoPendingMoveAndNeedsNoMetadata() =
         runTest {
             val metadata = metadataRepository(swap = null)
-            val transactions = listOf(confirmed(tpqReceived = Zatoshi(5L)), pending(tpqReceived = null))
+            val transactions = listOf(confirmed(received = Zatoshi(5L)), pending(received = null))
 
             assertEquals(false, useCase(transactions, metadata).observe().first())
             verify(exactly = 0) { metadata.observeTransactionMetadata(any()) }
@@ -66,14 +66,14 @@ class GetIsTPQMovePendingUseCaseTest {
             every { observeTransactionMetadata(any()) } returns flowOf(TransactionMetadata(false, false, null, swap))
         }
 
-    private fun overview(tpqReceived: Zatoshi?) =
-        mockk<TransactionOverview> { every { pqTransparentReceived } returns tpqReceived }
+    private fun overview(received: Zatoshi?) =
+        mockk<TransactionOverview> { every { tpqReceived } returns received }
 
-    private fun pending(tpqReceived: Zatoshi?) =
-        SendTransaction.Pending(ID, Zatoshi(10L), null, 0, null, emptyList(), overview(tpqReceived), null)
+    private fun pending(received: Zatoshi?) =
+        SendTransaction.Pending(ID, Zatoshi(10L), null, 0, null, emptyList(), overview(received), null)
 
-    private fun confirmed(tpqReceived: Zatoshi?) =
-        SendTransaction.Success(ID, Zatoshi(10L), null, 0, null, emptyList(), overview(tpqReceived), null)
+    private fun confirmed(received: Zatoshi?) =
+        SendTransaction.Success(ID, Zatoshi(10L), null, 0, null, emptyList(), overview(received), null)
 }
 
 private const val TRANSACTION_ID_SIZE = 32

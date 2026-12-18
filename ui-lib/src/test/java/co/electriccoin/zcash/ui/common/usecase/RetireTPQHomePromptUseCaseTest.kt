@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.usecase
 
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.WalletAccount
@@ -32,8 +32,8 @@ class RetireTPQHomePromptUseCaseTest {
 
             coVerify(exactly = 0) { store.store(any()) }
 
-            account.value = zodlAccount(tpq = PqTransparentBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L)))
-            account.value = zodlAccount(tpq = PqTransparentBalance(spendable = Zatoshi(7L), pending = Zatoshi(0L)))
+            account.value = zodlAccount(tpq = TPQBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L)))
+            account.value = zodlAccount(tpq = TPQBalance(spendable = Zatoshi(7L), pending = Zatoshi(0L)))
 
             coVerify(exactly = 1) { store.store(true) }
             assertTrue(job.isCompleted)
@@ -46,7 +46,7 @@ class RetireTPQHomePromptUseCaseTest {
             val store = store(dismissed = null)
             val job = launch { useCase(account, store)() }
 
-            account.value = zodlAccount(tpq = PqTransparentBalance(spendable = Zatoshi(0L), pending = Zatoshi(5L)))
+            account.value = zodlAccount(tpq = TPQBalance(spendable = Zatoshi(0L), pending = Zatoshi(5L)))
 
             coVerify(exactly = 0) { store.store(any()) }
             job.cancel()
@@ -57,7 +57,7 @@ class RetireTPQHomePromptUseCaseTest {
         runTest(UnconfinedTestDispatcher()) {
             val account =
                 MutableStateFlow<WalletAccount?>(
-                    zodlAccount(tpq = PqTransparentBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L)))
+                    zodlAccount(tpq = TPQBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L)))
                 )
             val store = store(dismissed = true)
 

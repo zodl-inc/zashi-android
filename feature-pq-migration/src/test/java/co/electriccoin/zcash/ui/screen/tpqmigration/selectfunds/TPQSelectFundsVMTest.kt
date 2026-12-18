@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds
 
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -282,7 +282,7 @@ class TPQSelectFundsVMTest {
             assertEquals(stringRes(Zatoshi(100_000_000L)), ticked.total)
             val pools = testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L, sapling = 0L)
             assertEquals(
-                mapOf(TransactionPool.ORCHARD to PqDraw.All),
+                mapOf(TransactionPool.ORCHARD to TPQDraw.All),
                 repository.selection.value.toSources(pools, TEST_MIN_MOVABLE)
             )
         }
@@ -390,7 +390,7 @@ class TPQSelectFundsVMTest {
 
             assertTrue(state.transparent().isChecked)
             assertFalse(state.reviewButton.isEnabled)
-            verify { getTPQMinMovable.observePrice(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
+            verify { getTPQMinMovable.observePrice(mapOf(TransactionPool.TRANSPARENT to TPQDraw.All), any()) }
         }
 
     @Test
@@ -420,7 +420,7 @@ class TPQSelectFundsVMTest {
                     repository,
                     spendablePoolsOf(),
                     createProposal,
-                    minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == PqDraw.All }
+                    minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == TPQDraw.All }
                 )
             val tooLarge = stringRes(R.string.pqMigration_selectFunds_tooLarge)
             val before = stateOf(vm)
@@ -443,7 +443,7 @@ class TPQSelectFundsVMTest {
                     repository,
                     spendablePoolsOf(),
                     createProposal,
-                    minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == PqDraw.All }
+                    minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == TPQDraw.All }
                 )
             val tooLarge = stringRes(R.string.pqMigration_selectFunds_tooLarge)
             stateOf(vm).shielded().onClick()
@@ -459,7 +459,7 @@ class TPQSelectFundsVMTest {
     @Test
     fun anAnswerForTheOldSourcesIsIgnoredOnceTheSelectionChanges() =
         runTest(UnconfinedTestDispatcher()) {
-            val transparentOnly = mapOf(TransactionPool.TRANSPARENT to PqDraw.All)
+            val transparentOnly = mapOf(TransactionPool.TRANSPARENT to TPQDraw.All)
             val vm =
                 TPQSelectFundsVM(
                     router,

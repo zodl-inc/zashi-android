@@ -802,7 +802,7 @@ class RequestSwapQuoteUseCaseTest {
         val synchronizer =
             mockk<Synchronizer> {
                 coEvery { validateAddress(any()) } returns AddressType.Unified
-                coEvery { isPqTransparentAddress(any()) } returns false
+                coEvery { isTPQAddress(any()) } returns false
             }
         val synchronizerProvider = mockk<SynchronizerProvider> { coEvery { getSynchronizer() } returns synchronizer }
         coEvery { accountDataSource.requestNextShieldedAddress() } returns shieldedAddress

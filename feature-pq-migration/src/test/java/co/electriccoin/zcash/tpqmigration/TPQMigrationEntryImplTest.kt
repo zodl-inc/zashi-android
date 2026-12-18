@@ -3,7 +3,7 @@ package co.electriccoin.zcash.tpqmigration
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountBalance
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -49,7 +49,7 @@ class TPQMigrationEntryImplTest {
     private val selection = TPQMigrationSelectionRepositoryImpl()
     private val sdkAccount = mockk<Account>()
     private val fakeSynchronizer =
-        mockk<Synchronizer> { coEvery { getPqTransparentAddress(any()) } returns TPQ_ADDRESS }
+        mockk<Synchronizer> { coEvery { getTPQAddress(any()) } returns TPQ_ADDRESS }
 
     private fun wallet(available: Long = 0L, pending: Long = 0L) =
         WalletBalance(Zatoshi(available), Zatoshi(pending), Zatoshi(0L))
@@ -65,7 +65,7 @@ class TPQMigrationEntryImplTest {
     private fun entry(
         account: WalletAccount = zodl(),
         pools: BalancePools = testPools(),
-        tpq: PqTransparentBalance? = PqTransparentBalance(Zatoshi(7L), Zatoshi(3L)),
+        tpq: TPQBalance? = TPQBalance(Zatoshi(7L), Zatoshi(3L)),
         isAvailable: Boolean = true,
         accountBalance: AccountBalance? = balance(),
         dismissed: Boolean? = null,
@@ -106,7 +106,7 @@ class TPQMigrationEntryImplTest {
         runBlocking<Unit> {
             selection.onShieldedToggled()
 
-            entry(tpq = PqTransparentBalance(Zatoshi(7L), Zatoshi(3L))).navigateToTPQMigration()
+            entry(tpq = TPQBalance(Zatoshi(7L), Zatoshi(3L))).navigateToTPQMigration()
 
             verify(exactly = 1) { router.replace(TPQSelectFundsArgs) }
             verify(exactly = 0) { router.replace(TPQAnnouncementArgs) }
@@ -117,7 +117,7 @@ class TPQMigrationEntryImplTest {
     @Test
     fun theMoreRowAndTheTileOpenTheAnnouncementWhileTheTPQBalanceIsZero() =
         runBlocking<Unit> {
-            entry(tpq = PqTransparentBalance(Zatoshi(0L), Zatoshi(0L))).navigateToTPQMigration()
+            entry(tpq = TPQBalance(Zatoshi(0L), Zatoshi(0L))).navigateToTPQMigration()
 
             verify(exactly = 1) { router.replace(TPQAnnouncementArgs) }
             verify(exactly = 0) { router.replace(TPQSelectFundsArgs) }
@@ -142,7 +142,7 @@ class TPQMigrationEntryImplTest {
     fun theAddressComesFromTheSynchronizerForAZodlAccount() =
         runBlocking<Unit> {
             assertEquals(TPQ_ADDRESS, entry().getTPQAddress(zodl()))
-            coVerify(exactly = 1) { fakeSynchronizer.getPqTransparentAddress(sdkAccount) }
+            coVerify(exactly = 1) { fakeSynchronizer.getTPQAddress(sdkAccount) }
         }
 
     @Test
@@ -176,7 +176,7 @@ class TPQMigrationEntryImplTest {
                     wallet(310_000_000L),
                     wallet(),
                     Zatoshi(10_000_000L),
-                    PqTransparentBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L))
+                    TPQBalance(spendable = Zatoshi(5L), pending = Zatoshi(0L))
                 )
 
             val isVisible = entry(accountBalance = withTPQ, bannerStore = store).observeIsHomePromptVisible().first()
@@ -414,7 +414,7 @@ class TPQMigrationEntryImplTest {
                     assertNull(entry.observeMoveState().first(), "move state for $account")
                     assertEquals(false, entry.observeIsHomePromptVisible().first(), "prompt for $account")
                 }
-            coVerify(exactly = 0) { fakeSynchronizer.getPqTransparentAddress(any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.getTPQAddress(any()) }
         }
 
     private companion object {

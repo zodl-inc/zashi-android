@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.BlockHeight
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZcashNetwork
@@ -77,12 +77,12 @@ private data class KnownFees(
  * before ZIP 2009, so Review is held disabled rather than enabled and then taken away.
  *
  * [observe] with sources is the minimum of one exact move: the PQ coin spend fee plus the SDK's
- * [getPqMoveFee][cash.z.ecc.android.sdk.Synchronizer.getPqMoveFee] for those sources.
+ * [getTPQMoveFee][cash.z.ecc.android.sdk.Synchronizer.getTPQMoveFee] for those sources.
  */
 class GetTPQMinMovableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
     private val accountDataSource: AccountDataSource,
-    private val tpqCoinSpendFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::pqCoinSpendFee,
+    private val tpqCoinSpendFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::tpqCoinSpendFee,
     private val minimumFee: suspend (ZcashNetwork, BlockHeight) -> Zatoshi = Zip317::minimumFee,
 ) {
     @Volatile
@@ -110,10 +110,10 @@ class GetTPQMinMovableUseCase(
      * the move is not active or the wallet must sync first, the move fee is the ZIP 317 minimum fee, as for [observe].
      * Null when there is nothing to move or the SDK cannot price the move, which keeps the move disabled.
      */
-    fun observe(sources: Map<TransactionPool, PqDraw>): Flow<Zatoshi?> = observe(sources, observeFees())
+    fun observe(sources: Map<TransactionPool, TPQDraw>): Flow<Zatoshi?> = observe(sources, observeFees())
 
     /** [observe] of [sources], with the reason when the move cannot be priced: [TPQMovePrice.TooLarge] or not. */
-    fun observePrice(sources: Map<TransactionPool, PqDraw>): Flow<TPQMovePrice> = observePrice(sources, observeFees())
+    fun observePrice(sources: Map<TransactionPool, TPQDraw>): Flow<TPQMovePrice> = observePrice(sources, observeFees())
 
     /**
      * [observe] of [sources] that follows [fees], a collection of [observeFees] the caller shares. An unsettled answer
@@ -122,7 +122,7 @@ class GetTPQMinMovableUseCase(
      * plus once per new tip while the answer is unsettled.
      */
     fun observe(
-        sources: Map<TransactionPool, PqDraw>,
+        sources: Map<TransactionPool, TPQDraw>,
         fees: Flow<TPQFees>
     ): Flow<Zatoshi?> = observePrice(sources, fees).map { (it as? TPQMovePrice.Minimum)?.amount }.distinctUntilChanged()
 
@@ -133,7 +133,7 @@ class GetTPQMinMovableUseCase(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observePrice(
-        sources: Map<TransactionPool, PqDraw>,
+        sources: Map<TransactionPool, TPQDraw>,
         fees: Flow<TPQFees>
     ): Flow<TPQMovePrice> =
         if (sources.isEmpty()) {
@@ -169,26 +169,26 @@ class GetTPQMinMovableUseCase(
      */
     @Suppress("TooGenericExceptionCaught")
     private suspend fun priced(
-        sources: Map<TransactionPool, PqDraw>,
+        sources: Map<TransactionPool, TPQDraw>,
         fees: TPQFees
     ): PricedMove =
         try {
             val synchronizer = synchronizerProvider.getSynchronizer()
             val isTipKnown = synchronizer.networkHeight.value != null
-            val moveFee = synchronizer.getPqMoveFee(accountDataSource.getSelectedAccount().sdkAccount, sources)
+            val moveFee = synchronizer.getTPQMoveFee(accountDataSource.getSelectedAccount().sdkAccount, sources)
             PricedMove(TPQMovePrice.Minimum(tpqMinMovable(fees.coinSpendFee, moveFee)), isSettled = isTipKnown)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: TransactionEncoderException.PqMigrationNotActiveException) {
+        } catch (_: TransactionEncoderException.TPQMigrationNotActiveException) {
             PricedMove(TPQMovePrice.Minimum(fees.minMovable), isSettled = false)
         } catch (_: TransactionEncoderException.ProposalSyncRequiredException) {
             PricedMove(TPQMovePrice.Minimum(fees.minMovable), isSettled = false)
         } catch (e: Exception) {
             if (e.isProposalTooLarge()) {
-                Twig.warn { "getPqMoveFee refused the sources as too large for one transaction" }
+                Twig.warn { "getTPQMoveFee refused the sources as too large for one transaction" }
                 PricedMove(TPQMovePrice.TooLarge, isSettled = true)
             } else {
-                Twig.warn { "getPqMoveFee failed, the move stays unpriced: ${e::class.simpleName}: ${e.message}" }
+                Twig.warn { "getTPQMoveFee failed, the move stays unpriced: ${e::class.simpleName}: ${e.message}" }
                 PricedMove(TPQMovePrice.Unpriced, isSettled = false)
             }
         }

@@ -27,7 +27,7 @@ class GetIsTPQMovePendingUseCase(
             .map { transactions ->
                 transactions
                     .orEmpty()
-                    .filter { it is SendTransaction.Pending && it.overview.pqTransparentReceived != null }
+                    .filter { it is SendTransaction.Pending && it.overview.tpqReceived != null }
             }.distinctUntilChanged()
             .flatMapLatest { candidates ->
                 if (candidates.isEmpty()) {

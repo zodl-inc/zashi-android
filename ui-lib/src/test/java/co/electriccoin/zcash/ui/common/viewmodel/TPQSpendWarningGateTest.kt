@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.viewmodel
 
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.WalletAccount
@@ -39,7 +39,7 @@ class TPQSpendWarningGateTest {
     private fun tpqAccount(shielded: Long) =
         zodlAccount(
             shielded = shielded,
-            tpq = PqTransparentBalance(spendable = Zatoshi(TPQ_ZATOSHI), pending = Zatoshi(0L)),
+            tpq = TPQBalance(spendable = Zatoshi(TPQ_ZATOSHI), pending = Zatoshi(0L)),
             isTPQSpendingEnabled = true,
         )
 

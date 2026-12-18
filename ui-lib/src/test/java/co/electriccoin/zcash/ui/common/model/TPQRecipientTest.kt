@@ -60,7 +60,7 @@ class TPQRecipientTest {
     @Test
     fun aTPQDestinationIsTransparentLike() =
         runTest {
-            assertTrue(WalletAddress.PqTransparent.new(ADDRESS).isTransparentLike())
+            assertTrue(WalletAddress.TPQ.new(ADDRESS).isTransparentLike())
             assertTrue(WalletAddress.Transparent.new(ADDRESS).isTransparentLike())
             assertFalse(WalletAddress.Unified.new(ADDRESS).isTransparentLike())
             assertFalse(WalletAddress.Tex.new(ADDRESS).isTransparentLike())
@@ -71,11 +71,11 @@ class TPQRecipientTest {
         runTest {
             val synchronizer =
                 mockk<Synchronizer> {
-                    coEvery { isPqTransparentAddress(ADDRESS) } returns true
-                    coEvery { isPqTransparentAddress(OTHER) } returns false
+                    coEvery { isTPQAddress(ADDRESS) } returns true
+                    coEvery { isTPQAddress(OTHER) } returns false
                 }
 
-            assertIs<WalletAddress.PqTransparent>(synchronizer.walletAddressOf(ADDRESS, AddressType.Unified))
+            assertIs<WalletAddress.TPQ>(synchronizer.walletAddressOf(ADDRESS, AddressType.Unified))
             assertIs<WalletAddress.Unified>(synchronizer.walletAddressOf(OTHER, AddressType.Unified))
             assertIs<WalletAddress.Sapling>(synchronizer.walletAddressOf(ADDRESS, AddressType.Shielded))
             assertIs<WalletAddress.Transparent>(synchronizer.walletAddressOf(ADDRESS, AddressType.Transparent))

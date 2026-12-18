@@ -254,28 +254,11 @@ class ReviewTransactionVMTest {
                 mockk<Proposal> {
                     every { totalFeeRequired() } returns Zatoshi(1000L)
                     every { usesOrchardInputs() } returns false
-                    every { usesPqTransparentInputs() } returns false
                     every { amountDrawnFrom(any()) } returns Zatoshi(0L)
                 },
         )
 
-    /** What the SDK gives today for a payment that takes PQ coins: no PQ flag, but a draw from the transparent pool. */
-    private suspend fun transparentDrawProposal(shieldedDraw: Long): SendTransactionProposal =
-        RegularTransactionProposal(
-            destination = WalletAddress.Unified.new(RECIPIENT),
-            amount = Zatoshi(1234L),
-            memo = Memo(""),
-            proposal =
-                mockk<Proposal> {
-                    every { totalFeeRequired() } returns Zatoshi(1000L)
-                    every { usesOrchardInputs() } returns false
-                    every { usesPqTransparentInputs() } returns false
-                    every { amountDrawnFrom(any()) } returns Zatoshi(0L)
-                    every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(5_000L)
-                    every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(shieldedDraw)
-                },
-        )
-
+    /** A payment that takes PQ coins: core reports them as a draw from the transparent pool. */
     private suspend fun tpqSpendProposal(
         shieldedDraw: Long,
         usesOrchard: Boolean = false
@@ -288,8 +271,7 @@ class ReviewTransactionVMTest {
                 mockk<Proposal> {
                     every { totalFeeRequired() } returns Zatoshi(1000L)
                     every { usesOrchardInputs() } returns usesOrchard
-                    every { usesPqTransparentInputs() } returns true
-                    every { amountDrawnFrom(TransactionPool.PQ_TRANSPARENT) } returns Zatoshi(5_000L)
+                    every { amountDrawnFrom(TransactionPool.TRANSPARENT) } returns Zatoshi(5_000L)
                     every { amountDrawnFrom(TransactionPool.ORCHARD) } returns Zatoshi(shieldedDraw)
                     every { amountDrawnFrom(TransactionPool.SAPLING) } returns Zatoshi(0L)
                     every { amountDrawnFrom(TransactionPool.IRONWOOD) } returns Zatoshi(0L)
@@ -330,26 +312,6 @@ class ReviewTransactionVMTest {
 
             val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
             assertEquals(stringRes(R.string.pqSpend_warning_title_send), sheet.title)
-        }
-
-    @Test
-    fun aSendThatDrawsTransparentCoinsIsATPQSpendWhateverTheSdkFlagSays() =
-        runTest {
-            val vm = vm(emptyMap(), transparentDrawProposal(shieldedDraw = 0L))
-            collect(vm)
-
-            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
-            assertEquals(stringRes(R.string.pqSpend_warning_message_send), sheet.message)
-        }
-
-    @Test
-    fun aSendThatDrawsShieldedAndTransparentCoinsSaysPartOfThisSend() =
-        runTest {
-            val vm = vm(emptyMap(), transparentDrawProposal(shieldedDraw = 2_000L))
-            collect(vm)
-
-            val sheet = assertNotNull(assertNotNull(vm.state.value).orchardWarningSheet)
-            assertEquals(stringRes(R.string.pqSpend_warning_message_send_part), sheet.message)
         }
 
     @Test

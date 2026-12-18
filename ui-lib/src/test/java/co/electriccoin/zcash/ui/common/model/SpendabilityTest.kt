@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.model
 
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import io.mockk.every
 import io.mockk.mockk
@@ -147,7 +147,7 @@ class SpendabilityTest {
     fun tpqFundsAloneAreSpendable() {
         assertEquals(
             Spendability.Some(Zatoshi(TPQ)),
-            zodlAccount(tpq = PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)), isTPQSpendingEnabled = true).spendability
+            zodlAccount(tpq = TPQBalance(Zatoshi(TPQ), Zatoshi(0L)), isTPQSpendingEnabled = true).spendability
         )
     }
 
@@ -157,7 +157,7 @@ class SpendabilityTest {
             Spendability.Some(Zatoshi(SHIELDED + TPQ)),
             zodlAccount(
                 SHIELDED,
-                tpq = PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)),
+                tpq = TPQBalance(Zatoshi(TPQ), Zatoshi(0L)),
                 isTPQSpendingEnabled = true
             ).spendability
         )

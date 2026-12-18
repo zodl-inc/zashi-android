@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.screen.tpqmigration.editamount
 
 import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.model.FiatCurrencyConversion
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -676,8 +676,8 @@ class TPQEditAmountVMTest {
             verify {
                 getTPQMinMovable.observePrice(
                     mapOf(
-                        TransactionPool.ORCHARD to PqDraw.Amount(Zatoshi(100_000L)),
-                        TransactionPool.SAPLING to PqDraw.All
+                        TransactionPool.ORCHARD to TPQDraw.Amount(Zatoshi(100_000L)),
+                        TransactionPool.SAPLING to TPQDraw.All
                     )
                 )
             }
@@ -709,7 +709,7 @@ class TPQEditAmountVMTest {
                 vm(
                     balances(orchard = 310_000_000L),
                     getTPQMinMovable =
-                        minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == PqDraw.All }
+                        minMovableRefusing(TEST_MIN_MOVABLE) { it[TransactionPool.ORCHARD] == TPQDraw.All }
                 )
 
             assertEquals(stringRes(R.string.pqMigration_editAmount_tooLarge), vm.current().tooLargeError)
@@ -742,7 +742,7 @@ class TPQEditAmountVMTest {
             val getTPQMinMovable =
                 mockk<GetTPQMinMovableUseCase> {
                     every { observePrice(any()) } answers {
-                        if (firstArg<Map<TransactionPool, PqDraw>>()[TransactionPool.ORCHARD] == PqDraw.All) {
+                        if (firstArg<Map<TransactionPool, TPQDraw>>()[TransactionPool.ORCHARD] == TPQDraw.All) {
                             flowOf(TPQMovePrice.Minimum(TEST_MIN_MOVABLE))
                         } else {
                             pending.map { it?.let(TPQMovePrice::Minimum) ?: TPQMovePrice.Unpriced }

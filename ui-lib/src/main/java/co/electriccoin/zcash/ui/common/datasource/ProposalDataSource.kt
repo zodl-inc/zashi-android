@@ -512,10 +512,10 @@ class ProposalDataSourceImpl(
 
     /**
      * Refuses a PQ-only [destination] the account cannot pay ([tpqRecipientRefusal]). No [WalletAddress] constructor
-     * validates its string, so the SDK is asked whatever the subtype ([Synchronizer.isPqTransparentAddress]).
+     * validates its string, so the SDK is asked whatever the subtype ([Synchronizer.isTPQAddress]).
      */
     private suspend fun Synchronizer.requireTPQRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
-        if (destination is WalletAddress.PqTransparent || isPqTransparentAddress(destination.address)) {
+        if (destination is WalletAddress.TPQ || isTPQAddress(destination.address)) {
             tpqRecipientRefusal(account)?.let { throw TPQRecipientRefusedException(it) }
         }
     }
@@ -702,7 +702,7 @@ sealed interface SdkTransactionProposal : TransactionProposal {
 
 /**
  * The one-time migration of funds to the post-quantum transparent address. It is an ordinary SDK [Proposal] from
- * [cash.z.ecc.android.sdk.Synchronizer.proposePqMigration], submitted through the regular pipeline; this type only
+ * [cash.z.ecc.android.sdk.Synchronizer.proposeTPQMigration], submitted through the regular pipeline; this type only
  * tells the review and progress screens to show the migration layout.
  */
 data class TPQMigrationTransactionProposal(

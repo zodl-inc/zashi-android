@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.common.model
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 
@@ -15,7 +15,7 @@ internal fun zodlAccount(
     shielded: Long = 0L,
     shieldedPending: Long = 0L,
     transparent: Long = 0L,
-    tpq: PqTransparentBalance = PqTransparentBalance.ZERO,
+    tpq: TPQBalance = TPQBalance.ZERO,
     isTPQSpendingEnabled: Boolean = false,
 ) = ZodlAccount(
     sdkAccount = Account.new(AccountUuid.new(ByteArray(ACCOUNT_UUID_SIZE))),

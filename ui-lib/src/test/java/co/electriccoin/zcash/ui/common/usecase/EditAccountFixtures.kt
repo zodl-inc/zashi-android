@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
@@ -77,7 +77,7 @@ internal object EditAccountFixtures {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
-            tpqBalance = PqTransparentBalance.ZERO,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     fun keystone(isSelected: Boolean = false) =

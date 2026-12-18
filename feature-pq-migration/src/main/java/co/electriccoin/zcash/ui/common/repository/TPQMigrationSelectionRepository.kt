@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.model.PqDraw
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
@@ -81,14 +81,14 @@ data class TPQSelection(
 
     /**
      * The request handed to the SDK: pool -> how much of it moves. Transparent always moves in full, a shielded pool
-     * moves in full ([PqDraw.All]) unless the user typed a smaller amount; pools with nothing to move are left out.
+     * moves in full ([TPQDraw.All]) unless the user typed a smaller amount; pools with nothing to move are left out.
      */
     fun toSources(
         balances: BalancePools,
         minMovable: Zatoshi
-    ): Map<TransactionPool, PqDraw> =
+    ): Map<TransactionPool, TPQDraw> =
         buildMap {
-            if (movesTransparent(balances, minMovable)) put(TransactionPool.TRANSPARENT, PqDraw.All)
+            if (movesTransparent(balances, minMovable)) put(TransactionPool.TRANSPARENT, TPQDraw.All)
             if (movesShielded(balances, minMovable)) {
                 putAll(balances.drawsOf(shieldedPools.associateWith { shieldedAmount(it, balances) }))
             }
@@ -106,17 +106,17 @@ operator fun BalancePools.get(pool: TransactionPool): Zatoshi =
         TransactionPool.SAPLING -> sapling
         TransactionPool.ORCHARD -> orchard
         TransactionPool.IRONWOOD -> ironwood
-        TransactionPool.PQ_TRANSPARENT -> Zatoshi(0L)
+        TransactionPool.TPQ -> Zatoshi(0L)
     }
 
 /**
- * The SDK request for moving [amounts] out of these balances: a pool moving its whole balance draws [PqDraw.All],
+ * The SDK request for moving [amounts] out of these balances: a pool moving its whole balance draws [TPQDraw.All],
  * otherwise its amount; pools moving nothing are left out.
  */
-fun BalancePools.drawsOf(amounts: Map<TransactionPool, Zatoshi>): Map<TransactionPool, PqDraw> =
+fun BalancePools.drawsOf(amounts: Map<TransactionPool, Zatoshi>): Map<TransactionPool, TPQDraw> =
     amounts
         .filterValues { it.value > 0 }
-        .mapValues { (pool, amount) -> if (amount == this[pool]) PqDraw.All else PqDraw.Amount(amount) }
+        .mapValues { (pool, amount) -> if (amount == this[pool]) TPQDraw.All else TPQDraw.Amount(amount) }
 
 /** The sum of the shielded pools. */
 val BalancePools.shielded: Zatoshi get() = Zatoshi(orchard.value + sapling.value + ironwood.value)

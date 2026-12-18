@@ -538,7 +538,7 @@ class CreateSwapProposalUseCaseTest {
         }
 
     /**
-     * A PQ-only deposit address reaches the proposal pipelines typed as [WalletAddress.PqTransparent], so the data
+     * A PQ-only deposit address reaches the proposal pipelines typed as [WalletAddress.TPQ], so the data
      * source refuses it on mainnet and for a hardware wallet, and the review shows it as transparent-like.
      */
     @Test
@@ -550,7 +550,7 @@ class CreateSwapProposalUseCaseTest {
 
             coVerify {
                 zashiProposalRepository.createExactInputSwapProposal(
-                    match { it.destination is WalletAddress.PqTransparent && it.destination.address == "deposit" },
+                    match { it.destination is WalletAddress.TPQ && it.destination.address == "deposit" },
                     quote
                 )
             }
@@ -595,7 +595,7 @@ class CreateSwapProposalUseCaseTest {
         val synchronizer =
             mockk<Synchronizer> {
                 coEvery { validateAddress(any()) } returns AddressType.Unified
-                coEvery { isPqTransparentAddress(any()) } returns isTPQOnlyDeposit
+                coEvery { isTPQAddress(any()) } returns isTPQOnlyDeposit
             }
         return createSwapProposalUseCase(
             swapRepository = swapRepository,

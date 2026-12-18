@@ -1,6 +1,6 @@
 package co.electriccoin.zcash.ui.common.model
 
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  */
 class ZodlAccountTPQBalanceTest {
     private fun account(
-        tpq: PqTransparentBalance,
+        tpq: TPQBalance,
         isTPQSpendingEnabled: Boolean = false,
         shielded: Long = SHIELDED,
         shieldedPending: Long = 0L,
@@ -31,14 +31,14 @@ class ZodlAccountTPQBalanceTest {
 
     @Test
     fun theTotalIncludesTheQuantumSafeFundsWithTheirPendingPartOnce() {
-        val account = account(PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)))
+        val account = account(TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)))
 
         assertEquals(Zatoshi(SHIELDED + TPQ + TPQ_PENDING), account.totalBalance)
     }
 
     @Test
     fun theTotalCountsLegacyTransparentAndTPQFundsOnceEach() {
-        val account = account(PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)), transparent = LEGACY_TRANSPARENT)
+        val account = account(TPQBalance(Zatoshi(TPQ), Zatoshi(0L)), transparent = LEGACY_TRANSPARENT)
 
         assertEquals(Zatoshi(SHIELDED + LEGACY_TRANSPARENT + TPQ), account.totalBalance)
         assertEquals(Zatoshi(LEGACY_TRANSPARENT), account.totalTransparentBalance)
@@ -46,7 +46,7 @@ class ZodlAccountTPQBalanceTest {
 
     @Test
     fun theSpendableValueLeavesTPQFundsOutWhileCoreCannotSpendThem() {
-        val account = account(PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L)))
+        val account = account(TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L)))
 
         assertEquals(Zatoshi(SHIELDED), account.spendableShieldedBalance)
     }
@@ -55,7 +55,7 @@ class ZodlAccountTPQBalanceTest {
     fun theSpendableValueIncludesTheSpendableTPQFundsExactlyOnce() {
         val account =
             account(
-                PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)),
+                TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)),
                 isTPQSpendingEnabled = true
             )
 
@@ -66,7 +66,7 @@ class ZodlAccountTPQBalanceTest {
 
     @Test
     fun canSpendAcceptsAnAmountAboveTheShieldedFundsThatTPQFundsCover() {
-        val account = account(PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)), isTPQSpendingEnabled = true)
+        val account = account(TPQBalance(Zatoshi(TPQ), Zatoshi(0L)), isTPQSpendingEnabled = true)
 
         assertEquals(true, account.canSpend(Zatoshi(SHIELDED + TPQ)))
         assertEquals(true, account.canSpend(Zatoshi(SHIELDED + 1L)))
@@ -75,7 +75,7 @@ class ZodlAccountTPQBalanceTest {
 
     @Test
     fun aWalletWithShieldedAndTPQFundsAndNothingPendingCountsAsFullyShielded() {
-        val account = account(PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L)))
+        val account = account(TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L)))
 
         assertEquals(true, account.isAllShielded)
         assertEquals(true, account.loadedBalances?.isAllShielded)
@@ -85,7 +85,7 @@ class ZodlAccountTPQBalanceTest {
     fun aFullyShieldedWalletWithSpendableTPQFundsCountsAsFullyShielded() {
         val account =
             account(
-                PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)),
+                TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)),
                 isTPQSpendingEnabled = true
             )
 
@@ -97,7 +97,7 @@ class ZodlAccountTPQBalanceTest {
 
     @Test
     fun pendingShieldedFundsNextToTPQFundsAreNotFullyShielded() {
-        val account = account(PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)), shieldedPending = TPQ_PENDING)
+        val account = account(TPQBalance(Zatoshi(TPQ), Zatoshi(0L)), shieldedPending = TPQ_PENDING)
 
         assertEquals(false, account.isAllShielded)
     }
@@ -106,7 +106,7 @@ class ZodlAccountTPQBalanceTest {
     fun pendingChangeWithSpendableTPQFundsIsNotFullyShielded() {
         val account =
             account(
-                PqTransparentBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L)),
+                TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L)),
                 isTPQSpendingEnabled = true,
                 shielded = SHIELDED - PENDING_CHANGE,
                 shieldedPending = PENDING_CHANGE
@@ -119,7 +119,7 @@ class ZodlAccountTPQBalanceTest {
 
     @Test
     fun aFullyShieldedWalletWithoutTPQFundsCountsAsFullyShieldedWithSpendingEnabled() {
-        val account = account(PqTransparentBalance.ZERO, isTPQSpendingEnabled = true)
+        val account = account(TPQBalance.ZERO, isTPQSpendingEnabled = true)
 
         assertTrue(account.isAllShielded == true)
         assertEquals(Zatoshi(SHIELDED), account.spendableShieldedBalance)
@@ -127,14 +127,14 @@ class ZodlAccountTPQBalanceTest {
 
     @Test
     fun tpqFundsAloneNeverMakeShieldingAvailable() {
-        val account = account(PqTransparentBalance(spendable = Zatoshi(TPQ * 10), pending = Zatoshi(TPQ)))
+        val account = account(TPQBalance(spendable = Zatoshi(TPQ * 10), pending = Zatoshi(TPQ)))
 
         assertFalse(account.isShieldingAvailable == true)
     }
 
     @Test
     fun legacyTransparentFundsStillMakeShieldingAvailableNextToTPQFunds() {
-        val account = account(PqTransparentBalance(Zatoshi(TPQ), Zatoshi(0L)), transparent = LEGACY_TRANSPARENT)
+        val account = account(TPQBalance(Zatoshi(TPQ), Zatoshi(0L)), transparent = LEGACY_TRANSPARENT)
 
         assertTrue(account.isShieldingAvailable == true)
     }

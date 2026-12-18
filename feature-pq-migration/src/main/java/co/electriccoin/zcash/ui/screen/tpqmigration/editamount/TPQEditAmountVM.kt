@@ -559,7 +559,7 @@ private fun warningOf(
             )
         }
 
-        TransactionPool.TRANSPARENT, TransactionPool.PQ_TRANSPARENT -> {
+        TransactionPool.TRANSPARENT, TransactionPool.TPQ -> {
             null
         }
     }

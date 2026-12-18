@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.screen.advancedsettings
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.migration.MigrationGate
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
@@ -118,7 +118,7 @@ class AdvancedSettingsViewOnlyVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = isSelected,
-            tpqBalance = PqTransparentBalance.ZERO,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystone(isSelected: Boolean) =

@@ -6,7 +6,7 @@ import cash.z.ecc.android.sdk.ext.toHex
 import cash.z.ecc.android.sdk.fixture.AccountFixture
 import cash.z.ecc.android.sdk.fixture.WalletAddressFixture
 import cash.z.ecc.android.sdk.fixture.WalletBalanceFixture
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.ZcashNetwork
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
@@ -285,7 +285,7 @@ class SubmitVotesUseCaseProposalSelectionLockTest {
             ironwoodBalance = WalletBalanceFixture.newLong(0, 0, 0),
             transparentBalance = Zatoshi(0),
             isSelected = true,
-            tpqBalance = PqTransparentBalance.ZERO,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun votingSession(

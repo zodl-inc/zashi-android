@@ -6,7 +6,7 @@ import co.electriccoin.zcash.ui.common.model.isTransparentLike
 
 /**
  * @property isTPQ true when [address] is a PQ-only address, paid through a post-quantum (ZIP 333) output
- * (see [cash.z.ecc.android.sdk.Synchronizer.isPqTransparentAddress]). Its [type] is still [AddressType.Unified], but it
+ * (see [cash.z.ecc.android.sdk.Synchronizer.isTPQAddress]). Its [type] is still [AddressType.Unified], but it
  * follows the transparent rules: no memo, no zero amount.
  */
 data class RecipientAddressState(

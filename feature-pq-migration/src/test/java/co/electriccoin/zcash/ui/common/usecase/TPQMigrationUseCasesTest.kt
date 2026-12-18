@@ -3,8 +3,8 @@ package co.electriccoin.zcash.ui.common.usecase
 import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import cash.z.ecc.android.sdk.model.Account
-import cash.z.ecc.android.sdk.model.PqDraw
 import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TPQDraw
 import cash.z.ecc.android.sdk.model.TransactionPool
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -65,14 +65,14 @@ class TPQMigrationUseCasesTest {
     @Test
     fun adoptsTheProposalTheSynchronizerBuiltAndOpensTheSharedReview() =
         runBlocking<Unit> {
-            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } returns proposal
+            coEvery { fakeSynchronizer.proposeTPQMigration(any(), any()) } returns proposal
 
             create()()
 
             coVerify(exactly = 1) {
-                fakeSynchronizer.proposePqMigration(
+                fakeSynchronizer.proposeTPQMigration(
                     sdkAccount,
-                    mapOf(TransactionPool.TRANSPARENT to PqDraw.All)
+                    mapOf(TransactionPool.TRANSPARENT to TPQDraw.All)
                 )
             }
             verify(exactly = 1) { proposals.setTPQMigrationProposal(proposal) }
@@ -82,7 +82,7 @@ class TPQMigrationUseCasesTest {
     @Test
     fun showsTheGenericErrorWhenTheSynchronizerRefuses() =
         runBlocking<Unit> {
-            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } throws IllegalStateException("boom")
+            coEvery { fakeSynchronizer.proposeTPQMigration(any(), any()) } throws IllegalStateException("boom")
 
             create()()
 
@@ -98,7 +98,7 @@ class TPQMigrationUseCasesTest {
 
             create(pools = dust)()
 
-            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.proposeTPQMigration(any(), any()) }
             verify(exactly = 0) { proposals.setTPQMigrationProposal(any()) }
             verify(exactly = 0) { router.forward(*anyVararg()) }
             verify(exactly = 0) { navigateToError(any(), any()) }
@@ -107,7 +107,7 @@ class TPQMigrationUseCasesTest {
     @Test
     fun aDustTransparentBalanceIsNotSweptIntoAShieldedMove() =
         runBlocking<Unit> {
-            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } returns proposal
+            coEvery { fakeSynchronizer.proposeTPQMigration(any(), any()) } returns proposal
             selection.onShieldedToggled()
             val dustTransparent =
                 testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L, sapling = 0L)
@@ -115,7 +115,7 @@ class TPQMigrationUseCasesTest {
             create(pools = dustTransparent)()
 
             coVerify(exactly = 1) {
-                fakeSynchronizer.proposePqMigration(sdkAccount, mapOf(TransactionPool.ORCHARD to PqDraw.All))
+                fakeSynchronizer.proposeTPQMigration(sdkAccount, mapOf(TransactionPool.ORCHARD to TPQDraw.All))
             }
         }
 
@@ -144,7 +144,7 @@ class TPQMigrationUseCasesTest {
                 }
             }
             verify(exactly = 0) { proposals.setTPQMigrationProposal(any()) }
-            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.proposeTPQMigration(any(), any()) }
         }
 
     @Test
@@ -156,8 +156,8 @@ class TPQMigrationUseCasesTest {
 
             create(pools = pools, getTPQMinMovable = getTPQMinMovable)()
 
-            verify(exactly = 1) { getTPQMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to PqDraw.All), any()) }
-            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            verify(exactly = 1) { getTPQMinMovable.observe(mapOf(TransactionPool.TRANSPARENT to TPQDraw.All), any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.proposeTPQMigration(any(), any()) }
             verify(exactly = 0) { navigateToError(any(), any()) }
         }
 
@@ -166,7 +166,7 @@ class TPQMigrationUseCasesTest {
         runBlocking<Unit> {
             create(getTPQMinMovable = minMovableRefusing(TEST_MIN_MOVABLE) { true })()
 
-            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.proposeTPQMigration(any(), any()) }
             verify(exactly = 0) { proposals.setTPQMigrationProposal(any()) }
             verify(exactly = 0) { router.forward(*anyVararg()) }
             verify(exactly = 0) { navigateToError(any(), any()) }
@@ -175,12 +175,12 @@ class TPQMigrationUseCasesTest {
     @Test
     fun aTooLargeRefusalAtTheProposalShowsNoGenericError() =
         runBlocking<Unit> {
-            coEvery { fakeSynchronizer.proposePqMigration(any(), any()) } throws
+            coEvery { fakeSynchronizer.proposeTPQMigration(any(), any()) } throws
                 TransactionEncoderException.ProposalTooLargeException(RuntimeException("raw"))
 
             create()()
 
-            coVerify(exactly = 1) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            coVerify(exactly = 1) { fakeSynchronizer.proposeTPQMigration(any(), any()) }
             verify(exactly = 0) { proposals.setTPQMigrationProposal(any()) }
             verify(exactly = 0) { router.forward(*anyVararg()) }
             verify(exactly = 0) { navigateToError(any(), any()) }
@@ -191,7 +191,7 @@ class TPQMigrationUseCasesTest {
         runBlocking<Unit> {
             create(getTPQMinMovable = minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(null) })()
 
-            coVerify(exactly = 0) { fakeSynchronizer.proposePqMigration(any(), any()) }
+            coVerify(exactly = 0) { fakeSynchronizer.proposeTPQMigration(any(), any()) }
             verify(exactly = 0) { router.forward(*anyVararg()) }
         }
 }

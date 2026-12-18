@@ -5,7 +5,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.usecase.AccountTPQAddress
 import co.electriccoin.zcash.ui.screen.receive.ReceiveAddressType
 
-/** [tpqAddress] is used only for [ReceiveAddressType.PqTransparent], and only when it belongs to this account. */
+/** [tpqAddress] is used only for [ReceiveAddressType.TPQ], and only when it belongs to this account. */
 internal suspend fun WalletAccount.fromReceiveAddressType(
     receiveAddressType: ReceiveAddressType,
     tpqAddress: AccountTPQAddress?
@@ -14,5 +14,5 @@ internal suspend fun WalletAccount.fromReceiveAddressType(
         ReceiveAddressType.Unified -> WalletAddress.Unified.new(unifiedAddress)
         ReceiveAddressType.Sapling -> saplingAddress?.let { WalletAddress.Sapling.new(it) }
         ReceiveAddressType.Transparent -> WalletAddress.Transparent.new(transparentAddress)
-        ReceiveAddressType.TPQ -> tpqAddress?.addressOf(this)?.let { WalletAddress.PqTransparent.new(it) }
+        ReceiveAddressType.TPQ -> tpqAddress?.addressOf(this)?.let { WalletAddress.TPQ.new(it) }
     }
