@@ -47,10 +47,11 @@ import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetGiftCardDestinationAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetHomeMessageUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetIronwoodBalanceUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetMaxSendAmountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetOrchardBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPersistableWalletUseCase
-import co.electriccoin.zcash.ui.common.usecase.GetPqTransparentBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetPreselectedSwapAssetUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetReloadableSwapQuoteUseCase
@@ -61,6 +62,8 @@ import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSupportUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSwapStatusUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetTPQBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTotalSpendableBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionDetailByIdUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionFiltersUseCase
@@ -111,7 +114,6 @@ import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveClearSendUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveContactByAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveFastestServersUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsPqAvailableUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveKeepScreenOnSyncSessionUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpOptInVisibleUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpUnavailablePromptUseCase
@@ -146,6 +148,7 @@ import co.electriccoin.zcash.ui.common.usecase.ResetTransactionFiltersUseCase
 import co.electriccoin.zcash.ui.common.usecase.ResolveRecipientAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.RestoreWalletUseCase
 import co.electriccoin.zcash.ui.common.usecase.ResyncErrorMapperUseCase
+import co.electriccoin.zcash.ui.common.usecase.RetireTPQHomePromptUseCase
 import co.electriccoin.zcash.ui.common.usecase.SaveABContactUseCase
 import co.electriccoin.zcash.ui.common.usecase.SaveORSwapUseCase
 import co.electriccoin.zcash.ui.common.usecase.SdkMarginalFeeProvider
@@ -305,8 +308,10 @@ val useCaseModule =
         factoryOf(::GetTotalSpendableBalanceUseCase)
         factoryOf(::GetBalancePoolsUseCase)
         factoryOf(::GetSpendableBalancePoolsUseCase)
-        factoryOf(::GetPqTransparentBalanceUseCase)
-        factoryOf(::ObserveIsPqAvailableUseCase)
+        factoryOf(::GetTPQBalanceUseCase)
+        factoryOf(::GetIsTPQAvailableUseCase)
+        factoryOf(::GetTPQAddressUseCase)
+        factoryOf(::GetIsTPQMovePendingUseCase)
         factoryOf(::GetSelectedAccountBalanceUseCase)
         factoryOf(::IsABContactHintVisibleUseCase)
         factoryOf(::CancelSwapQuoteUseCase)
@@ -379,6 +384,7 @@ val useCaseModule =
         factoryOf(::IsServerAutomaticUseCase)
         factoryOf(::ObserveServerConnectionModeUseCase)
         factoryOf(::ObserveOhttpUnavailablePromptUseCase)
+        factoryOf(::RetireTPQHomePromptUseCase)
         factoryOf(::ObserveOhttpOptInVisibleUseCase)
         factoryOf(::OptOutOfOhttpUseCase)
         factoryOf(::SetTorEnabledUseCase)

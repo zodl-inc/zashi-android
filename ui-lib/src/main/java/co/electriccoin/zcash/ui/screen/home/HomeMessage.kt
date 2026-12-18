@@ -51,8 +51,6 @@ import co.electriccoin.zcash.ui.screen.home.ohttpoptin.OhttpOptInMessage
 import co.electriccoin.zcash.ui.screen.home.ohttpoptin.OhttpOptInMessageState
 import co.electriccoin.zcash.ui.screen.home.orswap.ORSwapMessage
 import co.electriccoin.zcash.ui.screen.home.orswap.ORSwapMessageState
-import co.electriccoin.zcash.ui.screen.home.pqmigration.PqMigrationMessage
-import co.electriccoin.zcash.ui.screen.home.pqmigration.PqMigrationMessageState
 import co.electriccoin.zcash.ui.screen.home.reporting.CrashReportMessage
 import co.electriccoin.zcash.ui.screen.home.reporting.CrashReportMessageState
 import co.electriccoin.zcash.ui.screen.home.restoring.WalletRestoringMessage
@@ -65,6 +63,8 @@ import co.electriccoin.zcash.ui.screen.home.syncing.WalletSyncingMessage
 import co.electriccoin.zcash.ui.screen.home.syncing.WalletSyncingMessageState
 import co.electriccoin.zcash.ui.screen.home.tor.EnableTorMessage
 import co.electriccoin.zcash.ui.screen.home.tor.EnableTorMessageState
+import co.electriccoin.zcash.ui.screen.home.tpqmigration.TPQMigrationMessage
+import co.electriccoin.zcash.ui.screen.home.tpqmigration.TPQMigrationMessageState
 import co.electriccoin.zcash.ui.screen.home.updating.WalletUpdatingMessage
 import co.electriccoin.zcash.ui.screen.home.updating.WalletUpdatingMessageState
 import kotlinx.coroutines.delay
@@ -219,10 +219,10 @@ fun HomeMessage(
                     )
                 }
 
-                is PqMigrationMessageState -> {
-                    PqMigrationMessage(
+                is TPQMigrationMessageState -> {
+                    TPQMigrationMessage(
                         innerModifier = innerModifier,
-                        state = normalizedState as PqMigrationMessageState,
+                        state = normalizedState as TPQMigrationMessageState,
                         contentPadding = contentPadding
                     )
                 }

@@ -74,7 +74,7 @@ class OnZip321ScannedMultiPaymentTest {
                     val synchronizer =
                         mockk<Synchronizer> {
                             coEvery { validateAddress(any()) } returns AddressType.Unified
-                            coEvery { isPqTransparentAddress(any()) } returns false
+                            coEvery { isTPQAddress(any()) } returns false
                         }
                     val accounts = mockk<AccountDataSource> { coEvery { getSelectedAccount() } returns account }
                     val signerCapabilities =
@@ -93,7 +93,7 @@ class OnZip321ScannedMultiPaymentTest {
                             proposalDataSource = proposals,
                             zashiSpendingKeyDataSource = mockk(),
                             signerCapabilitiesProvider = signerCapabilities,
-                            pqMigrationEntry = mockk(relaxed = true),
+                            tpqMigrationEntry = mockk(relaxed = true),
                         )
                     val keystone =
                         KeystoneProposalRepositoryImpl(

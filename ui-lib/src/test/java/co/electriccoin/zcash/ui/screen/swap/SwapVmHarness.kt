@@ -15,11 +15,11 @@ import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
-import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
-import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetCuratedSwapAssetsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetMaxSendAmountUseCase
@@ -66,7 +66,7 @@ internal fun swapVmHarness(
     refundWarningResult: Boolean = true,
     account: WalletAccount? = mockk(relaxed = true) { every { isSpendable } returns true },
     preselectResult: CompletableDeferred<SwapAsset>? = null,
-    pqSpendWarnings: PqSpendWarningRepository = PqSpendWarningRepositoryImpl(),
+    tpqSpendWarnings: TPQSpendWarningRepository = TPQSpendWarningRepositoryImpl(),
 ): SwapVmHarness {
     val assetsRef = arrayOf(assets)
     val navigateToSlippage =
@@ -187,7 +187,7 @@ internal fun swapVmHarness(
             navigateToSwapRefundWarning = navigateToSwapRefundWarning,
             getMaxSendAmount = getMaxSendAmount,
             navigateToTooManyNotes = navigateToTooManyNotes,
-            pqSpendWarnings = pqSpendWarnings,
+            tpqSpendWarnings = tpqSpendWarnings,
         )
     return harness
 }

@@ -66,8 +66,6 @@ import co.electriccoin.zcash.ui.screen.migration.torfailure.MigrationTorFailureS
 import co.electriccoin.zcash.work.MigrationScheduler
 import co.electriccoin.zcash.work.MigrationWorker
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class MigrationGateImpl(
@@ -247,12 +245,7 @@ class MigrationNavigatorImpl(
 
     override fun forwardToRestartMigration() = navigationRouter.forward(MigrationRestartArgs)
 
-    override suspend fun forwardToOrchardMigration(alongside: suspend () -> Unit) =
-        coroutineScope {
-            val entry = async { migrationHomeMessageSource.entry() }
-            alongside()
-            navigationRouter.forward(entry.await())
-        }
+    override suspend fun replaceWithOrchardMigration() = navigationRouter.replace(migrationHomeMessageSource.entry())
 }
 
 class MigrationNavContributorImpl : MigrationNavContributor {

@@ -5,6 +5,7 @@ import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.model.Pczt
 import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
@@ -26,9 +27,9 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
 import co.electriccoin.zcash.ui.common.repository.KeystoneProposalRepository
-import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapQuoteUseCase
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
 import co.electriccoin.zcash.ui.common.usecase.CreateSwapProposalUseCase
@@ -653,7 +654,7 @@ class SwapQuoteVMTest {
         selectSwapProvider = selectSwapProvider,
         createSwapProposal = createSwapProposal,
         navigationRouter = mockk<NavigationRouter>(relaxed = true),
-        pqSpendWarnings = PqSpendWarningRepositoryImpl(),
+        tpqSpendWarnings = TPQSpendWarningRepositoryImpl(),
     )
 
     private fun zashi(isSelected: Boolean = true) =
@@ -667,6 +668,7 @@ class SwapQuoteVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = isSelected,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystone(isSelected: Boolean = true) =

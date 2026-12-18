@@ -2,7 +2,7 @@ package co.electriccoin.zcash.ui.common.usecase
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.ViewOnlyAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
@@ -35,19 +35,19 @@ class GetHomeMessageUseCaseShieldEligibilityTest {
     }
 
     @Test
-    fun pqTransparentFundsAloneAreNeverOfferedShielding() {
-        assertFalse(isShieldFundsMessageEligible(zodl(Zatoshi(0L), pq = PqTransparentBalance(SHIELDABLE, SHIELDABLE))))
+    fun tpqFundsAloneAreNeverOfferedShielding() {
+        assertFalse(isShieldFundsMessageEligible(zodl(Zatoshi(0L), tpq = TPQBalance(SHIELDABLE, SHIELDABLE))))
     }
 
     @Test
-    fun legacyTransparentFundsAreStillOfferedShieldingNextToPqFunds() {
-        assertTrue(isShieldFundsMessageEligible(zodl(SHIELDABLE, pq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
-        assertFalse(isShieldFundsMessageEligible(zodl(DUST, pq = PqTransparentBalance(SHIELDABLE, Zatoshi(0L)))))
+    fun legacyTransparentFundsAreStillOfferedShieldingNextToTPQFunds() {
+        assertTrue(isShieldFundsMessageEligible(zodl(SHIELDABLE, tpq = TPQBalance(SHIELDABLE, Zatoshi(0L)))))
+        assertFalse(isShieldFundsMessageEligible(zodl(DUST, tpq = TPQBalance(SHIELDABLE, Zatoshi(0L)))))
     }
 
     private fun zodl(
         transparent: Zatoshi,
-        pq: PqTransparentBalance = PqTransparentBalance.ZERO
+        tpq: TPQBalance = TPQBalance.ZERO
     ) = ZodlAccount(
         sdkAccount = sdkAccount,
         unifiedAddress = "u",
@@ -58,7 +58,7 @@ class GetHomeMessageUseCaseShieldEligibilityTest {
         ironwoodBalance = null,
         transparentBalance = transparent,
         isSelected = true,
-        pqTransparentBalance = pq,
+        tpqBalance = tpq,
     )
 
     private fun viewOnly(transparent: Zatoshi) =

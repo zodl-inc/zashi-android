@@ -5,11 +5,11 @@ import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
-import co.electriccoin.zcash.ui.common.model.PqRecipientRefusal
+import co.electriccoin.zcash.ui.common.model.TPQRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.errorMessage
-import co.electriccoin.zcash.ui.common.model.isBelowPqTransparentMinimum
-import co.electriccoin.zcash.ui.common.model.pqRecipientRefusal
+import co.electriccoin.zcash.ui.common.model.isBelowTPQMinimum
+import co.electriccoin.zcash.ui.common.model.tpqRecipientRefusal
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.stringRes
 
@@ -20,7 +20,7 @@ import co.electriccoin.zcash.ui.design.util.stringRes
  * An invalid address is always an error. A TEX address is an error only for a Ledger or Keystone
  * account, which cannot sign the ephemeral transparent hop a TEX payment needs; other accounts can
  * send to it. A PQ-only address is an error for a Ledger or Keystone account
- * (see [pqRefusal]).
+ * (see [tpqRefusal]).
  */
 internal fun RecipientAddressState.error(
     account: WalletAccount
@@ -43,24 +43,24 @@ internal fun RecipientAddressState.error(
         }
 
         else -> {
-            pqRefusal(account)?.errorMessage()
+            tpqRefusal(account)?.errorMessage()
         }
     }
 
 /**
- * Why this recipient cannot be paid from [account], when it is a PQ-only address that cannot be ([pqRecipientRefusal]);
- * null for any other recipient. Review stays off while it is non-null.
+ * Why this recipient cannot be paid from [account], when it is a PQ-only address that cannot be
+ * ([tpqRecipientRefusal]); null for any other recipient. Review stays off while it is non-null.
  */
-internal fun RecipientAddressState.pqRefusal(
+internal fun RecipientAddressState.tpqRefusal(
     account: WalletAccount
-): PqRecipientRefusal? = if (isPqTransparent) pqRecipientRefusal(account) else null
+): TPQRecipientRefusal? = if (isTPQ) tpqRecipientRefusal(account) else null
 
 /**
  * Whether the post-quantum rules let this recipient be sent [amount] from [account]: a PQ-only recipient must not be
- * refused ([pqRefusal]) and must be sent at least [co.electriccoin.zcash.ui.common.model.PQ_TRANSPARENT_MIN_ZATOSHI].
+ * refused ([tpqRefusal]) and must be sent at least [co.electriccoin.zcash.ui.common.model.TPQ_MIN_ZATOSHI].
  * Always true for any other recipient.
  */
-internal fun RecipientAddressState.allowsPqSend(
+internal fun RecipientAddressState.allowsTPQSend(
     account: WalletAccount,
     amount: Zatoshi
-): Boolean = pqRefusal(account) == null && !isBelowPqTransparentMinimum(isPqTransparent, amount)
+): Boolean = tpqRefusal(account) == null && !isBelowTPQMinimum(isTPQ, amount)

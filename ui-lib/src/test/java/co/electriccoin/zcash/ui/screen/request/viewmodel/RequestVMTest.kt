@@ -6,11 +6,12 @@ import cash.z.ecc.android.sdk.model.AccountUuid
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.metadata.MetadataV3
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.util.ImageResource
@@ -91,6 +92,10 @@ class RequestVMTest {
 
     /** The icon of [account]'s memo stage, reached from the amount stage of a shielded request. */
     private fun TestScope.memoIcon(account: WalletAccount): ImageResource {
+        val observeSelectedWalletAccount =
+            mockk<ObserveSelectedWalletAccountUseCase> {
+                every { require() } returns flowOf(account)
+            }
         val vm =
             RequestVM(
                 addressTypeOrdinal = ReceiveAddressType.Unified.ordinal,
@@ -101,18 +106,20 @@ class RequestVMTest {
                     },
                 getZcashCurrency = mockk(relaxed = true),
                 zip321BuildUriUseCase = mockk(relaxed = true),
-                observeSelectedWalletAccount =
-                    mockk<ObserveSelectedWalletAccountUseCase> {
-                        every { require() } returns flowOf(account)
-                    },
+                observeSelectedWalletAccount = observeSelectedWalletAccount,
                 navigationRouter = mockk(relaxed = true),
                 shareQR = mockk(relaxed = true),
                 observeAccountIcon = AccountIconFixtures.useCase(allMetadata),
-                pqMigrationEntry =
-                    mockk<PqMigrationEntry> {
-                        every { isEnabled } returns false
-                        coEvery { getPqAddress() } returns null
-                    },
+                getTPQAddress =
+                    GetTPQAddressUseCase(
+                        observeSelectedWalletAccount = observeSelectedWalletAccount,
+                        isTPQAvailable = mockk { every { observe() } returns flowOf(false) },
+                        tpqMigrationEntry =
+                            mockk<TPQMigrationEntry> {
+                                every { isEnabled } returns false
+                                coEvery { getTPQAddress(any()) } returns null
+                            },
+                    ),
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { } }
 

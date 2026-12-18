@@ -331,6 +331,7 @@
 
     <!-- ===== error ===== -->
     <string name="error_general_title">Ocurrió un error</string>
+    <string name="error_syncRequired_message">Tu wallet aún se está sincronizando. Por favor, espera a que la sincronización termine e intenta de nuevo.</string>
     <string name="error_general_message">Causa desconocida. Por favor, contacta a nuestro equipo de soporte si el problema persiste.\n\n%s</string>
     <string name="smartBanner_help_syncError_title">Error de sincronización</string>
     <string name="shieldFunds_error_title">Error de protección</string>
@@ -858,6 +859,8 @@
     <string name="sign_keystone_transaction_bottom_sheet_subtitle">Rechazar la firma cancelará la transacción y tendrás que empezar de nuevo si deseas continuar. Esta acción no se puede deshacer.</string>
     <string name="keystoneTransactionReject_goBack">Volver</string>
     <string name="keystoneTransactionReject_rejectSig">Rechazar firma</string>
+    <string name="keystone_unsupported_title">Todavía no disponible</string>
+    <string name="keystone_unsupported_message">Esta acción todavía no está disponible para Keystone.</string>
 
     <!-- ===== swap ===== -->
     <string name="swap_info_message">Haz swap de ZEC con cualquier activo compatible con NEAR y Maya.\n\nAl hacer swap a ZEC, envías fondos desde una wallet de terceros y proporcionas una dirección para reembolsos.\n\nCon NEAR, los reembolsos solo se aplican a swaps de $300 o más. Los swaps de menos de $300 no son elegibles para reembolso si se envía el activo incorrecto o en la red incorrecta.\n\nAl hacer swap desde ZEC, ingresa una dirección válida para el activo al que haces swap.</string>
@@ -1001,7 +1004,7 @@
     <string name="transaction_migrating">Migrando</string>
     <string name="transaction_migrationFailed">Error al migrar</string>
     <string name="transaction_movedToPq">Movido a Transparente PQ</string>
-    <string name="transaction_movingToPqFailed">Error al mover a Transparente PQ</string>
+    <string name="transaction_movingToPqFailed">Movimiento a Transparente PQ fallido</string>
     <string name="transaction_received">Recibido</string>
     <string name="transaction_receiving">Recibiendo</string>
     <string name="transaction_failedReceive">Error al recibir</string>
@@ -1452,7 +1455,7 @@
     <string name="pqMigration_editAmount_spendableIn">%1$s disponibles · %2$s</string>
     <string name="pqMigration_editAmount_orchardWarning">Los fondos de Orchard no son recuperables ante computadoras cuánticas. Moverlos a una dirección PQ los hace públicos. Mejor migra de forma privada a Ironwood.</string>
     <string name="pqMigration_editAmount_saplingWarning">Los fondos de Sapling no son recuperables ante computadoras cuánticas. Moverlos a una dirección PQ los hace públicos. Más adelante llegará una migración privada a Ironwood.</string>
-    <string name="pqMigration_editAmount_moveToIronwood">Mover a Ironwood</string>
+    <string name="pqMigration_editAmount_moveToIronwood">Migrar a Ironwood</string>
     <string name="pqMigration_editAmount_subtitle">Elige cuánto mover de cada pool.</string>
     <string name="pqMigration_editAmount_subtitleSingle">Elige cuánto de tu saldo protegido quieres mover.</string>
     <string name="pqMigration_editAmount_title">Monto protegido</string>
@@ -1463,7 +1466,7 @@
     <string name="pqMigration_help_point1_title">Mueve todo o una parte</string>
     <string name="pqMigration_help_point2_text">Una vez movidos, el monto y los pagos futuros son visibles en la cadena de bloques.</string>
     <string name="pqMigration_help_point2_title">Los fondos protegidos se vuelven públicos</string>
-    <string name="pqMigration_help_point3_text">Devuelve los fondos a tu saldo protegido cuando quieras. Las comisiones son un poco más altas.</string>
+    <string name="pqMigration_help_point3_text">Devuelve los fondos a tu saldo protegido cuando quieras. Las comisiones son bastante más altas.</string>
     <string name="pqMigration_help_point3_title">Puedes moverlos de vuelta después</string>
     <string name="pqMigration_help_point4_text">Muchos exchanges y billeteras aún no pueden enviar a direcciones transparentes poscuánticas.</string>
     <string name="pqMigration_help_point4_title">Compatibilidad limitada por ahora</string>
@@ -1500,7 +1503,6 @@
     <string name="pqMigration_selectFunds_title">Selecciona los fondos a mover</string>
     <string name="pqMigration_selectFunds_total">Monto total</string>
     <string name="pqMigration_selectFunds_transparent">Transparente</string>
-    <string name="pqMigration_success_subtitle">Tus fondos ya están en tu dirección transparente PQ.</string>
     <string name="pqMigration_success_time">Hora</string>
     <string name="pqMigration_success_title">Movido con éxito</string>
     <string name="pqMigration_success_to">Para</string>

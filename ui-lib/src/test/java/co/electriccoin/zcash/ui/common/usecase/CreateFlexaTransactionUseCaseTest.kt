@@ -7,9 +7,9 @@ import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.ZecSend
 import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposalNotCreatedException
-import co.electriccoin.zcash.ui.common.model.PqRecipientRefusal
-import co.electriccoin.zcash.ui.common.model.PqRecipientRefusedException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
+import co.electriccoin.zcash.ui.common.model.TPQRecipientRefusal
+import co.electriccoin.zcash.ui.common.model.TPQRecipientRefusedException
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.design.util.getPreferredLocale
@@ -81,31 +81,31 @@ class CreateFlexaTransactionUseCaseTest {
     }
 
     /**
-     * A Flexa payment to a PQ-only address reaches the proposal typed as [WalletAddress.PqTransparent], so the data
+     * A Flexa payment to a PQ-only address reaches the proposal typed as [WalletAddress.TPQ], so the data
      * source refuses it on mainnet and for a hardware wallet; the refusal ends the payment without a submission.
      */
     @Test
-    fun aPqOnlyFlexaDestinationIsProposedAsPqTransparentAndItsRefusalSubmitsNothing() =
+    fun aTPQOnlyFlexaDestinationIsProposedAsTPQAndItsRefusalSubmitsNothing() =
         runBlocking {
             mockkStatic(LOCALE_EXT)
             try {
                 every { any<Configuration>().getPreferredLocale() } returns Locale.US
                 val synchronizer =
                     mockk<Synchronizer> {
-                        coEvery { validateAddress(PQ_ADDRESS) } returns AddressType.Unified
-                        coEvery { isPqTransparentAddress(PQ_ADDRESS) } returns true
+                        coEvery { validateAddress(TPQ_ADDRESS) } returns AddressType.Unified
+                        coEvery { isTPQAddress(TPQ_ADDRESS) } returns true
                     }
                 val send = slot<ZecSend>()
                 val proposals =
                     mockk<ZashiProposalRepository> {
                         coEvery { createProposal(capture(send)) } throws
                             TransactionProposalNotCreatedException(
-                                PqRecipientRefusedException(PqRecipientRefusal.LEDGER)
+                                TPQRecipientRefusedException(TPQRecipientRefusal.LEDGER)
                             )
                     }
                 val transaction =
                     mockk<Transaction> {
-                        every { destinationAddress } returns "zcash:$PQ_ADDRESS"
+                        every { destinationAddress } returns "zcash:$TPQ_ADDRESS"
                         every { amount } returns "0.5"
                     }
 
@@ -117,8 +117,8 @@ class CreateFlexaTransactionUseCaseTest {
                     context = mockk<Context> { every { resources.configuration } returns mockk() },
                 ).invoke(Result.success(transaction))
 
-                assertIs<WalletAddress.PqTransparent>(send.captured.destination)
-                assertEquals(PQ_ADDRESS, send.captured.destination.address)
+                assertIs<WalletAddress.TPQ>(send.captured.destination)
+                assertEquals(TPQ_ADDRESS, send.captured.destination.address)
                 coVerify(exactly = 0) { proposals.submit() }
             } finally {
                 unmockkStatic(LOCALE_EXT)
@@ -126,6 +126,6 @@ class CreateFlexaTransactionUseCaseTest {
         }
 }
 
-private const val PQ_ADDRESS = "u1pqonly"
+private const val TPQ_ADDRESS = "u1pqonly"
 
 private const val LOCALE_EXT = "co.electriccoin.zcash.ui.design.util.LocaleExtKt"

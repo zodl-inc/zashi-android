@@ -342,7 +342,7 @@ class SendViewModel(
         val target =
             when {
                 type != null && type.isNotValid == false -> {
-                    MaxSendTarget.Recipient(recipient.address, type, memoText.value, recipient.isPqTransparent)
+                    MaxSendTarget.Recipient(recipient.address, type, memoText.value, recipient.isTPQ)
                 }
 
                 recipient.address.isEmpty() -> {
@@ -400,7 +400,7 @@ class SendViewModel(
                                 error = e.cause?.message ?: e.message ?: "",
                                 reason =
                                     e.recipientRefusalMessage(
-                                        isPqRecipient = newZecSend.destination is WalletAddress.PqTransparent
+                                        isTPQRecipient = newZecSend.destination is WalletAddress.TPQ
                                     )
                             )
                         }

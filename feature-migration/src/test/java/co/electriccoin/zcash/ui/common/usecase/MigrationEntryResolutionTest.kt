@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.common.usecase
 import cash.z.ecc.android.sdk.MigrationState
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.migration.MigrationNavigatorImpl
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -73,7 +74,7 @@ class MigrationEntryResolutionTest {
         }
 
     @Test
-    fun theNavigatorResolvesTheEntryWhileTheDrawerAnimatesOut() =
+    fun theNavigatorReplacesTheDrawerWithTheEntryOnceItIsResolved() =
         runTest {
             val router = mockk<NavigationRouter>(relaxed = true)
             val source = mockk<MigrationHomeMessageSourceImpl>()
@@ -82,13 +83,14 @@ class MigrationEntryResolutionTest {
                 MigrationProgressArgs
             }
 
-            launch { MigrationNavigatorImpl(router, source).forwardToOrchardMigration { delay(HIDE_MS) } }
-            advanceTimeBy(HIDE_MS - 1)
-            verify(exactly = 0) { router.forward(*anyVararg()) }
+            launch { MigrationNavigatorImpl(router, source).replaceWithOrchardMigration() }
+            advanceTimeBy(RESOLVE_MS - 1)
+            verify(exactly = 0) { router.replace(*anyVararg()) }
 
             advanceTimeBy(2)
 
-            verify(exactly = 1) { router.forward(MigrationProgressArgs) }
+            verify(exactly = 1) { router.replace(MigrationProgressArgs) }
+            verify(exactly = 0) { router.forward(*anyVararg()) }
         }
 
     private fun source(
@@ -146,8 +148,8 @@ class MigrationEntryResolutionTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
+            tpqBalance = TPQBalance.ZERO,
         )
 }
 
-private const val HIDE_MS = 350L
 private const val RESOLVE_MS = 300L

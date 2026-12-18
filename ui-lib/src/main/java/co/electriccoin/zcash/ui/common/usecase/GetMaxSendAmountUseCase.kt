@@ -26,14 +26,14 @@ import kotlinx.coroutines.CancellationException
  */
 sealed interface MaxSendTarget {
     /**
-     * An external recipient, with the memo text currently typed for it. A PQ-only recipient ([isPqTransparent]) is
+     * An external recipient, with the memo text currently typed for it. A PQ-only recipient ([isTPQ]) is
      * priced without the memo, as it cannot receive one.
      */
     data class Recipient(
         val address: String,
         val type: AddressType,
         val memoText: String,
-        val isPqTransparent: Boolean
+        val isTPQ: Boolean
     ) : MaxSendTarget
 
     /**
@@ -133,7 +133,7 @@ class GetMaxSendAmountUseCase(
             is MaxSendTarget.Recipient -> {
                 try {
                     ProposalMemoPolicy
-                        .memoFor(target.type.isTransparentLike(target.isPqTransparent), target.memoText)
+                        .memoFor(target.type.isTransparentLike(target.isTPQ), target.memoText)
                         ?.let { MemoContent.fromString(it) }
                 } catch (e: MemoException) {
                     // a memo over 512 bytes is the recipient's data being wrong, not an unknown failure

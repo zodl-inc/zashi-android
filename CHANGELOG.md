@@ -33,18 +33,36 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 - Ledger: the "Transaction Rejected" message now covers both ways the device answers a refusal, that the transaction
   was rejected on the Ledger or that the Ledger couldn't verify it.
 
+- The Pool Balances sheet ends with a Dismiss button in the secondary style instead of Got it, for every wallet.
+- Quantum Safe: the More row, the Pool Balances tile's Move Funds and the Home prompt hide while a move to the PQ address
+  is pending, and the Home prompt is retired for good once the account holds spendable PQ funds.
+- Quantum Safe: the More row and the Pool Balances tile now replace their sheet with the announcement or Select Funds
+  instead of opening over it.
+- Quantum Safe: the Pool Balances sheet dims empty pools only while the PQ Transparent tile shows, and shows the tile
+  whenever the total includes PQ funds.
+- Quantum Safe: the PQ address QR screen has Share QR Code as a text button above Copy Address, its badge uses the
+  outlined alert icon, the warnings use the error colour, the Edit Amount minimum is the pool card's last line with
+  the amount field outlined in red, the Review acknowledgement checkbox is larger, and the help sheet says the fees to
+  move back are significantly higher, as in Figma.
+
 ### Removed:
 
+- The Tor opt-in on Home (MOB-2989): connection problems made it more trouble than help, and OHTTP covers most of what
+  it was for. The Tor toggle stays in Settings and stays on for users who turned it on.
 - The "Ironwood is ready" announcement screen that was shown once after the Ironwood upgrade.
 - [MOB-1396] Swap from ZEC no longer offers Maya DEX and goes through NEAR Intents only. Maya swaps made before this
   change still show their saved amounts and status.
 
 ### Added:
 
-- [PRO-536] Quantum Safe migration (debug builds only for now, on a mocked `Synchronizer` until core supports PQ transparent
-  funds, and only for the Zodl account, not Keystone, Ledger or view-only ones): a flow to move transparent and shielded funds to a Quantum Safe address, reachable from the Home "More" sheet,
-  the Pool Balances sheet and a Home prompt. Includes the Select Funds, Edit Amount, Review and success screens, a
-  Quantum Safe card with an explainer on Receive, and the `PQ_TRANSPARENT` address type.
+- [PRO-536] Quantum Safe migration, once NU8 is active and only for the Zodl account, not Keystone, Ledger or
+  view-only ones: a flow to move transparent and shielded funds to a Quantum Safe (PQ transparent) address, reachable
+  from the Home "More" sheet, the Pool Balances sheet and a Home prompt. Includes the Select Funds, Edit Amount, Review
+  and success screens, a Quantum Safe card with an explainer on Receive, the `PQ_TRANSPARENT` address type, and
+  Activity rows and details for a move.
+- [MOB-2986] Before a Send, Pay or Swap that uses PQ transparent funds, a warning says that it spends them. Send asks
+  on its confirmation screen, Pay and Swap when you tap Review or Get a Quote, and the quote's Confirm asks only if
+  the proposal turns out to need PQ funds the input screen didn't warn about.
 - Ledger and Keystone: the send form now says under the address field that the account can't send to a TEX
   address, so the "not supported" message on Review is no longer the only hint. Other accounts are unchanged.
 - Ledger: when shielding, the sign sheet says that the Ledger shows the funds going to the user's own account, named
@@ -60,6 +78,19 @@ and this application adheres to [Semantic Versioning](https://semver.org/spec/v2
 
 - [MOB-3000] When your Ledger is still showing an earlier request, Zodl now asks you to answer it on your Ledger and
   try again, instead of asking you to unlock a Ledger that is already unlocked.
+- Quantum Safe: the Receive card, the More row and the Pool Balances tile no longer disappear while the server can't be
+  reached once the wallet has scanned past NU8.
+- Quantum Safe: Receive, the address QR and Request show the PQ address of the selected account only, ask for it once
+  per account, and no longer keep asking for a hardware or view-only account.
+- Quantum Safe: an unloaded PQ balance is no longer shown or counted as 0.
+- Quantum Safe: the detail of a move says Moved to PQ Transparent (or moving, or failed) with the move's icon, like its
+  Activity row, instead of Sent.
+- Quantum Safe: the fee on the success receipt is hidden with the other amounts when balances are hidden.
+- Quantum Safe: Move to Ironwood on Edit Amount no longer leaves the sheet unable to close if the navigation is lost,
+  and the swap catalog is refreshed once per visit instead of polled.
+- Quantum Safe: Continue Anyway on the quote's PQ warning lets the sheet close before submitting, and a second tap in
+  that moment no longer submits twice.
+- Quantum Safe: a Keystone account that reaches the move gets the translated Not available yet message.
 
 ## [3.23.0 (4116)] - 2026-12-08
 

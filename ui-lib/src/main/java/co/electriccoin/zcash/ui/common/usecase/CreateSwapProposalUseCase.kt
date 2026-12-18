@@ -316,7 +316,7 @@ class CreateSwapProposalUseCase(
     }
 
     /**
-     * The typed deposit address ([walletAddressOf]): a PQ-only one becomes a [WalletAddress.PqTransparent], so it is
+     * The typed deposit address ([walletAddressOf]): a PQ-only one becomes a [WalletAddress.TPQ], so it is
      * refused or reviewed as the transparent-like recipient it is.
      */
     private suspend fun getWalletAddress(address: String): WalletAddress {

@@ -122,18 +122,20 @@ class OhttpBuildConfigurationTest {
         assertNull(mainnet.copy(postQuantum = POST_QUANTUM).postQuantumValues())
     }
 
+    /**
+     * app-config carries the post-quantum values of a network or none of them: either way the build must not hold a
+     * partial or malformed group.
+     */
     @Test
     fun thePackageValuesAreEmptyOrWellFormed() {
-        // app-config carries the post-quantum values of a network or none of them: either way the build must not
-        // hold a partial or malformed group.
         listOf(OhttpPostQuantumAppConfig.mainnet, OhttpPostQuantumAppConfig.testnet).forEach { values ->
             assertTrue(values.isEmpty() || values.refusal() == null, values.refusal() ?: "")
         }
     }
 
+    /** app-config sets PQ_ENABLED_<NET> only for a network whose release carries its version 2 values. */
     @Test
     fun aSwitchOfThePackageIsOnOnlyWithValidValues() {
-        // app-config sets PQ_ENABLED_<NET> only for a network whose release carries its version 2 values.
         listOf(
             OhttpPostQuantumAppConfig.MAINNET_ENABLED to OhttpPostQuantumAppConfig.mainnet,
             OhttpPostQuantumAppConfig.TESTNET_ENABLED to OhttpPostQuantumAppConfig.testnet,
@@ -145,6 +147,7 @@ class OhttpBuildConfigurationTest {
         }
     }
 
+    /** Post-quantum values alone never turn OHTTP on for a network, even with the switch on. */
     @Test
     fun withThePostQuantumPathOffItsValuesChangeNothing() {
         val withValues = mainnet.copy(postQuantum = POST_QUANTUM)
@@ -155,12 +158,15 @@ class OhttpBuildConfigurationTest {
             OhttpBuildConfiguration.of(mainnet, testnet),
             OhttpBuildConfiguration.of(withValues, testnetWithValues),
         )
-        // Post-quantum values alone never turn OHTTP on for a network, even with the switch on.
         assertNull(
             OhttpBuildConfiguration.of(none.copy(postQuantum = POST_QUANTUM, postQuantumEnabled = true), none)
         )
     }
 
+    /**
+     * Testnet (switch off) keeps the classical configuration. Version 2 keys need the state directory, else the SDK
+     * refuses the whole configuration.
+     */
     @Test
     fun withThePostQuantumPathOnItsValuesGoToTheSdk() {
         val withValues = mainnet.copy(postQuantum = POST_QUANTUM, postQuantumEnabled = true)
@@ -184,9 +190,7 @@ class OhttpBuildConfigurationTest {
             network.relayWeightsPublicKeyPq
         )
         assertEquals(mainnet.gatewayHost, network.gatewayHost)
-        // Testnet (switch off) keeps the classical configuration.
         assertEquals(OhttpBuildConfiguration.of(mainnet, testnet)?.testnet, configured.testnet)
-        // Version 2 keys need the state directory, else the SDK refuses the whole configuration.
         assertEquals(STATE_DIRECTORY, configured.envelopeV2StateDirectory)
     }
 

@@ -34,7 +34,7 @@ class ActivityViewTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun aFailedPqMoveShowsItsAmount() {
+    fun aFailedTPQMoveShowsItsAmount() {
         show(balancesAvailable = true)
 
         node(AMOUNT).assertExists()
@@ -42,7 +42,7 @@ class ActivityViewTest {
     }
 
     @Test
-    fun hideBalancesRedactsTheAmountOfAFailedPqMove() {
+    fun hideBalancesRedactsTheAmountOfAFailedTPQMove() {
         show(balancesAvailable = false)
 
         node(AMOUNT).assertDoesNotExist()
@@ -53,7 +53,7 @@ class ActivityViewTest {
         val overview =
             mockk<TransactionOverview> {
                 every { zip318Kind } returns Zip318Kind.NOT_CLASSIFIED
-                every { pqTransparentReceived } returns Zatoshi(452_280_000)
+                every { tpqReceived } returns Zatoshi(452_280_000)
             }
         val failed =
             SendTransaction.Failed(

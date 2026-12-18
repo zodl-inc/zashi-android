@@ -11,10 +11,10 @@ import co.electriccoin.zcash.ui.common.model.SwapAsset
 import co.electriccoin.zcash.ui.common.model.SwapAssetTestFixture
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
-import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepository
-import co.electriccoin.zcash.ui.common.repository.PqSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetCuratedSwapAssetsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetMaxSendAmountUseCase
@@ -57,7 +57,7 @@ internal fun payVmHarness(
     refundWarningResult: Boolean = true,
     account: WalletAccount? = null,
     maxAmount: MaxSendAmount = MaxSendAmount(Zatoshi(0), Zatoshi(0)),
-    pqSpendWarnings: PqSpendWarningRepository = PqSpendWarningRepositoryImpl(),
+    tpqSpendWarnings: TPQSpendWarningRepository = TPQSpendWarningRepositoryImpl(),
 ): PayVmHarness {
     val navigateToSlippage =
         mockk<NavigateToSlippageUseCase> {
@@ -166,7 +166,7 @@ internal fun payVmHarness(
             navigateToSwapAssetPicker = navigateToSwapAssetPicker,
             navigateToSwapRefundWarning = navigateToSwapRefundWarning,
             getMaxSendAmount = getMaxSendAmount,
-            pqSpendWarnings = pqSpendWarnings,
+            tpqSpendWarnings = tpqSpendWarnings,
         )
     return harness
 }

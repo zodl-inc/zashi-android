@@ -16,8 +16,8 @@ class MemoStateTest {
 
     private fun recipient(
         type: AddressType?,
-        isPqTransparent: Boolean = false
-    ) = RecipientAddressState("addr", type, isPqTransparent)
+        isTPQ: Boolean = false
+    ) = RecipientAddressState("addr", type, isTPQ)
 
     @Test
     fun texDropsMemo() {
@@ -55,12 +55,12 @@ class MemoStateTest {
     }
 
     @Test
-    fun aPqOnlyRecipientDropsTheMemo() {
-        assertEquals("", MemoState.new("hello").textToSend(recipient(AddressType.Unified, isPqTransparent = true)))
+    fun aTPQOnlyRecipientDropsTheMemo() {
+        assertEquals("", MemoState.new("hello").textToSend(recipient(AddressType.Unified, isTPQ = true)))
     }
 
     @Test
-    fun aTooLongMemoDoesNotBlockSendingToAPqOnlyRecipient() {
-        assertTrue(tooLong.allowsSendTo(recipient(AddressType.Unified, isPqTransparent = true)))
+    fun aTooLongMemoDoesNotBlockSendingToATPQOnlyRecipient() {
+        assertTrue(tooLong.allowsSendTo(recipient(AddressType.Unified, isTPQ = true)))
     }
 }

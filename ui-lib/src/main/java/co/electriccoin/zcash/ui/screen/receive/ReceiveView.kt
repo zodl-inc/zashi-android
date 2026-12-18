@@ -376,6 +376,16 @@ private fun ZashiPreview() =
                                         R.drawable.ic_receive_zashi_shielded_info,
                                         onClick = {}
                                     )
+                            ),
+                            ReceiveAddressState.createTPQ(
+                                icon = imageRes(R.drawable.ic_zec_round_full),
+                                address = "subtitle",
+                                isExpanded = false,
+                                onClick = {},
+                                onCopyClicked = {},
+                                onQrClicked = {},
+                                onRequestClicked = {},
+                                onInfoClicked = {},
                             )
                         ),
                     isLoading = false,
