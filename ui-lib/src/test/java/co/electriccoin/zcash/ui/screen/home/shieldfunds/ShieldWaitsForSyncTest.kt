@@ -8,6 +8,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletSnapshot
 import co.electriccoin.zcash.ui.common.provider.ShieldFundsInfoProvider
 import co.electriccoin.zcash.ui.common.repository.HomeMessageData
+import co.electriccoin.zcash.ui.common.usecase.GetIsWalletSyncingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShieldFundsUseCase
 import co.electriccoin.zcash.ui.screen.home.HomeMessageMapper
@@ -69,7 +70,10 @@ class ShieldWaitsForSyncTest {
                         mockk<ShieldFundsInfoProvider> { every { observe() } returns flowOf(true) },
                     navigationRouter = mockk<NavigationRouter>(relaxed = true),
                     shieldFunds = mockk<ShieldFundsUseCase>(relaxed = true),
-                    walletSnapshotDataSource = mockk<WalletSnapshotDataSource> { every { observe() } returns snapshot },
+                    getIsWalletSyncing =
+                        GetIsWalletSyncingUseCase(
+                            mockk<WalletSnapshotDataSource> { every { observe() } returns snapshot }
+                        ),
                 )
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 

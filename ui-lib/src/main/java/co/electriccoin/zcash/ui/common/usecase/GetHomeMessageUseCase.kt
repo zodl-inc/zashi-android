@@ -46,6 +46,7 @@ class GetHomeMessageUseCase(
     private val walletBackupMessageUseCase: WalletBackupMessageUseCase,
     private val crashReportingStorageProvider: CrashReportingStorageProvider,
     private val walletSnapshotDataSource: WalletSnapshotDataSource,
+    private val getIsWalletSyncing: GetIsWalletSyncingUseCase,
     private val exchangeRateRepository: ExchangeRateRepository,
     private val accountDataSource: AccountDataSource,
     private val messageAvailabilityDataSource: MessageAvailabilityDataSource,
@@ -134,7 +135,7 @@ class GetHomeMessageUseCase(
                 isShieldFundsMessageEligible(account) -> {
                     combine(
                         messageAvailabilityDataSource.canShowShieldMessage,
-                        observeIsSyncing(),
+                        getIsWalletSyncing.observe(),
                     ) { canShowShieldMessage, isSyncing ->
                         when {
                             !canShowShieldMessage -> null
@@ -148,13 +149,6 @@ class GetHomeMessageUseCase(
                 }
             }
         }
-
-    /** The SDK refuses to shield while the wallet is behind the chain tip, so Shield waits while it syncs. */
-    private fun observeIsSyncing(): Flow<Boolean> =
-        walletSnapshotDataSource
-            .observe()
-            .map { it?.status == Synchronizer.Status.SYNCING }
-            .distinctUntilChanged()
 
     private data class RuntimeMessageInputs(
         val shieldFunds: HomeMessageData.ShieldFunds?,

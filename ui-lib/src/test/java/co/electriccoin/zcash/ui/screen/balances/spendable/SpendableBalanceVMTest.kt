@@ -15,6 +15,7 @@ import co.electriccoin.zcash.ui.common.model.WalletSnapshot
 import co.electriccoin.zcash.ui.common.model.zodlAccount
 import co.electriccoin.zcash.ui.common.repository.SYNC_NOTICE_DELAY
 import co.electriccoin.zcash.ui.common.repository.SendTransaction
+import co.electriccoin.zcash.ui.common.usecase.GetIsWalletSyncingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionsUseCase
 import co.electriccoin.zcash.ui.common.usecase.ListTransactionData
 import co.electriccoin.zcash.ui.common.usecase.ShieldFundsUseCase
@@ -200,7 +201,10 @@ class SpendableBalanceVMTest {
             },
         navigationRouter = mockk<NavigationRouter>(relaxed = true),
         shieldFunds = mockk<ShieldFundsUseCase>(relaxed = true),
-        walletSnapshotDataSource = mockk<WalletSnapshotDataSource> { every { observe() } returns snapshot },
+        getIsWalletSyncing =
+            GetIsWalletSyncingUseCase(
+                mockk<WalletSnapshotDataSource> { every { observe() } returns snapshot }
+            ),
     )
 
     private fun snapshot(status: Synchronizer.Status): WalletSnapshot =
@@ -225,7 +229,10 @@ class SpendableBalanceVMTest {
                 getTransactions = getTransactions,
                 navigationRouter = mockk<NavigationRouter>(relaxed = true),
                 shieldFunds = mockk<ShieldFundsUseCase>(relaxed = true),
-                walletSnapshotDataSource = mockk<WalletSnapshotDataSource> { every { observe() } returns snapshot },
+                getIsWalletSyncing =
+                    GetIsWalletSyncingUseCase(
+                        mockk<WalletSnapshotDataSource> { every { observe() } returns snapshot }
+                    ),
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         return checkNotNull(vm.state.value)

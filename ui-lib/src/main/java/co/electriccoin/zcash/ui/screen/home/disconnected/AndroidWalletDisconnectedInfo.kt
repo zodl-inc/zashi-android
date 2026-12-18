@@ -12,7 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.Spacer
 import co.electriccoin.zcash.ui.design.component.ZashiButton
 import co.electriccoin.zcash.ui.design.component.ZashiButtonDefaults
@@ -21,7 +20,6 @@ import co.electriccoin.zcash.ui.design.theme.ZcashTheme
 import co.electriccoin.zcash.ui.design.theme.colors.ZashiColors
 import co.electriccoin.zcash.ui.design.theme.typography.ZashiTypography
 import co.electriccoin.zcash.ui.design.util.getValue
-import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.screen.common.ZodlInfoBottomSheetView
 import kotlinx.serialization.Serializable
 import org.koin.androidx.compose.koinViewModel
@@ -79,14 +77,12 @@ object WalletDisconnectedInfo
 @Composable
 private fun ServerUnreachableWithTorPreview() =
     ZcashTheme {
-        WalletDisconnectedInfoView(
-            WalletDisconnectedInfoState(
-                title = stringRes(R.string.smartBanner_content_serverUnreachable_title),
-                message = stringRes(R.string.smartBanner_help_serverUnreachable_info),
-                torMessage = stringRes(R.string.smartBanner_help_serverUnreachable_tor),
-                primaryButton = ButtonState(stringRes(R.string.smartBanner_help_serverUnreachable_turnOffTor)),
-                secondaryButton = ButtonState(stringRes(R.string.sync_error_switch_server)),
-                onBack = {},
-            )
-        )
+        WalletDisconnectedInfoView(WalletDisconnectedInfoState.preview)
+    }
+
+@PreviewScreens
+@Composable
+private fun OfflinePreview() =
+    ZcashTheme {
+        WalletDisconnectedInfoView(WalletDisconnectedInfoState.previewOffline)
     }

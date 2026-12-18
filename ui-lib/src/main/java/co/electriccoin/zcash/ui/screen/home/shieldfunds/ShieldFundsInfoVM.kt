@@ -3,13 +3,12 @@ package co.electriccoin.zcash.ui.screen.home.shieldfunds
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
-import co.electriccoin.zcash.ui.common.datasource.WalletSnapshotDataSource
 import co.electriccoin.zcash.ui.common.provider.ShieldFundsInfoProvider
+import co.electriccoin.zcash.ui.common.usecase.GetIsWalletSyncingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShieldFundsUseCase
 import co.electriccoin.zcash.ui.design.component.ButtonState
@@ -22,8 +21,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -32,14 +29,13 @@ class ShieldFundsInfoVM(
     private val shieldFundsInfoProvider: ShieldFundsInfoProvider,
     private val navigationRouter: NavigationRouter,
     private val shieldFunds: ShieldFundsUseCase,
-    walletSnapshotDataSource: WalletSnapshotDataSource,
+    getIsWalletSyncing: GetIsWalletSyncingUseCase,
 ) : ViewModel() {
     val state: StateFlow<ShieldFundsInfoState?> =
         combine(
             getSelectedWalletAccount.observe(),
             shieldFundsInfoProvider.observe(),
-            // The SDK refuses to shield while the wallet is behind the chain tip.
-            walletSnapshotDataSource.observe().map { it?.status == Synchronizer.Status.SYNCING }.distinctUntilChanged(),
+            getIsWalletSyncing.observe(),
         ) { account, infoEnabled, isSyncing ->
             val transparentAmount = account?.transparentBalance ?: Zatoshi(0)
             ShieldFundsInfoState(

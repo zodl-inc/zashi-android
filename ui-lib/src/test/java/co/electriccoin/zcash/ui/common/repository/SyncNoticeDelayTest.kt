@@ -1,6 +1,5 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.Synchronizer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -14,8 +13,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * [isSyncingFor]: the shield notice waits for a sync that keeps going (MOB-3042), so a quick catch-up never flashes
- * it.
+ * [isHeldFor] on the wallet syncing flag: the shield notice waits for a sync that keeps going (MOB-3042), so a quick
+ * catch-up never flashes it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncNoticeDelayTest {
@@ -27,14 +26,14 @@ class SyncNoticeDelayTest {
     @Test
     fun `a sync shorter than the delay never counts`() =
         runTest {
-            val status = MutableStateFlow<Synchronizer.Status?>(Synchronizer.Status.SYNCED)
+            val isSyncing = MutableStateFlow(false)
             val seen = mutableListOf<Boolean>()
-            val job = status.isSyncingFor().onEach { seen += it }.launchIn(this)
+            val job = isSyncing.isHeldFor(SYNC_NOTICE_DELAY).onEach { seen += it }.launchIn(this)
             runCurrent()
 
-            status.value = Synchronizer.Status.SYNCING
+            isSyncing.value = true
             advanceTimeBy(SYNC_NOTICE_DELAY - 1.milliseconds)
-            status.value = Synchronizer.Status.SYNCED
+            isSyncing.value = false
             advanceTimeBy(SYNC_NOTICE_DELAY * 2)
 
             assertEquals(listOf(false), seen)
@@ -44,17 +43,17 @@ class SyncNoticeDelayTest {
     @Test
     fun `a sync that lasts the delay counts and clears as soon as it ends`() =
         runTest {
-            val status = MutableStateFlow<Synchronizer.Status?>(null)
+            val isSyncing = MutableStateFlow(false)
             val seen = mutableListOf<Boolean>()
-            val job = status.isSyncingFor().onEach { seen += it }.launchIn(this)
+            val job = isSyncing.isHeldFor(SYNC_NOTICE_DELAY).onEach { seen += it }.launchIn(this)
             runCurrent()
 
-            status.value = Synchronizer.Status.SYNCING
+            isSyncing.value = true
             advanceTimeBy(SYNC_NOTICE_DELAY)
             runCurrent()
             assertEquals(listOf(false, true), seen)
 
-            status.value = Synchronizer.Status.SYNCED
+            isSyncing.value = false
             runCurrent()
             assertEquals(listOf(false, true, false), seen)
             job.cancel()
@@ -63,15 +62,15 @@ class SyncNoticeDelayTest {
     @Test
     fun `a break in the sync starts the delay again`() =
         runTest {
-            val status = MutableStateFlow<Synchronizer.Status?>(Synchronizer.Status.SYNCING)
+            val isSyncing = MutableStateFlow(true)
             val seen = mutableListOf<Boolean>()
-            val job = status.isSyncingFor().onEach { seen += it }.launchIn(this)
+            val job = isSyncing.isHeldFor(SYNC_NOTICE_DELAY).onEach { seen += it }.launchIn(this)
             runCurrent()
 
             advanceTimeBy(SYNC_NOTICE_DELAY - 1.seconds)
-            status.value = Synchronizer.Status.DISCONNECTED
+            isSyncing.value = false
             runCurrent()
-            status.value = Synchronizer.Status.SYNCING
+            isSyncing.value = true
             advanceTimeBy(SYNC_NOTICE_DELAY - 1.seconds)
             assertEquals(listOf(false), seen)
 

@@ -56,27 +56,29 @@ class WalletDisconnectedMessageState(
     val title: StringResource,
     val subtitle: StringResource,
     val onClick: () -> Unit
-) : HomeMessageState
+) : HomeMessageState {
+    companion object {
+        /** Offline keeps the Wallet Disconnected banner; a server that doesn't answer reads Can't Reach the Server. */
+        fun create(
+            problem: ConnectionProblem,
+            onClick: () -> Unit
+        ) = when (problem) {
+            ConnectionProblem.OFFLINE -> {
+                WalletDisconnectedMessageState(
+                    title = stringRes(R.string.smartBanner_content_disconnected_title),
+                    subtitle = stringRes(R.string.smartBanner_content_disconnected_info),
+                    onClick = onClick
+                )
+            }
 
-/** Offline keeps the Wallet Disconnected banner; a server that doesn't answer reads Can't Reach the Server. */
-fun walletDisconnectedMessageState(
-    problem: ConnectionProblem,
-    onClick: () -> Unit
-) = when (problem) {
-    ConnectionProblem.OFFLINE -> {
-        WalletDisconnectedMessageState(
-            title = stringRes(R.string.smartBanner_content_disconnected_title),
-            subtitle = stringRes(R.string.smartBanner_content_disconnected_info),
-            onClick = onClick
-        )
-    }
-
-    ConnectionProblem.SERVER_UNREACHABLE -> {
-        WalletDisconnectedMessageState(
-            title = stringRes(R.string.smartBanner_content_serverUnreachable_title),
-            subtitle = stringRes(R.string.smartBanner_content_serverUnreachable_info),
-            onClick = onClick
-        )
+            ConnectionProblem.SERVER_UNREACHABLE -> {
+                WalletDisconnectedMessageState(
+                    title = stringRes(R.string.smartBanner_content_serverUnreachable_title),
+                    subtitle = stringRes(R.string.smartBanner_content_serverUnreachable_info),
+                    onClick = onClick
+                )
+            }
+        }
     }
 }
 
@@ -88,7 +90,7 @@ private fun Preview() =
             WalletDisconnectedMessage(
                 contentPadding = PaddingValues(16.dp),
                 state =
-                    walletDisconnectedMessageState(
+                    WalletDisconnectedMessageState.create(
                         problem = ConnectionProblem.SERVER_UNREACHABLE,
                         onClick = {}
                     )

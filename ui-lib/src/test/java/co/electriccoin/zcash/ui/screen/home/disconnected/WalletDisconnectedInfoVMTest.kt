@@ -108,11 +108,11 @@ class WalletDisconnectedInfoVMTest {
 
     @Test
     fun theBannerNamesTheProblem() {
-        val offline = walletDisconnectedMessageState(ConnectionProblem.OFFLINE) {}
+        val offline = WalletDisconnectedMessageState.create(ConnectionProblem.OFFLINE) {}
         assertEquals(stringRes(R.string.smartBanner_content_disconnected_title), offline.title)
         assertEquals(stringRes(R.string.smartBanner_content_disconnected_info), offline.subtitle)
 
-        val unreachable = walletDisconnectedMessageState(ConnectionProblem.SERVER_UNREACHABLE) {}
+        val unreachable = WalletDisconnectedMessageState.create(ConnectionProblem.SERVER_UNREACHABLE) {}
         assertEquals(stringRes(R.string.smartBanner_content_serverUnreachable_title), unreachable.title)
         assertEquals(stringRes(R.string.smartBanner_content_serverUnreachable_info), unreachable.subtitle)
     }

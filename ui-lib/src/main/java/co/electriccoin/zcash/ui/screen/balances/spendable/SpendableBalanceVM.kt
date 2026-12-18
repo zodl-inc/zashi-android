@@ -2,18 +2,18 @@ package co.electriccoin.zcash.ui.screen.balances.spendable
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.sdk.ANDROID_STATE_FLOW_TIMEOUT
 import cash.z.ecc.sdk.extension.typicalFee
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
-import co.electriccoin.zcash.ui.common.datasource.WalletSnapshotDataSource
 import co.electriccoin.zcash.ui.common.model.LoadedAccountBalances
 import co.electriccoin.zcash.ui.common.model.WalletAccount
+import co.electriccoin.zcash.ui.common.repository.SYNC_NOTICE_DELAY
+import co.electriccoin.zcash.ui.common.repository.isHeldFor
 import co.electriccoin.zcash.ui.common.repository.isPending
-import co.electriccoin.zcash.ui.common.repository.isSyncingFor
+import co.electriccoin.zcash.ui.common.usecase.GetIsWalletSyncingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTransactionsUseCase
 import co.electriccoin.zcash.ui.common.usecase.ListTransactionData
 import co.electriccoin.zcash.ui.common.usecase.ShieldFundsUseCase
@@ -27,9 +27,7 @@ import co.electriccoin.zcash.ui.util.CURRENCY_TICKER
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class SpendableBalanceVM(
@@ -37,10 +35,8 @@ class SpendableBalanceVM(
     getTransactions: GetTransactionsUseCase,
     private val navigationRouter: NavigationRouter,
     private val shieldFunds: ShieldFundsUseCase,
-    walletSnapshotDataSource: WalletSnapshotDataSource,
+    getIsWalletSyncing: GetIsWalletSyncingUseCase,
 ) : ViewModel() {
-    private val statuses = walletSnapshotDataSource.observe().map { it?.status }
-
     /**
      * The SDK refuses to shield while the wallet is behind the chain tip, so Shield is disabled while it syncs, and
      * once the sync has kept going for [co.electriccoin.zcash.ui.common.repository.SYNC_NOTICE_DELAY] the sheet says
@@ -48,8 +44,8 @@ class SpendableBalanceVM(
      */
     private val shieldSync =
         combine(
-            statuses.map { it == Synchronizer.Status.SYNCING }.distinctUntilChanged(),
-            statuses.isSyncingFor(),
+            getIsWalletSyncing.observe(),
+            getIsWalletSyncing.observe().isHeldFor(SYNC_NOTICE_DELAY),
         ) { isSyncing, isNoticeDue ->
             ShieldSync(isSyncing = isSyncing, isNoticeDue = isSyncing && isNoticeDue)
         }
@@ -72,13 +68,7 @@ class SpendableBalanceVM(
                                 .orEmpty()
                                 .firstOrNull { it.isSelected },
                         transactions = null,
-                        sync =
-                            ShieldSync(
-                                isSyncing =
-                                    walletSnapshotDataSource.observe().value?.status ==
-                                        Synchronizer.Status.SYNCING,
-                                isNoticeDue = false
-                            )
+                        sync = ShieldSync(isSyncing = false, isNoticeDue = false)
                     )
             )
 

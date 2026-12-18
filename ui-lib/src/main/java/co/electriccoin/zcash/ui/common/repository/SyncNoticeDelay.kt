@@ -1,9 +1,5 @@
 package co.electriccoin.zcash.ui.common.repository
 
-import cash.z.ecc.android.sdk.Synchronizer
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -15,10 +11,3 @@ import kotlin.time.Duration.Companion.seconds
  * apps show the line at the same moment.
  */
 internal val SYNC_NOTICE_DELAY = 4.seconds
-
-/**
- * Whether the status has been [Synchronizer.Status.SYNCING] for at least [delay] without interruption; `null`, no
- * synchronizer yet, is not syncing.
- */
-internal fun Flow<Synchronizer.Status?>.isSyncingFor(delay: Duration = SYNC_NOTICE_DELAY): Flow<Boolean> =
-    map { it == Synchronizer.Status.SYNCING }.isHeldFor(delay)
