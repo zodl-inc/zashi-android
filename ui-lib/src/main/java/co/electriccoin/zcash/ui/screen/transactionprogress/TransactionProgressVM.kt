@@ -13,6 +13,7 @@ import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ShieldTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SwapTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.TPQMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.Zip321TransactionProposal
 import co.electriccoin.zcash.ui.common.model.SubmitResult
@@ -28,7 +29,9 @@ import co.electriccoin.zcash.ui.common.usecase.ViewTransactionsAfterSuccessfulPr
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.MaxTooManyNotesSheetState
+import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
 import co.electriccoin.zcash.ui.design.util.StyledStringResource
+import co.electriccoin.zcash.ui.design.util.asPrivacySensitive
 import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -46,6 +49,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
+import co.electriccoin.zcash.ui.design.R as DesignR
 
 class TransactionProgressVM(
     observeTransactionProposal: ObserveProposalUseCase,
@@ -146,9 +151,7 @@ class TransactionProgressVM(
 
     private suspend fun createSendingState(proposal: TransactionProposal?) =
         TransactionProgressState(
-            onBack = {
-                // do nothing
-            },
+            onBack = {},
             subtitle =
                 when (proposal) {
                     is ShieldTransactionProposal -> {
@@ -163,6 +166,13 @@ class TransactionProgressVM(
                         stringRes("Your ZEC is being migrated to\nIronwood...").withStyle()
                     }
 
+                    is TPQMigrationTransactionProposal -> {
+                        stringRes(
+                            DesignR.string.pqMigration_progress_subtitleWithAmount,
+                            stringRes(proposal.amountReceived).asPrivacySensitive()
+                        ).withStyle()
+                    }
+
                     else -> {
                         styledStringResource(
                             R.string.send_sendingInfo,
@@ -171,31 +181,43 @@ class TransactionProgressVM(
                     }
                 },
             title =
-                if (proposal is ShieldTransactionProposal) {
-                    stringRes(R.string.send_confirmation_sending_title_transparent)
-                } else {
-                    stringRes(R.string.send_confirmation_sending_title)
+                when (proposal) {
+                    is ShieldTransactionProposal -> stringRes(R.string.send_confirmation_sending_title_transparent)
+                    is TPQMigrationTransactionProposal -> stringRes(DesignR.string.pqMigration_progress_title)
+                    else -> stringRes(R.string.send_confirmation_sending_title)
                 },
             middleButton = null,
             primaryButton = null,
             secondaryButton = null,
             background = null,
-            image = loadingImageRes()
+            image = loadingImageRes(),
+            isContentCentered = proposal is TPQMigrationTransactionProposal,
+            medallion = QuantumSafeMedallionStyle.MOVING.takeIf { proposal is TPQMigrationTransactionProposal }
         )
+
+    private val tpqMigrationSuccessTime: ZonedDateTime by lazy { ZonedDateTime.now() }
 
     private suspend fun createSuccessState(
         proposal: TransactionProposal,
         result: SubmitResult.Success
     ): TransactionProgressState {
+        if (proposal is TPQMigrationTransactionProposal) {
+            return TransactionProgressState.createTPQMigrationSuccess(
+                amountReceived = proposal.amountReceived,
+                fee = proposal.fee,
+                time = tpqMigrationSuccessTime,
+                onClose = ::onCloseClick,
+                onViewBalances = viewTransactionsAfterSuccessfulProposal::viewBalances
+            )
+        }
         val txId = result.txIds.lastOrNull()
         return TransactionProgressState(
             onBack = ::onCloseClick,
             background = SUCCESS,
             title =
-                if (proposal is ShieldTransactionProposal) {
-                    stringRes(R.string.send_successShielding)
-                } else {
-                    stringRes(R.string.send_success)
+                when (proposal) {
+                    is ShieldTransactionProposal -> stringRes(R.string.send_successShielding)
+                    else -> stringRes(R.string.send_success)
                 },
             subtitle =
                 when (proposal) {
@@ -305,6 +327,7 @@ class TransactionProgressVM(
                     // send-max sweep has no destination/memo of its own to show.
                     is Zip321TransactionProposal,
                     is RegularTransactionProposal,
+                    is TPQMigrationTransactionProposal,
                     is MigrationSweepTransactionProposal -> {
                         stringRes(R.string.send_pendingTitle)
                     }
@@ -328,6 +351,7 @@ class TransactionProgressVM(
                         // send-max sweep has no destination/memo of its own to show.
                         is Zip321TransactionProposal,
                         is RegularTransactionProposal,
+                        is TPQMigrationTransactionProposal,
                         is MigrationSweepTransactionProposal -> {
                             stringRes(R.string.send_pendingInfo)
                         }

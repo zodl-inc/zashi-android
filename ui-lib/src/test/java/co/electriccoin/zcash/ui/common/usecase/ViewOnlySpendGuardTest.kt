@@ -348,7 +348,8 @@ class ViewOnlySpendGuardTest {
             OnAddressScannedUseCase(
                 navigationRouter,
                 prefillSend,
-                RejectIfSelectedAccountCannotSpendUseCase(accountDataSource, navigateToError)
+                RejectIfSelectedAccountCannotSpendUseCase(accountDataSource, navigateToError),
+                synchronizerProvider = mockk()
             )(
                 address = "t1address",
                 addressType = AddressType.Transparent,

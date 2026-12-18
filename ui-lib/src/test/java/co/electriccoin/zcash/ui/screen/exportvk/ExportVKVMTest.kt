@@ -3,6 +3,7 @@ package co.electriccoin.zcash.ui.screen.exportvk
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavBackStackEntry
 import cash.z.ecc.android.sdk.model.Account
+import cash.z.ecc.android.sdk.model.TPQBalance
 import co.electriccoin.zcash.ui.BaseNavigationCommand
 import co.electriccoin.zcash.ui.NavigationCommand
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -198,6 +199,7 @@ class ExportVKVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystoneAccount() =

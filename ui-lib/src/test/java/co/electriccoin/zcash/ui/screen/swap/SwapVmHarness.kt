@@ -18,6 +18,8 @@ import co.electriccoin.zcash.ui.common.repository.EnhancedABContact
 import co.electriccoin.zcash.ui.common.repository.SwapAssetsData
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.CancelSwapUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetCuratedSwapAssetsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetMaxSendAmountUseCase
@@ -63,7 +65,8 @@ internal fun swapVmHarness(
     assets: SwapAssetsData = SwapAssetTestFixture.assetsData(),
     refundWarningResult: Boolean = true,
     account: WalletAccount? = mockk(relaxed = true) { every { isSpendable } returns true },
-    preselectResult: CompletableDeferred<SwapAsset>? = null
+    preselectResult: CompletableDeferred<SwapAsset>? = null,
+    tpqSpendWarnings: TPQSpendWarningRepository = TPQSpendWarningRepositoryImpl(),
 ): SwapVmHarness {
     val assetsRef = arrayOf(assets)
     val navigateToSlippage =
@@ -140,7 +143,7 @@ internal fun swapVmHarness(
             requestSwapQuote = requestSwapQuote,
             cancelSwap = cancelSwap,
             navigateToSwapQuoteIfAvailable = navigateToSwapQuoteIfAvailable,
-            navigationRouter = navigationRouter
+            navigationRouter = navigationRouter,
         )
 
     // The VM exposes its callbacks only through SwapVMMapper.createState; capture the callbacks
@@ -184,6 +187,7 @@ internal fun swapVmHarness(
             navigateToSwapRefundWarning = navigateToSwapRefundWarning,
             getMaxSendAmount = getMaxSendAmount,
             navigateToTooManyNotes = navigateToTooManyNotes,
+            tpqSpendWarnings = tpqSpendWarnings,
         )
     return harness
 }
@@ -346,6 +350,7 @@ internal fun nothingAccount(
 ): WalletAccount =
     mockk(relaxed = true) {
         every { spendableShieldedBalance } returns Zatoshi(0)
+        every { spendableShieldedOnlyBalance } returns Zatoshi(0)
         every { pendingShieldedBalance } returns Zatoshi(0)
         every { isShieldingAvailable } returns shieldable
         every { isShieldedPending } returns pending
@@ -380,6 +385,7 @@ internal fun TestScope.maxHarness(
 internal fun spendableAccount(spendable: Zatoshi): WalletAccount =
     mockk(relaxed = true) {
         every { spendableShieldedBalance } returns spendable
+        every { spendableShieldedOnlyBalance } returns spendable
         every { pendingShieldedBalance } returns Zatoshi(0)
         every { canSpend(any()) } returns true
         every { isSpendable } returns true
