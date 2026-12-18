@@ -73,7 +73,7 @@ fun ZashiBadge(
                 Image(
                     painter = leadingIconVector,
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(leadingIconTint).takeIf { leadingIconTint.isSpecified },
+                    colorFilter = if (leadingIconTint.isSpecified) ColorFilter.tint(leadingIconTint) else null,
                     modifier = Modifier.size(14.dp)
                 )
 

@@ -159,7 +159,11 @@ class PqEditAmountVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
 
-            vm.current().pools[1].onClick()
+            vm
+                .current()
+                .pools[1]
+                .chip
+                .onClick()
 
             assertTrue(vm.current().pools[1].isSelected)
             assertEquals(281_300_000L, vm.pool().maxChip.let { 281_300_000L })
@@ -346,10 +350,18 @@ class PqEditAmountVMTest {
             val vm = vm(balances(orchard = 310_000_000L, sapling = 281_300_000L, ironwood = 10_000_000L))
 
             assertEquals(stringRes(R.string.pqMigration_editAmount_orchardWarning), vm.warning().text)
-            vm.current().pools[1].onClick()
+            vm
+                .current()
+                .pools[1]
+                .chip
+                .onClick()
             assertEquals(stringRes(R.string.pqMigration_editAmount_saplingWarning), vm.warning().text)
             assertNull(vm.warning().button)
-            vm.current().pools[2].onClick()
+            vm
+                .current()
+                .pools[2]
+                .chip
+                .onClick()
             assertEquals(stringRes(R.string.pqMigration_editAmount_ironwoodNote), vm.warning().text)
             assertNull(vm.warning().button)
         }
@@ -428,7 +440,11 @@ class PqEditAmountVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
             vm.pool().zecField.onValueChange(zec("1"))
-            vm.current().pools[1].onClick()
+            vm
+                .current()
+                .pools[1]
+                .chip
+                .onClick()
             vm.pool().zecField.onValueChange(zec("2.813"))
 
             vm.current().doneButton.onClick()
@@ -529,7 +545,11 @@ class PqEditAmountVMTest {
             val vm = vm()
 
             vm.pool().zecField.onValueChange(zec("0.0003"))
-            vm.current().pools[1].onClick()
+            vm
+                .current()
+                .pools[1]
+                .chip
+                .onClick()
             vm.pool().zecField.onValueChange(zec("0.0003"))
 
             assertTrue(vm.current().doneButton.isEnabled)
@@ -613,7 +633,11 @@ class PqEditAmountVMTest {
         runTest(UnconfinedTestDispatcher()) {
             val vm = vm()
             vm.pool().onIncludedClick()
-            vm.current().pools[1].onClick()
+            vm
+                .current()
+                .pools[1]
+                .chip
+                .onClick()
 
             vm.pool().zecField.onValueChange(zec("0.0001"))
 
@@ -629,7 +653,11 @@ class PqEditAmountVMTest {
             vm.pool().zecField.onValueChange(zec("5"))
             assertTrue(vm.pool().isError)
 
-            vm.current().pools[1].onClick()
+            vm
+                .current()
+                .pools[1]
+                .chip
+                .onClick()
             vm.pool().zecField.onValueChange(zec("0.0001"))
 
             assertFalse(vm.pool().isError)

@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.flowOf
  * Whether the PQ migration entry points may show: the build allows it ([PQ_MIGRATION_ENABLED]) and NU8 is active.
  *
  * On every network PQ waits for the chain to reach [cash.z.ecc.android.sdk.model.ZcashNetwork.nu8ActivationHeight]
- * (3,685,000 on mainnet, 4,726,000 on testnet); the SDK no longer gates mainnet (SDK #234). The height used is the
- * higher of the wallet's own fully scanned height, which the SDK reads from the wallet database when it starts, and
- * the network tip the server reports. So the entry points do not vanish while the server is unreachable (offline, a
+ * (3,685,000 on mainnet, 4,726,000 on testnet); the SDK no longer gates mainnet (SDK #234). NU8 counts as reached when
+ * either the wallet's own fully scanned height, which the SDK reads from the wallet database when it starts, or the
+ * network tip the server reports is past it. So the entry points do not vanish while the server is unreachable (offline, a
  * server or Tor switch) once the wallet has scanned past NU8. This stays false until the synchronizer exists, and while
  * neither height is known.
  */
@@ -35,10 +35,8 @@ class ObserveIsPqAvailableUseCase(
 
                         else -> {
                             combine(synchronizer.fullyScannedHeight, synchronizer.networkHeight) { scanned, network ->
-                                isNu8Reached(
-                                    synchronizer.network.nu8ActivationHeight,
-                                    listOfNotNull(scanned, network).maxByOrNull { it.value }
-                                )
+                                val nu8 = synchronizer.network.nu8ActivationHeight
+                                isNu8Reached(nu8, scanned) || isNu8Reached(nu8, network)
                             }
                         }
                     }

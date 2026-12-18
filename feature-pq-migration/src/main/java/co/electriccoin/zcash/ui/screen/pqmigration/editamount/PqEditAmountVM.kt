@@ -33,6 +33,7 @@ import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
+import co.electriccoin.zcash.ui.design.component.ChipButtonState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldState
 import co.electriccoin.zcash.ui.design.component.SendMaxChipState
@@ -147,9 +148,12 @@ class PqEditAmountVM(
             pools =
                 withFunds.takeIf { it.size > 1 }.orEmpty().map { pool ->
                     PqEditAmountState.ChipPoolState(
-                        name = pool.label(),
+                        chip =
+                            ChipButtonState(
+                                text = pool.label(),
+                                onClick = { this.draft.update { it.copy(editedPool = pool) } }
+                            ),
                         isSelected = pool == edited,
-                        onClick = { this.draft.update { it.copy(editedPool = pool) } }
                     )
                 },
             pool =
@@ -246,9 +250,9 @@ class PqEditAmountVM(
                     onValueChange = { fiat -> rate?.let { onFiatChange(pool, fiat, it, balance) } }
                 ),
             fiatSymbol = rate?.symbol ?: stringRes(USD_SYMBOL),
-            icon = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick),
-            zecPrefixIcon = ImageResource.ByDrawable(UiR.drawable.ic_send_zashi),
-            convertIcon = ImageResource.ByDrawable(UiR.drawable.ic_send_convert),
+            icon = SHIELD_ICON,
+            zecPrefixIcon = ZEC_PREFIX_ICON,
+            convertIcon = CONVERT_ICON,
         )
     }
 
@@ -561,3 +565,9 @@ private fun warningOf(
     }
 
 private val WARNING_ICON = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle)
+
+private val SHIELD_ICON = ImageResource.ByDrawable(UiR.drawable.ic_shield_tick)
+
+private val ZEC_PREFIX_ICON = ImageResource.ByDrawable(UiR.drawable.ic_send_zashi)
+
+private val CONVERT_ICON = ImageResource.ByDrawable(UiR.drawable.ic_send_convert)

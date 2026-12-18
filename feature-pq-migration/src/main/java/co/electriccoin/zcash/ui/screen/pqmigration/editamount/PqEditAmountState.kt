@@ -50,12 +50,9 @@ data class PqEditAmountState(
     override val onBack: () -> Unit,
 ) : ModalBottomSheetState {
     data class ChipPoolState(
-        val name: StringResource,
+        val chip: ChipButtonState,
         val isSelected: Boolean,
-        val onClick: () -> Unit,
-    ) {
-        val chip: ChipButtonState = ChipButtonState(text = name, onClick = onClick)
-    }
+    )
 
     data class WarningState(
         val text: StringResource,
@@ -152,8 +149,8 @@ data class PqEditAmountState(
                 pools =
                     if (isTwoPools) {
                         listOf(
-                            ChipPoolState(stringRes("Orchard"), isSelected = true, onClick = {}),
-                            ChipPoolState(stringRes("Ironwood"), isSelected = false, onClick = {}),
+                            ChipPoolState(ChipButtonState(stringRes("Orchard"), onClick = {}), isSelected = true),
+                            ChipPoolState(ChipButtonState(stringRes("Ironwood"), onClick = {}), isSelected = false),
                         )
                     } else {
                         emptyList()
