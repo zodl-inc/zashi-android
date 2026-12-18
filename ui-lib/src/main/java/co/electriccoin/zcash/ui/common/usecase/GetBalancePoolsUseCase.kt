@@ -78,7 +78,11 @@ data class BalancePools(
     val total: Zatoshi,
     val orchard: Zatoshi,
     val sapling: Zatoshi,
-    val transparent: Zatoshi,
+    /**
+     * Null only in [GetSpendableBalancePoolsUseCase] while the spendable transparent value is not known; it is never
+     * reported as zero in its place.
+     */
+    val transparent: Zatoshi?,
     val ironwood: Zatoshi,
     /** What the account holds at its own PQ transparent address, pending included; part of [total]. */
     val tpq: Zatoshi = Zatoshi(0L),

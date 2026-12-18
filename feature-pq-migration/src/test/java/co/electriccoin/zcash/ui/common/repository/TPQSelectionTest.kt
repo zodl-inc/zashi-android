@@ -7,6 +7,8 @@ import co.electriccoin.zcash.ui.common.TEST_MIN_MOVABLE
 import co.electriccoin.zcash.ui.common.testPools
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TPQSelectionTest {
     private val balances =
@@ -18,6 +20,23 @@ class TPQSelectionTest {
 
         assertEquals(Zatoshi(100_000L), selection.total(balances, TEST_MIN_MOVABLE))
         assertEquals(mapOf(TransactionPool.TRANSPARENT to TPQDraw.All), selection.toSources(balances, TEST_MIN_MOVABLE))
+    }
+
+    @Test
+    fun anUnknownSpendableTransparentValueHidesTheRowAndMovesNothingFromIt() {
+        val unknown = balances.copy(transparent = null, total = Zatoshi(5_000_000L))
+        val selection = TPQSelection(includeShielded = true)
+
+        assertFalse(unknown.showsTransparent(TEST_MIN_MOVABLE))
+        assertEquals(Zatoshi(5_000_000L), selection.total(unknown, TEST_MIN_MOVABLE))
+        assertFalse(TransactionPool.TRANSPARENT in selection.toSources(unknown, TEST_MIN_MOVABLE))
+    }
+
+    @Test
+    fun theTransparentRowShowsFromTheThresholdOn() {
+        assertFalse(testPools(transparent = TEST_MIN_MOVABLE.value - 1).showsTransparent(TEST_MIN_MOVABLE))
+        assertTrue(testPools(transparent = TEST_MIN_MOVABLE.value).showsTransparent(TEST_MIN_MOVABLE))
+        assertTrue(testPools(transparent = TEST_MIN_MOVABLE.value + 1).showsTransparent(TEST_MIN_MOVABLE))
     }
 
     @Test

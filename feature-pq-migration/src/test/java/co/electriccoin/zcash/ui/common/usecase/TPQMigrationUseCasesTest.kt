@@ -92,6 +92,20 @@ class TPQMigrationUseCasesTest {
         }
 
     @Test
+    fun aMoveTheSdkCannotBuildBeforeSyncingShowsTheSyncRequiredError() =
+        runBlocking<Unit> {
+            val syncRequired = TransactionEncoderException.ProposalSyncRequiredException(RuntimeException("unknown"))
+            coEvery { fakeSynchronizer.proposeTPQMigration(any(), any()) } throws syncRequired
+
+            create()()
+
+            verify(exactly = 0) { router.forward(ReviewTransactionArgs) }
+            verify(exactly = 1) {
+                navigateToError(match<ErrorArgs.General> { it.exception === syncRequired }, any())
+            }
+        }
+
+    @Test
     fun aLiveTotalBelowTheMovableThresholdProposesNothing() =
         runBlocking<Unit> {
             val dust = testPools(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 0L, sapling = 0L, ironwood = 0L)
@@ -152,7 +166,7 @@ class TPQMigrationUseCasesTest {
         runBlocking<Unit> {
             val pools = testPools()
             val getTPQMinMovable =
-                minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(Zatoshi(pools.transparent.value + 1)) }
+                minMovableFrom(flowOf(TEST_MIN_MOVABLE)) { flowOf(Zatoshi(checkNotNull(pools.transparent).value + 1)) }
 
             create(pools = pools, getTPQMinMovable = getTPQMinMovable)()
 

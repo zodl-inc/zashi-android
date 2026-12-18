@@ -208,6 +208,19 @@ class TPQSelectFundsVMTest {
         }
 
     @Test
+    fun anUnknownSpendableTransparentValueHidesTheTransparentRow() =
+        runTest(UnconfinedTestDispatcher()) {
+            val unknown = testPools(orchard = 100_000_000L).copy(transparent = null, total = Zatoshi(100_000_000L))
+            val vm =
+                TPQSelectFundsVM(router, repository, spendablePoolsOf(unknown), createProposal, minMovableOf())
+
+            val state = stateOf(vm)
+
+            assertNull(state.transparent)
+            assertNotNull(state.shielded)
+        }
+
+    @Test
     fun theTransparentRowShowsFromTheThresholdOn() =
         runTest(UnconfinedTestDispatcher()) {
             assertNull(stateOf(vmWith(transparent = TEST_MIN_MOVABLE.value - 1, orchard = 100_000_000L)).transparent)

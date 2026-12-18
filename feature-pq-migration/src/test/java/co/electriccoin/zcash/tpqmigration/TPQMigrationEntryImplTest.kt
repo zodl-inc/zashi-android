@@ -59,7 +59,8 @@ class TPQMigrationEntryImplTest {
         sapling: WalletBalance = wallet(),
         orchard: WalletBalance = wallet(310_000_000L),
         ironwood: WalletBalance = wallet(),
-    ) = AccountBalance(sapling, orchard, ironwood, Zatoshi(transparent))
+        transparentSpendable: Zatoshi? = Zatoshi(transparent),
+    ) = AccountBalance(sapling, orchard, ironwood, Zatoshi(transparent), unshieldedSpendable = transparentSpendable)
 
     @Suppress("LongParameterList")
     private fun entry(
@@ -299,6 +300,28 @@ class TPQMigrationEntryImplTest {
             val transparentOnly = balance(transparent = TEST_MIN_MOVABLE.value - 1, orchard = wallet())
 
             assertEquals(false, entry(accountBalance = transparentOnly).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptHidesForTransparentAboveTheThresholdWhileItsSpendableValueIsUnknown() =
+        runBlocking<Unit> {
+            val unknown =
+                balance(transparent = TEST_MIN_MOVABLE.value * 10, orchard = wallet(), transparentSpendable = null)
+
+            assertEquals(false, entry(accountBalance = unknown).observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun homePromptCountsOnlyTheSpendableTransparentValue() =
+        runBlocking<Unit> {
+            val belowSpendable =
+                balance(
+                    transparent = TEST_MIN_MOVABLE.value * 10,
+                    orchard = wallet(),
+                    transparentSpendable = Zatoshi(TEST_MIN_MOVABLE.value - 1)
+                )
+
+            assertEquals(false, entry(accountBalance = belowSpendable).observeIsHomePromptVisible().first())
         }
 
     @Test

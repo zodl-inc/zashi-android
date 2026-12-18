@@ -331,6 +331,7 @@
 
     <!-- ===== error ===== -->
     <string name="error_general_title">Ocurrió un error</string>
+    <string name="error_syncRequired_message">Tu wallet aún se está sincronizando. Por favor, espera a que la sincronización termine e intenta de nuevo.</string>
     <string name="error_general_message">Causa desconocida. Por favor, contacta a nuestro equipo de soporte si el problema persiste.\n\n%s</string>
     <string name="smartBanner_help_syncError_title">Error de sincronización</string>
     <string name="shieldFunds_error_title">Error de protección</string>

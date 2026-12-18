@@ -63,11 +63,13 @@ class BalanceBreakdownVM(
                     fiat = fiatOf(pools.total, exchangeRate)
                 ),
             pools =
-                listOf(
+                listOfNotNull(
                     poolItem(R.string.balance_breakdown_pool_ironwood, pools.ironwood, exchangeRate, isTPQShown),
                     poolItem(R.string.balance_breakdown_pool_orchard, pools.orchard, exchangeRate, isTPQShown),
                     poolItem(R.string.balance_breakdown_pool_sapling, pools.sapling, exchangeRate, isTPQShown),
-                    poolItem(R.string.balance_breakdown_pool_transparent, pools.transparent, exchangeRate, isTPQShown),
+                    pools.transparent?.let {
+                        poolItem(R.string.balance_breakdown_pool_transparent, it, exchangeRate, isTPQShown)
+                    },
                 ),
             tpqPool = tpqPool,
             onBack = ::onBack,

@@ -171,8 +171,9 @@ private fun AccountBalance.isConfirmed() =
 
 /**
  * Transparent alone is movable, or Sapling and Orchard together are. Ironwood (already quantum recoverable) and PQ
- * Transparent funds never count for the prompt.
+ * Transparent funds never count for the prompt. The transparent part is the spendable value, which counts only once
+ * the SDK knows it.
  */
 private fun AccountBalance.hasMovableFunds(minMovable: Zatoshi) =
-    unshielded.isMovable(minMovable) ||
+    unshieldedSpendable?.isMovable(minMovable) == true ||
         Zatoshi(sapling.available.value + orchard.available.value).isMovable(minMovable)

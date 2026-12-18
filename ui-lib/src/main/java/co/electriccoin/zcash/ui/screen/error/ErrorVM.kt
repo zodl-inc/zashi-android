@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.error
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cash.z.ecc.android.sdk.exception.TransactionEncoderException
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.SwapProposalStaleException
@@ -168,7 +169,10 @@ class ErrorVM(
      * - a proposal refused because of its recipient ([recipientRefusalMessage]); the recipient's kind is unknown here,
      *   so an invalid amount gets the general copy;
      * - [SwapQuoteExpiredException] and [SwapProposalStaleException], which only ask for a new quote
-     *   ([unavailableQuoteMessage]).
+     *   ([unavailableQuoteMessage]);
+     * - [TransactionEncoderException.ProposalSyncRequiredException], a proposal the SDK cannot build until the wallet
+     *   has synced further (such as a PQ move while the spendable transparent value is not known): it only asks the
+     *   user to wait for the sync and try again.
      */
     private fun createGeneralErrorState(args: ErrorArgs.General): ErrorState {
         val unsupported =
@@ -177,11 +181,16 @@ class ErrorVM(
         val isLedgerZeroValue =
             args.exception is LedgerZeroValueSendException || args.exception.cause is LedgerZeroValueSendException
         val recipientRefusal = args.exception.recipientRefusalMessage(isTPQRecipient = false)
+        val isSyncRequired = args.exception is TransactionEncoderException.ProposalSyncRequiredException
         return ErrorState(
             title =
                 when {
                     unsupported != null -> {
                         unsupported.title
+                    }
+
+                    isSyncRequired -> {
+                        stringRes(R.string.smartBanner_help_sync_title)
                     }
 
                     unavailableQuoteMessage != null -> {
@@ -200,6 +209,10 @@ class ErrorVM(
 
                     isLedgerZeroValue -> {
                         stringRes(R.string.send_error_ledgerZeroAmount)
+                    }
+
+                    isSyncRequired -> {
+                        stringRes(R.string.error_syncRequired_message)
                     }
 
                     recipientRefusal != null -> {

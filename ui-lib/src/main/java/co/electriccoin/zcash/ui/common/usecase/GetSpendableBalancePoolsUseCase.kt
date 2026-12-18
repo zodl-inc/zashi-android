@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.map
 /**
  * Observes what the selected account can spend right now, per pool. Unlike [GetBalancePoolsUseCase] (the displayed
  * totals, which include pending and locked value) this only counts `available` value, so a move can never ask for
- * funds that are not spendable yet. The transparent amount is the account's unshielded balance.
+ * funds that are not spendable yet. The transparent amount is the account's spendable unshielded value
+ * ([cash.z.ecc.android.sdk.model.AccountBalance.unshieldedSpendable]), null while the SDK does not know it yet; the
+ * total then counts only the pools that are known, which are the only ones a move can draw from.
  */
 class GetSpendableBalancePoolsUseCase(
     private val synchronizerProvider: SynchronizerProvider,
@@ -35,9 +37,10 @@ class GetSpendableBalancePoolsUseCase(
                                 val orchard = balance.orchard.available
                                 val sapling = balance.sapling.available
                                 val ironwood = balance.ironwood.available
-                                val transparent = balance.unshielded
+                                val transparent = balance.unshieldedSpendable
+                                val shielded = orchard + sapling + ironwood
                                 BalancePools(
-                                    total = orchard + sapling + transparent + ironwood,
+                                    total = transparent?.let { shielded + it } ?: shielded,
                                     orchard = orchard,
                                     sapling = sapling,
                                     transparent = transparent,

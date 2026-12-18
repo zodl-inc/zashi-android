@@ -74,10 +74,11 @@ data class TPQSelection(
     fun total(
         balances: BalancePools,
         minMovable: Zatoshi
-    ) = Zatoshi(
-        shieldedTotal(balances, minMovable).value +
-            if (movesTransparent(balances, minMovable)) balances.transparent.value else 0L
-    )
+    ): Zatoshi {
+        val transparent = balances.transparent?.takeIf { movesTransparent(balances, minMovable) }
+        val shielded = shieldedTotal(balances, minMovable)
+        return transparent?.let { shielded + it } ?: shielded
+    }
 
     /**
      * The request handed to the SDK: pool -> how much of it moves. Transparent always moves in full, a shielded pool
@@ -99,14 +100,17 @@ data class TPQSelection(
     }
 }
 
-/** The spendable balance of a source [pool]; zero for a pool that cannot be a source. */
+/**
+ * The spendable balance of a shielded source [pool], the only pools a user can move part of; zero for the others,
+ * which this is never asked for: the transparent pool always moves in full ([TPQSelection.toSources]) and the PQ pool
+ * is never a source.
+ */
 operator fun BalancePools.get(pool: TransactionPool): Zatoshi =
     when (pool) {
-        TransactionPool.TRANSPARENT -> transparent
         TransactionPool.SAPLING -> sapling
         TransactionPool.ORCHARD -> orchard
         TransactionPool.IRONWOOD -> ironwood
-        TransactionPool.TPQ -> Zatoshi(0L)
+        TransactionPool.TRANSPARENT, TransactionPool.TPQ -> Zatoshi(0L)
     }
 
 /**

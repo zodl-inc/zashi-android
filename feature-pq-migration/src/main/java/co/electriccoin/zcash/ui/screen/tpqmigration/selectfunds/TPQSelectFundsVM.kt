@@ -92,7 +92,8 @@ class TPQSelectFundsVM(
         val sources = selection.toSources(balances, minMovable)
         val minimum = moveMinimum.minimumOf(sources)
         return TPQSelectFundsState.create(
-            transparentAmount = stringRes(balances.transparent).takeIf { balances.showsTransparent(minMovable) },
+            transparentAmount =
+                balances.transparent?.takeIf { balances.showsTransparent(minMovable) }?.let { stringRes(it) },
             shieldedAmount =
                 stringRes(if (shieldedMoves) shieldedMoving else balances.shielded)
                     .takeIf { balances.showsShielded(minMovable) },

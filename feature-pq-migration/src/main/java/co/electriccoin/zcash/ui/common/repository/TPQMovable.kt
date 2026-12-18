@@ -33,8 +33,11 @@ fun tpqMinMovable(
 /** Whether a balance is large enough to move to the PQ transparent address, given [minMovable]. */
 fun Zatoshi.isMovable(minMovable: Zatoshi) = value >= minMovable.value
 
-/** Whether the Transparent row of Select Funds is shown: its balance can move on its own. */
-fun BalancePools.showsTransparent(minMovable: Zatoshi) = transparent.isMovable(minMovable)
+/**
+ * Whether the Transparent row of Select Funds is shown: its balance is known and can move on its own. An unknown
+ * spendable transparent value hides the row instead of counting as zero.
+ */
+fun BalancePools.showsTransparent(minMovable: Zatoshi) = transparent?.isMovable(minMovable) == true
 
 /** Whether the Shielded row of Select Funds is shown: Sapling, Orchard and Ironwood together can move on their own. */
 fun BalancePools.showsShielded(minMovable: Zatoshi) = shielded.isMovable(minMovable)
