@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -80,6 +81,23 @@ class SwapQuoteVMPqSpendWarningTest {
 
             assertNull(vm.pqSpendingWarning.value)
             assertTrue(warnings.isWarned.value)
+            coVerify(exactly = 0) { submitProposal() }
+
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { submitProposal() }
+        }
+
+    @Test
+    fun aConfirmTapWhileTheWarningHidesDoesNotSubmitTwice() =
+        runTest {
+            val vm = vm(pqDrawn = PQ_DRAWN)
+
+            onSubmitQuoteClick()
+            assertNotNull(vm.pqSpendingWarning.value).primaryAction.onClick()
+            onSubmitQuoteClick()
+            advanceUntilIdle()
+
             coVerify(exactly = 1) { submitProposal() }
         }
 

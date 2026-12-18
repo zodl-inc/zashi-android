@@ -217,7 +217,6 @@ class TransactionProgressVM(
             title =
                 when (proposal) {
                     is ShieldTransactionProposal -> stringRes(R.string.send_successShielding)
-                    is PqMigrationTransactionProposal -> stringRes(DesignR.string.pqMigration_success_title)
                     else -> stringRes(R.string.send_success)
                 },
             subtitle =
@@ -238,10 +237,6 @@ class TransactionProgressVM(
                         stringRes("Your ZEC was successfully\nmigrated to Ironwood.").withStyle()
                     }
 
-                    is PqMigrationTransactionProposal -> {
-                        stringRes(DesignR.string.pqMigration_success_subtitle).withStyle()
-                    }
-
                     else -> {
                         styledStringResource(
                             R.string.send_successInfo,
@@ -252,8 +247,7 @@ class TransactionProgressVM(
             middleButton =
                 when (proposal) {
                     is ExactInputSwapTransactionProposal,
-                    is ExactOutputSwapTransactionProposal,
-                    is PqMigrationTransactionProposal -> {
+                    is ExactOutputSwapTransactionProposal -> {
                         null
                     }
 
@@ -301,14 +295,6 @@ class TransactionProgressVM(
                     is MigrationSweepTransactionProposal -> {
                         ButtonState(
                             text = stringRes(R.string.general_close),
-                            onClick = ::onCloseClick,
-                            style = ButtonStyle.PRIMARY
-                        )
-                    }
-
-                    is PqMigrationTransactionProposal -> {
-                        ButtonState(
-                            text = stringRes(DesignR.string.pqMigration_progress_done),
                             onClick = ::onCloseClick,
                             style = ButtonStyle.PRIMARY
                         )

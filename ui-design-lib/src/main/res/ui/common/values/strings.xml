@@ -1528,7 +1528,6 @@ Your vote can no longer be submitted.</string>
     <string name="pqMigration_success_to">To</string>
     <string name="pqMigration_success_time">Time</string>
     <string name="pqMigration_success_title">Successfully moved</string>
-    <string name="pqMigration_success_subtitle">Your funds are now at your PQ transparent address.</string>
     <string name="pqMigration_progress_done">Done</string>
 
     <!-- ===== migration (MigrationNotifier: notification channel + Orchard→Ironwood progress) ===== -->

@@ -1500,7 +1500,6 @@
     <string name="pqMigration_selectFunds_title">Selecciona los fondos a mover</string>
     <string name="pqMigration_selectFunds_total">Monto total</string>
     <string name="pqMigration_selectFunds_transparent">Transparente</string>
-    <string name="pqMigration_success_subtitle">Tus fondos ya están en tu dirección transparente PQ.</string>
     <string name="pqMigration_success_time">Hora</string>
     <string name="pqMigration_success_title">Movido con éxito</string>
     <string name="pqMigration_success_to">Para</string>

@@ -4,6 +4,7 @@ import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.design.component.ButtonState
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.QuantumSafeMedallionStyle
+import co.electriccoin.zcash.ui.design.util.asPrivacySensitive
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDateTime
@@ -48,7 +49,7 @@ internal fun createPqMigrationSuccessState(
                 listOf(
                     stringRes(DesignR.string.pqMigration_success_to) to
                         stringRes(DesignR.string.pqMigration_selectFunds_quantumSafeAddress),
-                    stringRes(DesignR.string.pqMigration_review_fee) to stringRes(proposal.fee),
+                    stringRes(DesignR.string.pqMigration_review_fee) to stringRes(proposal.fee).asPrivacySensitive(),
                     stringRes(DesignR.string.pqMigration_success_time) to
                         stringResByDateTime(time, useFullFormat = true)
                 )

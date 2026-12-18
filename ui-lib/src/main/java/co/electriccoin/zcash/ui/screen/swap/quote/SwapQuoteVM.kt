@@ -321,6 +321,7 @@ internal class SwapQuoteVM(
 
     private fun onSubmitQuoteClick() =
         confirm {
+            if (isContinuingPastPqWarning) return@confirm
             val warning = createPqSpendingWarning()
             if (warning == null) submitProposal() else pqSpendingWarningSheet.update { warning }
         }
@@ -344,10 +345,25 @@ internal class SwapQuoteVM(
         )
     }
 
+    /** Whether Continue Anyway is waiting for the warning sheet to hide; a Confirm tap meanwhile does nothing. */
+    private var isContinuingPastPqWarning = false
+
+    /**
+     * Hides the warning, then submits once the sheet had time to animate out, as
+     * [co.electriccoin.zcash.ui.common.viewmodel.PqSpendWarningGate] does.
+     */
     private fun onPqWarningContinue() {
         pqSpendingWarningSheet.update { null }
         pqSpendWarnings.setWarned(true)
-        confirm { submitProposal() }
+        confirm {
+            isContinuingPastPqWarning = true
+            try {
+                delay(PQ_WARNING_HIDE_DELAY_MS.milliseconds)
+            } finally {
+                isContinuingPastPqWarning = false
+            }
+            submitProposal()
+        }
     }
 
     private fun onCancelPaymentClick() = cancelSwap()
@@ -367,6 +383,9 @@ internal class SwapQuoteVM(
 
 /** How long a provider selection may rebuild the proposal before Confirm shows loading. */
 internal const val CONFIRM_LOADING_DELAY_MS = 300L
+
+/** How long the PQ spending warning gets to animate out after Continue Anyway before the proposal is submitted. */
+private const val PQ_WARNING_HIDE_DELAY_MS = 350L
 
 /**
  * @param proposal the deposit proposal of [quote], or null while none that pays it exists yet.
