@@ -43,7 +43,6 @@ import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByDynamicNumber
 import co.electriccoin.zcash.ui.screen.pqmigration.common.label
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -55,7 +54,6 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Edits the amount per shielded pool as a draft; the selection repository is only written by Done, so back (the X or
@@ -69,7 +67,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * stays disabled.
  *
  * The USD price comes from the swap catalog like on the Pay screen, so the fiat field works without the currency
- * conversion setting. Refreshing it on open keeps the price from depending on a visit to Pay first.
+ * conversion setting. One refresh on open, tied to the drawer, keeps the price from depending on a visit to Pay first.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -83,36 +81,30 @@ class PqEditAmountVM(
     private val draft = MutableStateFlow(Draft())
 
     init {
-        swapRepository.requestRefreshAssets()
+        viewModelScope.launch { swapRepository.requestRefreshAssetsOnce() }
     }
 
     /** One held copy shared by the drawer and Done, so a sync's brief zero cannot make Done see other balances. */
     private val balances: StateFlow<BalancePools?> =
         spendablePools.observe().heldWhileEmpty().stateIn(this)
 
-    /** Set while the drawer animates out before Move to Ironwood opens the Orchard migration. */
-    private val isHidden = MutableStateFlow(false)
-
     val state: StateFlow<PqEditAmountState?> =
         combine(
-            combine(
-                draft,
-                selectionRepository.selection,
-                balances.filterNotNull(),
-                combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
-                combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
-                    PqMoveRequest(pools.drawsOf(movingAmountsOf(edits, selection, pools)), pools)
-                }.moveMinimums { sources ->
-                    if (sources.isEmpty()) {
-                        getPqMinMovable.observe().map { PqMovePrice.Minimum(it) }
-                    } else {
-                        getPqMinMovable.observePrice(sources)
-                    }
-                },
-                ::createState
-            ),
-            isHidden
-        ) { state, isHidden -> state.takeUnless { isHidden } }.stateIn(this)
+            draft,
+            selectionRepository.selection,
+            balances.filterNotNull(),
+            combine(swapRepository.assets, exchangeRateRepository.state, ::rateOf),
+            combine(draft, selectionRepository.selection, balances.filterNotNull()) { edits, selection, pools ->
+                PqMoveRequest(pools.drawsOf(movingAmountsOf(edits, selection, pools)), pools)
+            }.moveMinimums { sources ->
+                if (sources.isEmpty()) {
+                    getPqMinMovable.observe().map { PqMovePrice.Minimum(it) }
+                } else {
+                    getPqMinMovable.observePrice(sources)
+                }
+            },
+            ::createState
+        ).stateIn(this)
 
     private fun createState(
         draft: Draft,
@@ -334,22 +326,17 @@ class PqEditAmountVM(
     private var navigateJob: Job? = null
 
     /**
-     * Hides the drawer and opens the Orchard migration where the Home banner would, so a wallet already mid-migration
-     * lands on its progress, once the drawer has animated out and the destination is known. The drawer is popped by
-     * that navigation.
+     * Opens the Orchard migration where the Home banner would, so a wallet already mid-migration lands on its progress.
+     * The navigation replaces the drawer, which animates out on its own, so no state hides it first.
      */
     private fun onMoveToIronwoodClick() {
         if (navigateJob?.isActive == true) return
         doneJob?.cancel()
-        isHidden.update { true }
-        navigateJob =
-            viewModelScope.launch {
-                migrationNavigator.forwardToOrchardMigration { delay(SHEET_HIDE_DELAY_MS.milliseconds) }
-            }
+        navigateJob = viewModelScope.launch { migrationNavigator.replaceWithOrchardMigration() }
     }
 
     private fun onBack() {
-        if (navigateJob?.isActive == true) return
+        navigateJob?.cancel()
         doneJob?.cancel()
         navigationRouter.back()
     }
@@ -481,9 +468,6 @@ private fun fiatInner(
     rate: Rate,
     base: NumberTextFieldInnerState
 ) = innerOf(base, zec?.multiply(rate.price, MathContext.DECIMAL128)?.setScale(FIAT_SCALE, RoundingMode.HALF_UP))
-
-/** How long the drawer gets to animate out before Move to Ironwood navigates. */
-private const val SHEET_HIDE_DELAY_MS = 350L
 
 private const val FIAT_SCALE = 2
 

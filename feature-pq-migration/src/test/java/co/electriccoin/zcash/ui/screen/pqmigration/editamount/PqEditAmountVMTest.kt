@@ -44,7 +44,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -369,33 +368,22 @@ class PqEditAmountVMTest {
         }
 
     @Test
-    fun moveToIronwoodHidesTheDrawerAndOpensTheOrchardMigrationOnceItHasAnimatedOut() =
+    fun moveToIronwoodReplacesTheDrawerWithTheOrchardMigrationWithoutHidingItFirst() =
         runTest(UnconfinedTestDispatcher()) {
-            var isForwarded = false
-            coEvery { migrationNavigator.forwardToOrchardMigration(any()) } coAnswers {
-                firstArg<suspend () -> Unit>().invoke()
-                isForwarded = true
-            }
             val vm = vm()
-            val onBack = vm.current().onBack
 
             assertNotNull(vm.warning().button).onClick()
-            assertNull(vm.state.value)
-            onBack()
-            advanceTimeBy(349)
-            assertFalse(isForwarded)
 
-            advanceTimeBy(2)
-
-            assertTrue(isForwarded)
+            coVerify(exactly = 1) { migrationNavigator.replaceWithOrchardMigration() }
+            assertNotNull(vm.state.value)
             verify(exactly = 0) { router.back() }
         }
 
     @Test
-    fun moveToIronwoodOpensTheOrchardMigrationOnceWhileItIsPendingAndClearingTheScreenCancelsIt() =
+    fun moveToIronwoodOpensTheOrchardMigrationOnceWhileItIsPendingAndBackCancelsIt() =
         runTest(UnconfinedTestDispatcher()) {
             var isCancelled = false
-            coEvery { migrationNavigator.forwardToOrchardMigration(any()) } coAnswers {
+            coEvery { migrationNavigator.replaceWithOrchardMigration() } coAnswers {
                 try {
                     awaitCancellation()
                 } finally {
@@ -408,13 +396,45 @@ class PqEditAmountVMTest {
             moveToIronwood()
             moveToIronwood()
 
-            coVerify(exactly = 1) { migrationNavigator.forwardToOrchardMigration(any()) }
+            coVerify(exactly = 1) { migrationNavigator.replaceWithOrchardMigration() }
             assertFalse(isCancelled)
+
+            vm.current().onBack()
+
+            assertTrue(isCancelled)
+            verify(exactly = 1) { router.back() }
+            coVerify(exactly = 1) { migrationNavigator.replaceWithOrchardMigration() }
+        }
+
+    @Test
+    fun openingTheDrawerRefreshesTheSwapCatalogOnceAndClosingItStopsTheRefresh() =
+        runTest(UnconfinedTestDispatcher()) {
+            var isCancelled = false
+            val swap = swap(usdPrice = null)
+            coEvery { swap.requestRefreshAssetsOnce() } coAnswers {
+                try {
+                    awaitCancellation()
+                } finally {
+                    isCancelled = true
+                }
+            }
+            val vm =
+                PqEditAmountVM(
+                    router,
+                    repository,
+                    spendablePoolsOf(),
+                    rate(250.0),
+                    swap,
+                    migrationNavigator,
+                    minMovableFrom(MutableStateFlow(TEST_MIN_MOVABLE))
+                )
+
+            coVerify(exactly = 1) { swap.requestRefreshAssetsOnce() }
+            verify(exactly = 0) { swap.requestRefreshAssets() }
 
             vm.viewModelScope.cancel()
 
             assertTrue(isCancelled)
-            coVerify(exactly = 1) { migrationNavigator.forwardToOrchardMigration(any()) }
         }
 
     @Test

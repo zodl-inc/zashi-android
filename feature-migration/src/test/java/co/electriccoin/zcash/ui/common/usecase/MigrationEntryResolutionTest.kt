@@ -73,7 +73,7 @@ class MigrationEntryResolutionTest {
         }
 
     @Test
-    fun theNavigatorResolvesTheEntryWhileTheDrawerAnimatesOut() =
+    fun theNavigatorReplacesTheDrawerWithTheEntryOnceItIsResolved() =
         runTest {
             val router = mockk<NavigationRouter>(relaxed = true)
             val source = mockk<MigrationHomeMessageSourceImpl>()
@@ -82,13 +82,14 @@ class MigrationEntryResolutionTest {
                 MigrationProgressArgs
             }
 
-            launch { MigrationNavigatorImpl(router, source).forwardToOrchardMigration { delay(HIDE_MS) } }
-            advanceTimeBy(HIDE_MS - 1)
-            verify(exactly = 0) { router.forward(*anyVararg()) }
+            launch { MigrationNavigatorImpl(router, source).replaceWithOrchardMigration() }
+            advanceTimeBy(RESOLVE_MS - 1)
+            verify(exactly = 0) { router.replace(*anyVararg()) }
 
             advanceTimeBy(2)
 
-            verify(exactly = 1) { router.forward(MigrationProgressArgs) }
+            verify(exactly = 1) { router.replace(MigrationProgressArgs) }
+            verify(exactly = 0) { router.forward(*anyVararg()) }
         }
 
     private fun source(
@@ -149,5 +150,4 @@ class MigrationEntryResolutionTest {
         )
 }
 
-private const val HIDE_MS = 350L
 private const val RESOLVE_MS = 300L
