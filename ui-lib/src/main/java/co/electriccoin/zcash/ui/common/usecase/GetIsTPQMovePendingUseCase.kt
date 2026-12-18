@@ -15,31 +15,38 @@ import kotlinx.coroutines.flow.map
 /**
  * Whether the selected account has a move of funds to its PQ transparent address that is still pending, recognised as
  * the Activity list does ([co.electriccoin.zcash.ui.common.repository.isTPQMove]). Only pending sends that put funds at
- * the PQ address are looked up in the metadata, to tell a move from a swap.
+ * the PQ address are looked up in the metadata, to tell a move from a swap. Null while the transaction list has not
+ * loaded yet: an unknown list is not "no pending move", so callers keep the move entry points hidden until it is known.
  */
 class GetIsTPQMovePendingUseCase(
     private val transactionRepository: TransactionRepository,
     private val metadataRepository: MetadataRepository,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<Boolean> =
+    fun observe(): Flow<Boolean?> =
         transactionRepository.transactions
             .map { transactions ->
-                transactions
-                    .orEmpty()
-                    .filter { it is SendTransaction.Pending && it.overview.tpqReceived != null }
+                transactions?.filter { it is SendTransaction.Pending && it.overview.tpqReceived != null }
             }.distinctUntilChanged()
             .flatMapLatest { candidates ->
-                if (candidates.isEmpty()) {
-                    flowOf(false)
-                } else {
-                    combine(
-                        candidates.map { transaction ->
-                            metadataRepository
-                                .observeTransactionMetadata(transaction)
-                                .map { transaction.isTPQMove(it) }
-                        }
-                    ) { isMove -> isMove.any { it } }
+                when {
+                    candidates == null -> {
+                        flowOf(null)
+                    }
+
+                    candidates.isEmpty() -> {
+                        flowOf(false)
+                    }
+
+                    else -> {
+                        combine(
+                            candidates.map { transaction ->
+                                metadataRepository
+                                    .observeTransactionMetadata(transaction)
+                                    .map { transaction.isTPQMove(it) }
+                            }
+                        ) { isMove -> isMove.any { it } }
+                    }
                 }
             }.distinctUntilChanged()
 }

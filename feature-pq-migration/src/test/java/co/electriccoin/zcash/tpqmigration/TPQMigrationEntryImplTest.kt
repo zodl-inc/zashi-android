@@ -4,6 +4,8 @@ import cash.z.ecc.android.sdk.Synchronizer
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountBalance
 import cash.z.ecc.android.sdk.model.TPQBalance
+import cash.z.ecc.android.sdk.model.TransactionId
+import cash.z.ecc.android.sdk.model.TransactionOverview
 import cash.z.ecc.android.sdk.model.WalletBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -17,7 +19,11 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.provider.IsTPQBannerDismissedStorageProvider
 import co.electriccoin.zcash.ui.common.provider.SynchronizerProvider
+import co.electriccoin.zcash.ui.common.repository.MetadataRepository
+import co.electriccoin.zcash.ui.common.repository.SendTransaction
 import co.electriccoin.zcash.ui.common.repository.TPQMigrationSelectionRepositoryImpl
+import co.electriccoin.zcash.ui.common.repository.TransactionMetadata
+import co.electriccoin.zcash.ui.common.repository.TransactionRepository
 import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMoveState
@@ -70,8 +76,9 @@ class TPQMigrationEntryImplTest {
         isAvailable: Boolean = true,
         accountBalance: AccountBalance? = balance(),
         dismissed: Boolean? = null,
-        isMovePending: Boolean = false,
+        isMovePending: Boolean? = false,
         bannerStore: IsTPQBannerDismissedStorageProvider = bannerStoreOf(dismissed),
+        isTPQMovePending: GetIsTPQMovePendingUseCase = pendingMoveOf(isMovePending),
     ) = TPQMigrationEntryImpl(
         navigationRouter = router,
         synchronizerProvider = mockk<SynchronizerProvider> { coEvery { getSynchronizer() } returns fakeSynchronizer },
@@ -88,7 +95,7 @@ class TPQMigrationEntryImplTest {
             mockk<GetSelectedAccountBalanceUseCase> { every { observe() } returns flowOf(accountBalance) },
         isBannerDismissed = bannerStore,
         getTPQMinMovable = minMovableOf(),
-        isTPQMovePending = pendingMoveOf(isMovePending),
+        isTPQMovePending = isTPQMovePending,
     )
 
     private fun bannerStoreOf(dismissed: Boolean?) =
@@ -97,7 +104,7 @@ class TPQMigrationEntryImplTest {
             coEvery { store(any()) } just Runs
         }
 
-    private fun pendingMoveOf(isMovePending: Boolean) =
+    private fun pendingMoveOf(isMovePending: Boolean?) =
         mockk<GetIsTPQMovePendingUseCase> { every { observe() } returns flowOf(isMovePending) }
 
     private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@TPQMigrationEntryImplTest.sdkAccount }
@@ -162,6 +169,45 @@ class TPQMigrationEntryImplTest {
     fun aPendingMoveHidesTheMoreRowTheMoveFundsButtonAndTheHomePrompt() =
         runBlocking<Unit> {
             val entry = entry(isMovePending = true)
+
+            assertEquals(TPQMoveState(Zatoshi(10L), hasMovableFunds = false), entry.observeMoveState().first())
+            assertEquals(false, entry.observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun onColdStartTheMoreRowTheMoveFundsButtonAndTheHomePromptWaitForTheTransactionList() =
+        runBlocking<Unit> {
+            val entry = entry(isMovePending = null)
+
+            assertEquals(TPQMoveState(Zatoshi(10L), hasMovableFunds = false), entry.observeMoveState().first())
+            assertEquals(false, entry.observeIsHomePromptVisible().first())
+        }
+
+    @Test
+    fun aPendingMoveInTheTransactionListHidesTheMoreRowTheMoveFundsButtonAndTheHomePrompt() =
+        runBlocking<Unit> {
+            val pendingMove =
+                SendTransaction.Pending(
+                    TransactionId.new(ByteArray(TRANSACTION_ID_SIZE) { 1 }),
+                    Zatoshi(10L),
+                    null,
+                    0,
+                    null,
+                    emptyList(),
+                    mockk<TransactionOverview> { every { tpqReceived } returns Zatoshi(5L) },
+                    null
+                )
+            val isTPQMovePending =
+                GetIsTPQMovePendingUseCase(
+                    transactionRepository =
+                        mockk<TransactionRepository> { every { transactions } returns flowOf(listOf(pendingMove)) },
+                    metadataRepository =
+                        mockk<MetadataRepository> {
+                            every { observeTransactionMetadata(any()) } returns
+                                flowOf(TransactionMetadata(false, true, null, null))
+                        },
+                )
+            val entry = entry(isTPQMovePending = isTPQMovePending)
 
             assertEquals(TPQMoveState(Zatoshi(10L), hasMovableFunds = false), entry.observeMoveState().first())
             assertEquals(false, entry.observeIsHomePromptVisible().first())
@@ -442,5 +488,6 @@ class TPQMigrationEntryImplTest {
 
     private companion object {
         const val TPQ_ADDRESS = "tu1pqaddress"
+        const val TRANSACTION_ID_SIZE = 32
     }
 }

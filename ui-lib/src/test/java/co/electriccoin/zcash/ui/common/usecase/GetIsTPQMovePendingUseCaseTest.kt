@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class GetIsTPQMovePendingUseCaseTest {
     @Test
@@ -42,9 +43,15 @@ class GetIsTPQMovePendingUseCaseTest {
         }
 
     @Test
-    fun noTransactionsYetMeansNoPendingMove() =
+    fun aTransactionListNotLoadedYetLeavesThePendingMoveUnknown() =
         runTest {
-            assertEquals(false, observe(null))
+            assertNull(observe(null))
+        }
+
+    @Test
+    fun aLoadedEmptyTransactionListMeansNoPendingMove() =
+        runTest {
+            assertEquals(false, observe(emptyList()))
         }
 
     private suspend fun observe(

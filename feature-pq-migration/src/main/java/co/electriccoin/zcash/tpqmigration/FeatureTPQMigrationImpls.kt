@@ -97,7 +97,7 @@ class TPQMigrationEntryImpl(
             if (isTPQAccount && pools != null && tpq != null) {
                 TPQMoveState(
                     tpqBalance = tpq.total,
-                    hasMovableFunds = !isMovePending && pools.showsAnyRow(minMovable)
+                    hasMovableFunds = isMovePending == false && pools.showsAnyRow(minMovable)
                 )
             } else {
                 null
@@ -105,7 +105,9 @@ class TPQMigrationEntryImpl(
         }.distinctUntilChanged()
 
     /**
-     * Hidden while the account has spendable PQ funds: the user has moved funds already.
+     * Hidden while the account has spendable PQ funds: the user has moved funds already. Like the move state's
+     * movable funds, also hidden while a move is pending or not yet known to be absent (the transaction list has not
+     * loaded).
      * `RetireTPQHomePromptUseCase`, launched by the application, then retires the prompt for good.
      */
     override fun observeIsHomePromptVisible(): Flow<Boolean> =
@@ -118,7 +120,7 @@ class TPQMigrationEntryImpl(
         ) { isTPQAccount, balance, dismissed, minMovable, isMovePending ->
             if (!isTPQAccount || balance == null || dismissed == true) return@combine false
             val hasTPQFunds = balance.tpq.spendable.value > 0L
-            !hasTPQFunds && !isMovePending && balance.isConfirmed() && balance.hasMovableFunds(minMovable)
+            !hasTPQFunds && isMovePending == false && balance.isConfirmed() && balance.hasMovableFunds(minMovable)
         }.distinctUntilChanged()
 
     /** PQ is available and the selected account is a Zodl account, the one kind that gets the migration. */
