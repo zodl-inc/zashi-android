@@ -60,7 +60,7 @@ class BalanceBreakdownVM(
             title = stringRes(R.string.balance_breakdown_title),
             subtitle = stringRes(R.string.balance_breakdown_subtitle),
             total =
-                BalanceBreakdownItemState(
+                BalanceBreakdownItemState.create(
                     title = stringRes(R.string.balance_breakdown_total),
                     amount = pools.total,
                     fiat = fiatOf(pools.total, exchangeRate)
@@ -93,7 +93,7 @@ class BalanceBreakdownVM(
         tpqMoveState: TPQMoveState?
     ): BalanceBreakdownItemState? {
         val amount = tpqMoveState?.tpqBalance ?: pools.tpq.takeIf { it.value > 0L } ?: return null
-        return BalanceBreakdownItemState(
+        return BalanceBreakdownItemState.create(
             title = stringRes(R.string.pqMigration_balances_pool),
             amount = amount,
             fiat = fiatOf(amount, exchangeRate),
@@ -112,7 +112,7 @@ class BalanceBreakdownVM(
         amount: Zatoshi,
         exchangeRate: ExchangeRateState,
         isTPQShown: Boolean,
-    ) = BalanceBreakdownItemState(
+    ) = BalanceBreakdownItemState.create(
         title = stringRes(titleRes),
         amount = amount,
         fiat = fiatOf(amount, exchangeRate),

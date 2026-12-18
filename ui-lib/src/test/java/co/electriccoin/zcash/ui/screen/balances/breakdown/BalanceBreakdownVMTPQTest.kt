@@ -8,6 +8,10 @@ import co.electriccoin.zcash.ui.common.tpqmigration.TPQMoveState
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
 import co.electriccoin.zcash.ui.common.usecase.GetBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
+import co.electriccoin.zcash.ui.design.util.StringResourceColor
+import co.electriccoin.zcash.ui.design.util.StyledStringStyle
+import co.electriccoin.zcash.ui.design.util.stringRes
+import co.electriccoin.zcash.ui.design.util.withStyle
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -25,10 +29,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BalanceBreakdownVMTPQTest {
@@ -70,7 +72,7 @@ class BalanceBreakdownVMTPQTest {
             backgroundScope.launch { vm.state.collect() }
 
             val tile = assertNotNull(assertNotNull(vm.state.value).tpqPool)
-            assertEquals(Zatoshi(7L), tile.amount)
+            assertEquals(amount(7L), tile.amount)
             assertNull(tile.action)
         }
 
@@ -82,7 +84,7 @@ class BalanceBreakdownVMTPQTest {
             backgroundScope.launch { vm.state.collect() }
 
             val tile = assertNotNull(assertNotNull(vm.state.value).tpqPool)
-            assertEquals(Zatoshi(42L), tile.amount)
+            assertEquals(amount(42L), tile.amount)
             val action = assertNotNull(tile.action)
 
             action.onClick()
@@ -97,7 +99,7 @@ class BalanceBreakdownVMTPQTest {
             backgroundScope.launch { vm.state.collect() }
 
             val tile = assertNotNull(assertNotNull(vm.state.value).tpqPool)
-            assertEquals(Zatoshi(42L), tile.amount)
+            assertEquals(amount(42L), tile.amount)
             assertNull(tile.action)
         }
 
@@ -109,8 +111,8 @@ class BalanceBreakdownVMTPQTest {
             backgroundScope.launch { vm.state.collect() }
 
             val state = assertNotNull(vm.state.value)
-            assertFalse(state.pools.single { it.amount == Zatoshi(1L) }.isAmountDimmed)
-            assertEquals(3, state.pools.count { it.amount == Zatoshi(0L) && it.isAmountDimmed })
+            val empty = amount(0L, isDimmed = true)
+            assertEquals(listOf(empty, amount(1L), empty, empty), state.pools.map { it.amount })
         }
 
     @Test
@@ -120,7 +122,8 @@ class BalanceBreakdownVMTPQTest {
             val vm = vm(onlyOrchard())
             backgroundScope.launch { vm.state.collect() }
 
-            assertTrue(assertNotNull(vm.state.value).pools.none { it.isAmountDimmed })
+            val pools = assertNotNull(vm.state.value).pools
+            assertEquals(listOf(amount(0L), amount(1L), amount(0L), amount(0L)), pools.map { it.amount })
         }
 
     @Test
@@ -130,7 +133,7 @@ class BalanceBreakdownVMTPQTest {
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
 
-            assertTrue(assertNotNull(assertNotNull(vm.state.value).tpqPool).isAmountDimmed)
+            assertEquals(amount(0L, isDimmed = true), assertNotNull(assertNotNull(vm.state.value).tpqPool).amount)
         }
 
     @Test
@@ -140,8 +143,15 @@ class BalanceBreakdownVMTPQTest {
             val vm = vm()
             backgroundScope.launch { vm.state.collect() }
 
-            assertFalse(assertNotNull(assertNotNull(vm.state.value).tpqPool).isAmountDimmed)
+            assertEquals(amount(42L), assertNotNull(assertNotNull(vm.state.value).tpqPool).amount)
         }
+
+    /** The amount the VM shows: ZEC in the primary colour, or dimmed to the label colour. */
+    private fun amount(
+        zatoshi: Long,
+        isDimmed: Boolean = false
+    ) = stringRes(Zatoshi(zatoshi)) withStyle
+        StyledStringStyle(color = if (isDimmed) StringResourceColor.TERTIARY else StringResourceColor.PRIMARY)
 
     private fun onlyOrchard() =
         BalancePools(
