@@ -46,7 +46,7 @@ sealed class QrCodeState {
         )
 
         companion object {
-            /** Built by the ViewModel and the previews; the PQ Transparent address gets its warning, badge and buttons. */
+            /** For the ViewModel and the previews; the PQ Transparent address gets its warning, badge and buttons. */
             fun create(
                 walletAddress: WalletAddress,
                 title: StringResource,
