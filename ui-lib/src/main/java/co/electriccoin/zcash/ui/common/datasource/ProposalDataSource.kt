@@ -620,6 +620,7 @@ internal fun List<TransactionSubmitResult>.toSubmitResult(
         }
 
     val firstNonGrpcFailure = failures.firstOrNull { !it.grpcError }
+    val localRefusal = failures.firstOrNull { it.isExpired || it.isWrongConsensusBranch }
 
     return when {
         successCount == txIds.size -> {
@@ -630,6 +631,17 @@ internal fun List<TransactionSubmitResult>.toSubmitResult(
             // The SDK can only retry a transaction after submit() registered an endpoint for it.
             // Keeping an untouched leg pending would promise a retry that cannot happen.
             SubmitResult.Partial(txIds = txIds, statuses = map { it.statusDescription() })
+        }
+
+        successCount == 0 && localRefusal != null -> {
+            // The SDK refused to submit it (expired or built for another consensus branch): nothing was sent and
+            // it can never be mined, so it is not pending and the user has to build a new one.
+            SubmitResult.Failure(
+                txIds = txIds,
+                code = localRefusal.code,
+                description = localRefusal.description,
+                rejection = if (localRefusal.isExpired) SubmitRejection.EXPIRED else null
+            )
         }
 
         successCount == 0 && rejected.isNotEmpty() -> {
