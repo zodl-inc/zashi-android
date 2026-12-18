@@ -13,10 +13,10 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.NavigateToRequestZecUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.component.IconButtonState
 import co.electriccoin.zcash.ui.design.util.ImageResource
@@ -48,7 +48,7 @@ class ReceiveVM(
     private val viewOnlyContent: ViewOnlyContent,
     private val observeAccountIcon: ObserveAccountIconUseCase,
     private val tpqMigrationEntry: TPQMigrationEntry,
-    observeTPQAddress: ObserveTPQAddressUseCase,
+    getTPQAddress: GetTPQAddressUseCase,
 ) : ViewModel() {
     private val expandedIndex = MutableStateFlow(0)
 
@@ -57,7 +57,7 @@ class ReceiveVM(
             expandedIndex,
             observeSelectedWalletAccount.require(),
             observeAccountIcon.observeAll(),
-            observeTPQAddress.observe(),
+            getTPQAddress.observe(),
         ) { expandedIndex, account, colors, tpqAddress ->
             val icon =
                 if (account is ZodlAccount) {

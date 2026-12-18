@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.flowOf
  * (offline, a server or Tor switch) once the wallet has scanned past NU8. This stays false until the synchronizer
  * exists, and while neither height is known.
  */
-class ObserveIsTPQAvailableUseCase(
+class GetIsTPQAvailableUseCase(
     private val synchronizerProvider: SynchronizerProvider,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)

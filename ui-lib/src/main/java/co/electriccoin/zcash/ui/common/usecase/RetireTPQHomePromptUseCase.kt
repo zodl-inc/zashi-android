@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
  * the dismissal is written once and not from the flow that shows the prompt. Returns at once when the prompt is
  * already retired.
  */
-class ObserveTPQHomePromptRetirementUseCase(
+class RetireTPQHomePromptUseCase(
     private val accountDataSource: AccountDataSource,
     private val isBannerDismissed: IsTPQBannerDismissedStorageProvider,
 ) {

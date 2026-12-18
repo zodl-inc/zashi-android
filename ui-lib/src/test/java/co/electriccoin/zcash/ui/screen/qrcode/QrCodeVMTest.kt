@@ -14,8 +14,8 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.CopyToClipboardUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.component.ButtonStyle
@@ -311,8 +311,8 @@ class QrCodeVMTest {
                 navigationRouter = router,
                 shareQR = shareQR,
                 viewOnlyContent = viewOnlyContent,
-                observeTPQAddress =
-                    ObserveTPQAddressUseCase(
+                getTPQAddress =
+                    GetTPQAddressUseCase(
                         observeSelectedWalletAccount = observeSelectedWalletAccount,
                         isTPQAvailable = mockk { every { observe() } returns flowOf(true) },
                         tpqMigrationEntry =

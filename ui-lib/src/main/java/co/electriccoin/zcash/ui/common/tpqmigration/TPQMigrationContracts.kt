@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Whether the PQ migration is reachable in every build. Its entry points still wait for the NU8 height, on every
- * network, in [co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQAvailableUseCase].
+ * network, in [co.electriccoin.zcash.ui.common.usecase.GetIsTPQAvailableUseCase].
  */
 const val TPQ_MIGRATION_ENABLED = true
 

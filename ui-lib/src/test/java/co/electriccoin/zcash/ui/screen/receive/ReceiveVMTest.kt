@@ -9,9 +9,9 @@ import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.viewonly.ViewOnlyContent
 import co.electriccoin.zcash.ui.design.util.StringResource
 import co.electriccoin.zcash.ui.design.util.imageRes
@@ -280,11 +280,11 @@ class ReceiveVMTest {
                     },
                 observeAccountIcon = AccountIconFixtures.useCase(allMetadata),
                 tpqMigrationEntry = tpqMigrationEntry,
-                observeTPQAddress =
-                    ObserveTPQAddressUseCase(
+                getTPQAddress =
+                    GetTPQAddressUseCase(
                         observeSelectedWalletAccount = observeSelectedWalletAccount,
                         isTPQAvailable =
-                            mockk<ObserveIsTPQAvailableUseCase> {
+                            mockk<GetIsTPQAvailableUseCase> {
                                 every { observe() } returns flowOf(isTPQAvailable)
                             },
                         tpqMigrationEntry = tpqMigrationEntry,

@@ -14,7 +14,7 @@ import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ObserveIsTPQAvailableUseCaseTest {
+class GetIsTPQAvailableUseCaseTest {
     private val activation = BlockHeight.new(3_600_000L)
 
     @Test
@@ -95,7 +95,7 @@ class ObserveIsTPQAvailableUseCaseTest {
         network: ZcashNetwork?,
         tip: BlockHeight? = null,
         scanned: BlockHeight? = null,
-    ): ObserveIsTPQAvailableUseCase {
+    ): GetIsTPQAvailableUseCase {
         val synchronizer =
             network?.let {
                 mockk<Synchronizer> {
@@ -106,7 +106,7 @@ class ObserveIsTPQAvailableUseCaseTest {
             }
         val provider =
             mockk<SynchronizerProvider> { every { this@mockk.synchronizer } returns MutableStateFlow(synchronizer) }
-        return ObserveIsTPQAvailableUseCase(provider)
+        return GetIsTPQAvailableUseCase(provider)
     }
 
     private companion object {

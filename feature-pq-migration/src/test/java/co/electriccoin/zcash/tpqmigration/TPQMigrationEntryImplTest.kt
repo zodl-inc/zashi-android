@@ -22,10 +22,10 @@ import co.electriccoin.zcash.ui.common.spendablePoolsOf
 import co.electriccoin.zcash.ui.common.testPools
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMoveState
 import co.electriccoin.zcash.ui.common.usecase.BalancePools
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQBalanceUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQAvailableUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQAnnouncementArgs
 import co.electriccoin.zcash.ui.screen.tpqmigration.selectfunds.TPQSelectFundsArgs
@@ -82,7 +82,7 @@ class TPQMigrationEntryImplTest {
                 every { selectedAccount } returns MutableStateFlow(account)
                 coEvery { getSelectedAccount() } returns account
             },
-        isTPQAvailable = mockk<ObserveIsTPQAvailableUseCase> { every { observe() } returns flowOf(isAvailable) },
+        isTPQAvailable = mockk<GetIsTPQAvailableUseCase> { every { observe() } returns flowOf(isAvailable) },
         selectedAccountBalance =
             mockk<GetSelectedAccountBalanceUseCase> { every { observe() } returns flowOf(accountBalance) },
         isBannerDismissed = bannerStore,
@@ -97,7 +97,7 @@ class TPQMigrationEntryImplTest {
         }
 
     private fun pendingMoveOf(isMovePending: Boolean) =
-        mockk<ObserveIsTPQMovePendingUseCase> { every { observe() } returns flowOf(isMovePending) }
+        mockk<GetIsTPQMovePendingUseCase> { every { observe() } returns flowOf(isMovePending) }
 
     private fun zodl() = mockk<ZodlAccount> { every { sdkAccount } returns this@TPQMigrationEntryImplTest.sdkAccount }
 

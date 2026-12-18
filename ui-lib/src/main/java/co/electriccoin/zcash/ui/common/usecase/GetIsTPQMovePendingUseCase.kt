@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.map
  * the Activity list does ([co.electriccoin.zcash.ui.common.repository.isTPQMove]). Only pending sends that put funds at
  * the PQ address are looked up in the metadata, to tell a move from a swap.
  */
-class ObserveIsTPQMovePendingUseCase(
+class GetIsTPQMovePendingUseCase(
     private val transactionRepository: TransactionRepository,
     private val metadataRepository: MetadataRepository,
 ) {

@@ -11,8 +11,8 @@ import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures
 import co.electriccoin.zcash.ui.common.usecase.AccountIconFixtures.PICKED
 import co.electriccoin.zcash.ui.common.usecase.EditAccountFixtures
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.util.ImageResource
 import co.electriccoin.zcash.ui.design.util.imageRes
@@ -110,8 +110,8 @@ class RequestVMTest {
                 navigationRouter = mockk(relaxed = true),
                 shareQR = mockk(relaxed = true),
                 observeAccountIcon = AccountIconFixtures.useCase(allMetadata),
-                observeTPQAddress =
-                    ObserveTPQAddressUseCase(
+                getTPQAddress =
+                    GetTPQAddressUseCase(
                         observeSelectedWalletAccount = observeSelectedWalletAccount,
                         isTPQAvailable = mockk { every { observe() } returns flowOf(false) },
                         tpqMigrationEntry =

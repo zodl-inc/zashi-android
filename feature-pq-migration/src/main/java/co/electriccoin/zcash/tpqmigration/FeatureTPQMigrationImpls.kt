@@ -17,12 +17,12 @@ import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationNavContributor
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMoveState
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQ_MIGRATION_ENABLED
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQMinMovableUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQAvailableUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.dialogComposable
 import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoArgs
 import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoScreen
@@ -57,7 +57,7 @@ class TPQMigrationNavContributorImpl : TPQMigrationNavContributor {
 }
 
 /**
- * Entry points of the PQ migration. They are hidden until PQ is available ([ObserveIsTPQAvailableUseCase]) and for
+ * Entry points of the PQ migration. They are hidden until PQ is available ([GetIsTPQAvailableUseCase]) and for
  * every account but a [ZodlAccount]: Keystone, Ledger and view-only accounts do not get the migration (no PCZT or
  * hardware-wallet path), so for them the address is never requested, the move state is null and the Home prompt stays
  * hidden.
@@ -70,11 +70,11 @@ class TPQMigrationEntryImpl(
     private val tpqBalance: GetTPQBalanceUseCase,
     private val selectionRepository: TPQMigrationSelectionRepository,
     private val accountDataSource: AccountDataSource,
-    private val isTPQAvailable: ObserveIsTPQAvailableUseCase,
+    private val isTPQAvailable: GetIsTPQAvailableUseCase,
     private val selectedAccountBalance: GetSelectedAccountBalanceUseCase,
     private val isBannerDismissed: IsTPQBannerDismissedStorageProvider,
     private val getTPQMinMovable: GetTPQMinMovableUseCase,
-    private val isTPQMovePending: ObserveIsTPQMovePendingUseCase,
+    private val isTPQMovePending: GetIsTPQMovePendingUseCase,
 ) : TPQMigrationEntry {
     override val isEnabled: Boolean = TPQ_MIGRATION_ENABLED
 
@@ -88,7 +88,7 @@ class TPQMigrationEntryImpl(
 
     override fun observeMoveState(): Flow<TPQMoveState?> =
         combine(
-            observeIsTPQAccount(),
+            observeAccountHasTPQ(),
             spendablePools.observe(),
             tpqBalance.observe(),
             getTPQMinMovable.observe(),
@@ -106,11 +106,11 @@ class TPQMigrationEntryImpl(
 
     /**
      * Hidden while the account has spendable PQ funds: the user has moved funds already.
-     * `ObserveTPQHomePromptRetirementUseCase`, launched by the application, then retires the prompt for good.
+     * `RetireTPQHomePromptUseCase`, launched by the application, then retires the prompt for good.
      */
     override fun observeIsHomePromptVisible(): Flow<Boolean> =
         combine(
-            observeIsTPQAccount(),
+            observeAccountHasTPQ(),
             selectedAccountBalance.observe(),
             isBannerDismissed.observe(),
             getTPQMinMovable.observe(),
@@ -122,7 +122,7 @@ class TPQMigrationEntryImpl(
         }.distinctUntilChanged()
 
     /** PQ is available and the selected account is a Zodl account, the one kind that gets the migration. */
-    private fun observeIsTPQAccount(): Flow<Boolean> =
+    private fun observeAccountHasTPQ(): Flow<Boolean> =
         combine(accountDataSource.selectedAccount, isTPQAvailable.observe()) { account, isAvailable ->
             isAvailable && account is ZodlAccount
         }

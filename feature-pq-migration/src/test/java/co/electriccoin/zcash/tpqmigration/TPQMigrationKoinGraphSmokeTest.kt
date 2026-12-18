@@ -11,11 +11,11 @@ import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
 import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationNavContributor
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQAvailableUseCase
+import co.electriccoin.zcash.ui.common.usecase.GetIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedAccountBalanceUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetTPQBalanceUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQAvailableUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveIsTPQMovePendingUseCase
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.tpqmigration.addressinfo.TPQAddressInfoVM
 import co.electriccoin.zcash.ui.screen.tpqmigration.announcement.TPQAnnouncementArgs
@@ -47,8 +47,8 @@ class TPQMigrationKoinGraphSmokeTest {
                     single { mockk<GetSpendableBalancePoolsUseCase>(relaxed = true) }
                     single { mockk<GetTPQBalanceUseCase>(relaxed = true) }
                     single { mockk<GetSelectedAccountBalanceUseCase>(relaxed = true) }
-                    single { mockk<ObserveIsTPQAvailableUseCase>(relaxed = true) }
-                    single { mockk<ObserveIsTPQMovePendingUseCase>(relaxed = true) }
+                    single { mockk<GetIsTPQAvailableUseCase>(relaxed = true) }
+                    single { mockk<GetIsTPQMovePendingUseCase>(relaxed = true) }
                     single { mockk<IsTPQBannerDismissedStorageProvider>(relaxed = true) }
                     single { mockk<SynchronizerProvider>(relaxed = true) }
                     single { mockk<MigrationNavigator>(relaxed = true) }

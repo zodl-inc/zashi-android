@@ -18,7 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ObserveIsTPQMovePendingUseCaseTest {
+class GetIsTPQMovePendingUseCaseTest {
     @Test
     fun aPendingSendToTheTPQAddressIsAPendingMove() =
         runTest {
@@ -55,7 +55,7 @@ class ObserveIsTPQMovePendingUseCaseTest {
     private fun useCase(
         transactions: List<Transaction>?,
         metadata: MetadataRepository
-    ) = ObserveIsTPQMovePendingUseCase(
+    ) = GetIsTPQMovePendingUseCase(
         transactionRepository =
             mockk<TransactionRepository> { every { this@mockk.transactions } returns flowOf(transactions) },
         metadataRepository = metadata,

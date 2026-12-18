@@ -13,9 +13,9 @@ import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.model.isTransparentLike
 import co.electriccoin.zcash.ui.common.provider.GetZcashCurrencyProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
-import co.electriccoin.zcash.ui.common.usecase.ObserveTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
 import co.electriccoin.zcash.ui.common.usecase.Zip321BuildUriUseCase
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
@@ -56,7 +56,7 @@ class RequestVM(
     private val navigationRouter: NavigationRouter,
     private val shareQR: ShareQRUseCase,
     private val observeAccountIcon: ObserveAccountIconUseCase,
-    observeTPQAddress: ObserveTPQAddressUseCase,
+    getTPQAddress: GetTPQAddressUseCase,
 ) : ViewModel() {
     companion object {
         private const val MAX_ZCASH_SUPPLY = 21_000_000
@@ -97,7 +97,7 @@ class RequestVM(
     private val accountWithTPQAddress =
         combine(
             observeSelectedWalletAccount.require(),
-            if (addressType == ReceiveAddressType.TPQ) observeTPQAddress.observe() else flowOf(null),
+            if (addressType == ReceiveAddressType.TPQ) getTPQAddress.observe() else flowOf(null),
             ::Pair
         )
 

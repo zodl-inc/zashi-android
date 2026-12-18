@@ -22,7 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ObserveTPQHomePromptRetirementUseCaseTest {
+class RetireTPQHomePromptUseCaseTest {
     @Test
     fun theFirstSpendableTPQFundsRetireThePromptOnce() =
         runTest(UnconfinedTestDispatcher()) {
@@ -69,7 +69,7 @@ class ObserveTPQHomePromptRetirementUseCaseTest {
     private fun useCase(
         account: MutableStateFlow<WalletAccount?>,
         store: IsTPQBannerDismissedStorageProvider
-    ) = ObserveTPQHomePromptRetirementUseCase(
+    ) = RetireTPQHomePromptUseCase(
         accountDataSource = mockk<AccountDataSource> { every { selectedAccount } returns account },
         isBannerDismissed = store,
     )

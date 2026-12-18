@@ -21,13 +21,13 @@ import kotlin.time.Duration.Companion.seconds
  * than on every balance update. Every answer names the account it was asked for, so a screen never shows one account's
  * address for another. A failure to issue the address counts as no address; cancellation is passed on.
  */
-class ObserveTPQAddressUseCase(
+class GetTPQAddressUseCase(
     private val observeSelectedWalletAccount: ObserveSelectedWalletAccountUseCase,
-    private val isTPQAvailable: ObserveIsTPQAvailableUseCase,
+    private val isTPQAvailable: GetIsTPQAvailableUseCase,
     private val tpqMigrationEntry: TPQMigrationEntry,
 ) {
     /**
-     * Asked only while PQ is available ([ObserveIsTPQAvailableUseCase]) and only for a Zodl account, the one kind that
+     * Asked only while PQ is available ([GetIsTPQAvailableUseCase]) and only for a Zodl account, the one kind that
      * can hold PQ funds; any other case answers null at once. Right after the app starts the wallet may not be able to
      * issue the address yet (the first answer is null or a failure), and a screen must not wait for the user to reopen
      * it. So the address is asked again with a growing delay until it arrives, at most [TPQ_ADDRESS_MAX_ATTEMPTS] times.
