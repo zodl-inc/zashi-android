@@ -118,7 +118,9 @@ class PqMigrationUseCasesTest {
             }
         }
 
-    // Defensive only: no entry point is shown for these accounts, so the user cannot reach the use case from the UI.
+    /**
+     * Defensive only: no entry point is shown for these accounts, so the user cannot reach the use case from the UI.
+     */
     @Test
     fun accountsWithoutASpendingKeyGetTheUnsupportedError() =
         runBlocking<Unit> {

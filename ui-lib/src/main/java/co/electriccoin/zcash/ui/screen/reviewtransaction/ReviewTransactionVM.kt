@@ -403,8 +403,10 @@ class ReviewTransactionVM(
         onBack()
     }
 
-    // PQ spending warning: both buttons only close the sheet. Cancel leaves the user on this confirmation screen
-    // (MOB-2986), unlike the Orchard warning, whose Cancel goes back to Send.
+    /**
+     * PQ spending warning: both buttons only close the sheet. Cancel leaves the user on this confirmation screen
+     * (MOB-2986), unlike the Orchard warning, whose Cancel goes back to Send.
+     */
     private fun onPqWarningDismiss() {
         orchardWarningSheet.value = null
     }

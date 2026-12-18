@@ -64,15 +64,17 @@ fun PqEditAmountScreen() {
 
 private val CONTENT_PADDING = PaddingValues(horizontal = 24.dp)
 
+/**
+ * The pool card and the "Moving X of Y" line scroll, while the warning and the buttons stay pinned at the bottom, above
+ * the keyboard. The sheet always has its full height, so opening the keyboard does not move it. The keyboard's action
+ * key closes the keyboard.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PqEditAmountView(state: PqEditAmountState?) {
     ZashiScreenModalBottomSheet(
         state = state,
         content = { innerState, contentPadding ->
-            // The pool card and the "Moving X of Y" line scroll, while the warning and the buttons stay pinned at the
-            // bottom, above the keyboard. The sheet always has its full height, so opening the keyboard does not move
-            // it. The keyboard's action key closes the keyboard.
             val scrollState = rememberScrollState()
             val keyboardController = LocalSoftwareKeyboardController.current
             val keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
@@ -187,6 +189,10 @@ private fun PoolChip(state: PqEditAmountState.ChipPoolState) {
     }
 }
 
+/**
+ * A cleared pool is collapsed to its header: nothing moves, so there is no amount to edit. A ticked one has the same
+ * two-way field row as the Pay screen: typing in either field fills the other.
+ */
 @Composable
 private fun PoolCard(
     state: PqEditAmountState.PoolCardState,
@@ -197,7 +203,6 @@ private fun PoolCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = ZashiColors.Surfaces.bgPrimary,
-        // A cleared pool is collapsed to its header: nothing moves, so there is no amount to edit.
         border =
             if (state.isIncluded) {
                 BorderStroke(2.dp, ZashiColors.Text.textPrimary)
@@ -263,7 +268,6 @@ private fun PoolCard(
                 }
                 Spacer(6.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // The same two-way field row as the Pay screen: typing in either field fills the other.
                     ZashiNumberTextField(
                         modifier = Modifier.weight(1f),
                         state = state.zecField,

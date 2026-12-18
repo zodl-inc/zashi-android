@@ -98,8 +98,10 @@ class PqEditAmountVMTest {
             every { assets } returns MutableStateFlow(SwapAssetsData(zecAsset = usdPrice?.let(::swapAsset)))
         }
 
-    // Default fake balances: Orchard 3.1 ZEC, Sapling 2.813 ZEC, Ironwood 0. Price: the currency conversion setting;
-    // swapPrice: the swap catalog (the Pay screen's source), which wins when present.
+    /**
+     * Default fake balances: Orchard 3.1 ZEC, Sapling 2.813 ZEC, Ironwood 0. [price] is the currency conversion
+     * setting; [swapPrice] is the swap catalog (the Pay screen's source), which wins when present.
+     */
     private fun TestScope.vm(
         sdk: GetSpendableBalancePoolsUseCase = spendablePoolsOf(),
         price: Double? = 250.0,
@@ -431,6 +433,7 @@ class PqEditAmountVMTest {
             )
         }
 
+    /** The total counts 1 ZEC from Orchard (the last valid amount) and the whole 2.813 ZEC of Sapling. */
     @Test
     fun anAmountAboveTheBalanceIsAnErrorAndTheTotalKeepsTheLastValidAmount() =
         runTest(UnconfinedTestDispatcher()) {
@@ -442,7 +445,6 @@ class PqEditAmountVMTest {
             assertTrue(vm.pool().isError)
             assertNotNull(vm.pool().zecField.explicitError)
             assertFalse(vm.current().doneButton.isEnabled)
-            // 1 ZEC from Orchard (the last valid amount) and the whole 2.813 ZEC of Sapling.
             assertEquals(
                 stringRes(
                     R.string.pqMigration_editAmount_moving,

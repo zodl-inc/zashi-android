@@ -68,7 +68,6 @@ class PqSelectFundsVMTest {
             assertFalse(state.shielded().isChecked)
             assertNull(state.transparent().editAmountButton)
             assertNull(state.shielded().editAmountButton)
-            // The "limited support" hint is always there; the warning only with shielded funds.
             assertEquals(1, state.notes.size)
             assertTrue(state.notes.none { it.isWarning })
             assertTrue(state.reviewButton.isEnabled)
@@ -86,7 +85,6 @@ class PqSelectFundsVMTest {
             assertTrue(state.shielded().isChecked)
             assertNotNull(state.shielded().editAmountButton)
             assertTrue(state.notes.any { it.isWarning })
-            // The transparent pool never offers an amount edit.
             assertNull(state.transparent().editAmountButton)
         }
 
@@ -121,7 +119,6 @@ class PqSelectFundsVMTest {
 
             val state = assertNotNull(vm.state.value)
             assertFalse(state.reviewButton.isEnabled)
-            // Nothing selected: the design reads "0 ZEC", not "0.000 ZEC".
             assertEquals(stringRes(R.string.pqMigration_selectFunds_zeroTotal), state.total)
         }
 

@@ -98,8 +98,6 @@ class IntegrationsVM(
         onBack = ::onBack,
         items =
             listOfNotNull(
-                // First row, no badge (the frame has none). Hidden before NU8, for Keystone, Ledger and view-only
-                // accounts, and once nothing is left to move.
                 ListItemState(
                     isEnabled = isRestoring.not(),
                     title = stringRes(co.electriccoin.zcash.ui.design.R.string.integrations_quantumSafe),

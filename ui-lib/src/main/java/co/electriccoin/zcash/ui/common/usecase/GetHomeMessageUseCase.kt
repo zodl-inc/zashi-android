@@ -295,6 +295,9 @@ class GetHomeMessageUseCase(
  * included) outranks every [RuntimeMessage], not just the other [co.electriccoin.zcash.ui.common.repository.Prioritized]
  * messages. When [backup] is [WalletBackupData.Unavailable], behavior is unchanged from before
  * MOB-1787: [runtimeMessage], then the remaining opt-in messages in their existing order.
+ *
+ * The Quantum Safe prompt ranks last, as on iOS: every status message, the backup reminder, shield funds, the Orchard
+ * migration banner and every opt-in message goes first.
  */
 internal fun createHomeMessage(
     runtimeMessage: RuntimeMessage?,
@@ -308,23 +311,13 @@ internal fun createHomeMessage(
 ): HomeMessageData? =
     when {
         backup is WalletBackupData.Available -> HomeMessageData.Backup
-
         runtimeMessage != null -> runtimeMessage
-
         isCoinholderPollingVisible -> HomeMessageData.CoinholderPolling
-
         isTorVisible -> HomeMessageData.EnableTor
-
         isCurrencyConversionEnabled -> HomeMessageData.EnableCurrencyConversion
-
         isCrashReportingVisible -> HomeMessageData.CrashReport
-
         isOhttpOptInVisible -> HomeMessageData.OhttpOptIn
-
-        // The Quantum Safe prompt ranks last, as on iOS: every status message, the backup reminder, shield funds, the
-        // Orchard migration banner and every opt-in message goes first.
         isPqMigrationVisible -> HomeMessageData.PqMigration
-
         else -> null
     }
 
@@ -340,6 +333,8 @@ internal fun createHomeMessage(
  * without the [HomeMessageData.Backup] special-case here, a previously-shown [RuntimeMessage]
  * (priority `Int.MAX_VALUE`) cached as [lastShownMessage] would make Backup's finite priority (5)
  * look "lower" and get silently filtered out by [isHigherPriorityMessage] below.
+ *
+ * The Quantum Safe prompt bypasses the hysteresis too: a sync message shown before it must not hide it.
  */
 internal fun prioritizeHomeMessage(
     message: HomeMessageData?,
@@ -355,7 +350,6 @@ internal fun prioritizeHomeMessage(
             null
         }
 
-        // The Quantum Safe prompt bypasses the hysteresis too: a sync message shown before it must not hide it.
         message is RuntimeMessage || message is HomeMessageData.Backup || message is HomeMessageData.PqMigration -> {
             message
         }

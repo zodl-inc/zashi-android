@@ -21,9 +21,9 @@ data class ReviewTransactionState(
     // Non-null while the Orchard-spend warning sheet is shown on entry (spec §8 bottom sheet):
     // the send would spend Orchard notes before migration, leaking the amount at the turnstile.
     val orchardWarningSheet: ZashiConfirmationState? = null,
-    // Only the PQ migration review sets these two: a custom header (app bar title, help button, heading) and items
-    // pinned above the primary button. Every other review keeps the standard layout.
+    /** Only the PQ migration review sets this: app bar title, help button and heading. */
     val header: ReviewHeaderState? = null,
+    /** Only the PQ migration review sets these: items pinned above the primary button. */
     val pinnedItems: List<ReviewTransactionItemState> = emptyList(),
 )
 

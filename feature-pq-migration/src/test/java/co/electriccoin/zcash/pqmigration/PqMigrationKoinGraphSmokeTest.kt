@@ -37,7 +37,6 @@ class PqMigrationKoinGraphSmokeTest {
             modules(
                 featurePqMigrationModule,
                 module {
-                    // Dependencies the module takes from ui-lib.
                     single<NavigationRouter> { router }
                     single { mockk<NavigateToErrorUseCase>(relaxed = true) }
                     single { mockk<ZashiProposalRepository>(relaxed = true) }

@@ -24,14 +24,14 @@ class PqAnnouncementVM(
 
     private fun onBack() = navigationRouter.back()
 
-    // Not Now closes the sheet and the Home banner for good; closing the sheet any other way keeps the banner.
+    /** Not Now closes the sheet and the Home banner for good; closing the sheet any other way keeps the banner. */
     private fun onNotNow() {
         pqMigrationEntry.onAnnouncementDismissed()
         navigationRouter.back()
     }
 
+    /** Every visit starts from the default selection (transparent only, shielded at max). */
     private fun onMoveFunds() {
-        // Every visit starts from the default selection (transparent only, shielded at max).
         selectionRepository.clear()
         navigationRouter.replace(PqSelectFundsArgs)
     }

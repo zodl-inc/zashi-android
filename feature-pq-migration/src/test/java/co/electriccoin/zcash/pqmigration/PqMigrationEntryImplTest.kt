@@ -357,7 +357,7 @@ class PqMigrationEntryImplTest {
             getPqMinMovable = minMovableOf(),
         )
 
-    // Keystone, Ledger and view-only accounts do not get the PQ migration: nothing is requested, shown or counted.
+    /** Keystone, Ledger and view-only accounts do not get the PQ migration: nothing is requested, shown or counted. */
     @Test
     fun everyEntryPointIsHiddenForKeystoneLedgerAndViewOnlyAccounts() =
         runBlocking<Unit> {

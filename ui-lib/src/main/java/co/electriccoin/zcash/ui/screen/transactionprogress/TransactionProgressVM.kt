@@ -253,7 +253,6 @@ class TransactionProgressVM(
                 when (proposal) {
                     is ExactInputSwapTransactionProposal,
                     is ExactOutputSwapTransactionProposal,
-                    // A fake or not yet indexed migration has no transaction detail to open.
                     is PqMigrationTransactionProposal -> {
                         null
                     }

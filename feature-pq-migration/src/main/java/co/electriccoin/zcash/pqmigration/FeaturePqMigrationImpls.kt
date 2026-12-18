@@ -75,7 +75,7 @@ class PqMigrationEntryImpl(
 ) : PqMigrationEntry {
     override val isEnabled: Boolean = PQ_MIGRATION_ENABLED
 
-    // Disabled builds and accounts without their own spending key never touch the synchronizer.
+    /** Disabled builds and accounts without their own spending key never touch the synchronizer. */
     override suspend fun getPqAddress(): String? {
         val account = accountDataSource.getSelectedAccount()
         return if (isEnabled && account is ZodlAccount) {
@@ -123,6 +123,7 @@ class PqMigrationEntryImpl(
 
     override fun navigateToAnnouncement() = navigationRouter.forward(PqAnnouncementArgs)
 
+    /** Every visit to Select Funds starts from the default selection (transparent only, shielded at max). */
     override suspend fun navigateToPqMigration() {
         val pqTotal =
             pqBalance
@@ -133,7 +134,6 @@ class PqMigrationEntryImpl(
         if (pqTotal.value == 0L) {
             navigateToAnnouncement()
         } else {
-            // Every visit starts from the default selection (transparent only, shielded at max).
             selectionRepository.clear()
             navigationRouter.forward(PqSelectFundsArgs)
         }

@@ -157,7 +157,6 @@ class ZcashApplication : CoroutineApplication() {
                     postQuantum = OhttpPostQuantumAppConfig.testnet,
                     postQuantumEnabled = OhttpPostQuantumAppConfig.TESTNET_ENABLED,
                 ),
-            // App-private, kept across restarts and updates, never backed up; the SDK creates it.
             envelopeV2StateDirectory = File(noBackupFilesDir, OHTTP_ENVELOPE_V2_DIRECTORY).absolutePath,
         )
     }
@@ -220,4 +219,6 @@ class ZcashApplication : CoroutineApplication() {
  * Kept in sync with `GlobalCrashReporter`'s own copy of this suffix — see [isCrashProcess].
  */
 private const val CRASH_PROCESS_NAME_SUFFIX = ":crash"
+
+/** App-private, kept across restarts and updates, never backed up; the SDK creates it. */
 private const val OHTTP_ENVELOPE_V2_DIRECTORY = "ohttp-envelope-v2"

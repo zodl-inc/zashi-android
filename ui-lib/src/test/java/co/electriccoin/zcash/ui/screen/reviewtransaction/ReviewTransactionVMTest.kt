@@ -93,7 +93,7 @@ class ReviewTransactionVMTest {
             assertEquals(imageRes(zodl.icon), sender(vm).icon)
         }
 
-    // The PQ migration renders with its own header, plain summary rows and a pinned acknowledgement.
+    /** The PQ migration renders with its own header, plain summary rows and a pinned acknowledgement. */
     @Test
     fun theQuantumSafeMigrationHasItsOwnHeaderRowsAndPinnedAcknowledgement() =
         runTest {
@@ -191,6 +191,10 @@ class ReviewTransactionVMTest {
             }
         )
 
+    /**
+     * `filterSend` never completes, like the real flow: the VM waits on it for the first send that spends Orchard
+     * notes.
+     */
     private suspend fun pqVm(
         proposal: PqMigrationTransactionProposal,
         entry: PqMigrationEntry
@@ -203,7 +207,6 @@ class ReviewTransactionVMTest {
         observeProposal =
             mockk<ObserveProposalUseCase> {
                 every { filterReview() } returns MutableStateFlow(proposal)
-                // Never completes, like the real flow: the VM waits on it for the first send that spends Orchard notes.
                 every { filterSend() } returns flow { awaitCancellation() }
             },
         observeAccountIcon = AccountIconFixtures.useCase(MutableStateFlow(emptyMap())),

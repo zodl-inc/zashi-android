@@ -126,14 +126,16 @@ private fun TopBar(state: TransactionProgressState) {
     }
 }
 
+/**
+ * The default secondary fill equals the screen background in dark, so on the receipt screen (Quantum Safe) the
+ * secondary button would read as plain text; it is filled like the receipt card instead.
+ */
 @Composable
 private fun BottomBar(state: TransactionProgressState) {
     OldZashiBottomBar {
         if (state.secondaryButton != null) {
             ZashiButton(
                 state = state.secondaryButton,
-                // The default secondary fill equals the screen background in dark, so on the receipt screen (Quantum
-                // Safe) it would read as plain text; fill it like the receipt card instead.
                 defaultSecondaryColors =
                     if (state.receipt != null) {
                         ZashiButtonDefaults.secondaryColors(containerColor = ZashiColors.Surfaces.bgSecondary)

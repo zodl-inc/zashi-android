@@ -190,8 +190,8 @@ object OhttpBuildConfiguration {
             }
         }
 
+        /** The SDK takes the minimum as a Long: a larger decimal is refused rather than lowered. */
         private fun otherRefusal(): String? {
-            // The SDK takes the minimum as a Long: a larger decimal is refused rather than lowered.
             val minimumValid =
                 minSigningGeneration.isEmpty() ||
                     decimalOf(minSigningGeneration)?.let { it <= Long.MAX_VALUE.toULong() } == true

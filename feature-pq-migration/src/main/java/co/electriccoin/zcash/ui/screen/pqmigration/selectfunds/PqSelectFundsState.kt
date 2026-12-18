@@ -86,7 +86,6 @@ data class PqSelectFundsState(
                         caption = null,
                         isChecked = transparentChecked,
                         isDimmed = false,
-                        // The transparent balance always moves in full.
                         editAmountButton = null,
                         onClick = onTransparentClick
                     )
@@ -190,6 +189,7 @@ data class PqPoolCardState(
     val caption: StringResource?,
     val isChecked: Boolean,
     val isDimmed: Boolean,
+    /** Null on the Transparent card: the transparent balance always moves in full. */
     val editAmountButton: ButtonState?,
     val onClick: () -> Unit,
 )

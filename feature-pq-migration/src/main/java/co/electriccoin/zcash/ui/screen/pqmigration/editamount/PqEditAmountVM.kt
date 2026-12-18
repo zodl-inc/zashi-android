@@ -67,6 +67,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * all zero there is no move to price, so the minimum shown is the movable threshold and Done stays disabled. When the
  * SDK refuses the amounts as too large for one transaction, a message says so in the place of the minimum and Done
  * stays disabled.
+ *
+ * The USD price comes from the swap catalog like on the Pay screen, so the fiat field works without the currency
+ * conversion setting. Refreshing it on open keeps the price from depending on a visit to Pay first.
  */
 class PqEditAmountVM(
     private val navigationRouter: NavigationRouter,
@@ -80,8 +83,6 @@ class PqEditAmountVM(
     private val draft = MutableStateFlow(Draft())
 
     init {
-        // The USD price comes from the swap catalog like on the Pay screen, so the fiat field works without the
-        // currency conversion setting. Refreshing it here keeps the price from depending on a visit to Pay first.
         swapRepository.requestRefreshAssets()
     }
 
@@ -170,6 +171,10 @@ class PqEditAmountVM(
         )
     }
 
+    /**
+     * With one pool the card says "Shielded" and names the pool next to the spendable amount. The fiat field is always
+     * shown, like on the Pay screen; without a price it stays empty and disabled.
+     */
     @Suppress("LongParameterList")
     private fun createPool(
         pool: TransactionPool,
@@ -184,7 +189,6 @@ class PqEditAmountVM(
         val isIncluded = isIncluded(pool, draft, selection)
         val zec = zecOf(pool, draft, selection, balances)
         return PqEditAmountState.PoolCardState(
-            // One pool: the card says "Shielded" and names the pool next to the spendable amount.
             name = if (isSinglePool) stringRes(R.string.pqMigration_selectFunds_shielded) else pool.label(),
             spendable =
                 if (isSinglePool) {
@@ -211,7 +215,6 @@ class PqEditAmountVM(
                     explicitError = stringRes("").takeIf { isIncluded && amount == null && zec.amount != null },
                     onValueChange = { onZecChange(pool, it, rate, balance) }
                 ),
-            // Always shown, like on the Pay screen. Without a price it stays empty and disabled.
             fiatField =
                 NumberTextFieldState(
                     innerState =
@@ -225,6 +228,7 @@ class PqEditAmountVM(
         )
     }
 
+    /** A pool that was left at zero comes back with its whole balance when it is ticked again. */
     private fun onIncludedClick(
         pool: TransactionPool,
         isIncluded: Boolean,
@@ -232,7 +236,6 @@ class PqEditAmountVM(
     ) = draft.update { current ->
         val zec = current.zec[pool]
         val selectedAmount = selectionRepository.selection.value.customAmounts[pool]
-        // A pool that was left at zero comes back with its whole balance.
         val wasLeftAtZero = zec?.amount?.signum() == 0 || (zec == null && selectedAmount?.value == 0L)
         val needsFullBalance = isIncluded && wasLeftAtZero
         current.copy(
@@ -282,7 +285,7 @@ class PqEditAmountVM(
         )
     }
 
-    // Writes the whole balance of every pool into the draft; a saved custom amount must not survive this.
+    /** Writes the whole balance of every pool into the draft; a saved custom amount must not survive this. */
     private fun onUseFullBalanceClick() {
         viewModelScope.launch {
             val balances = balances.filterNotNull().first()
@@ -301,7 +304,10 @@ class PqEditAmountVM(
 
     private var doneJob: Job? = null
 
-    /** Writes the draft to the selection; false (nothing written) when an amount is invalid for current balances. */
+    /**
+     * Writes the draft to the selection; false (nothing written) when an amount is invalid for current balances. A pool
+     * moving its whole balance goes back to following "max"; an excluded one is stored as zero.
+     */
     private suspend fun commit(): Boolean {
         val balances = balances.filterNotNull().first()
         val current = draft.value
@@ -312,7 +318,6 @@ class PqEditAmountVM(
             }
         if (amounts.values.any { it == null }) return false
         amounts.forEach { (pool, amount) ->
-            // A pool moving its whole balance goes back to following "max"; an excluded one is stored as zero.
             selectionRepository.setShieldedAmount(pool, amount?.takeIf { it != balances[pool] })
         }
         return true
@@ -399,7 +404,8 @@ private const val USD_SYMBOL = "$"
 
 /**
  * The USD price of ZEC from the swap catalog, the way the Pay screen gets it, or else the price of the currency
- * conversion setting. Null when neither is known.
+ * conversion setting. Null when neither is known. The symbol is "$" for USD like the Pay screen; other currencies show
+ * their code.
  */
 private fun rateOf(
     swapAssets: SwapAssetsData,
@@ -413,7 +419,6 @@ private fun rateOf(
             Rate(swapPrice, stringRes(USD_SYMBOL))
         }
 
-        // "$" for USD like the Pay screen; other currencies show their code.
         data != null && conversion != null -> {
             Rate(
                 BigDecimal(conversion.priceOfZec),
@@ -443,7 +448,10 @@ private fun zecOf(
         selection.shieldedAmount(pool, balances).convertZatoshiToZec(ZEC_SCALE)
     )
 
-/** What moves from [pool]: zero when it is excluded, null when the typed amount is invalid or above its balance. */
+/**
+ * What moves from [pool]: zero when it is excluded, null when the typed amount is invalid or above its balance. An
+ * empty field of a ticked pool is invalid (untick the pool to move nothing from it).
+ */
 private fun amountOf(
     pool: TransactionPool,
     draft: Draft,
@@ -452,7 +460,6 @@ private fun amountOf(
 ): Zatoshi? {
     if (!isIncluded(pool, draft, selection)) return Zatoshi(0L)
     val text = zecOf(pool, draft, selection, balances)
-    // An empty field of a ticked pool is invalid (untick the pool to move nothing from it).
     return text.amount?.convertZecToZatoshi()?.takeIf { it.value <= balances[pool].value }
 }
 

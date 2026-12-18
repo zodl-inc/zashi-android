@@ -27,6 +27,7 @@ data class PqInfoPointState(
     val text: StringResource,
 )
 
+/** The vectors carry a fixed stroke colour; the icon is tinted with the text colour so it follows the theme. */
 @Composable
 fun PqInfoPoint(
     state: PqInfoPointState,
@@ -39,7 +40,6 @@ fun PqInfoPoint(
         Image(
             painter = painterResource(state.icon),
             contentDescription = null,
-            // The vectors carry a fixed stroke colour; tint them with the text colour so they follow the theme.
             colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary),
             modifier = Modifier.padding(top = 1.dp).size(20.dp)
         )

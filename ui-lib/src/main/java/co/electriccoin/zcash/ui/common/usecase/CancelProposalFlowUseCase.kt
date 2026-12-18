@@ -65,7 +65,6 @@ class CancelProposalFlowUseCase(
                 migrationNavigator.backToMigrationReview()
             }
 
-            // Review was opened from the PQ migration's Select Funds, so popping it is all there is to cancel.
             is PqMigrationTransactionProposal -> {
                 navigationRouter.back()
             }

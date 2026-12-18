@@ -91,7 +91,6 @@ val repositoryModule =
         singleOf(::TransactionRepositoryImpl) bind TransactionRepository::class
         singleOf(::TransactionFilterRepositoryImpl) bind TransactionFilterRepository::class
         singleOf(::ZashiProposalRepositoryImpl) bind ZashiProposalRepository::class
-        // Explicit: singleOf would try to inject the defaulted Boolean ctor param (crashed Review in 4547/4548).
         singleOf(::PqSpendWarningRepositoryImpl) bind PqSpendWarningRepository::class
         singleOf(::HomeMessageCacheRepositoryImpl) bind HomeMessageCacheRepository::class
         singleOf(::WalletSnapshotRepositoryImpl) bind WalletSnapshotRepository::class

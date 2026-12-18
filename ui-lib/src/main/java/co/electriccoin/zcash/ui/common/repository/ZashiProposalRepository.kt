@@ -201,7 +201,6 @@ class ZashiProposalRepositoryImpl(
                         submitState.update { SubmitProposalState.Result(result) }
                         if (result is SubmitResult.Success) {
                             signerCapabilitiesProvider.endFlow()
-                            // A completed PQ move dismisses the Home prompt for good.
                             if (transactionProposal is PqMigrationTransactionProposal) {
                                 pqMigrationEntry.onMoveCompleted()
                             }

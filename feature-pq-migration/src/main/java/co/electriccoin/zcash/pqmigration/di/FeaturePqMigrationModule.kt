@@ -25,7 +25,6 @@ import org.koin.dsl.module
  */
 val featurePqMigrationModule =
     module {
-        // Contract implementations (the ui-lib seam)
         singleOf(::PqMigrationNavContributorImpl) bind PqMigrationNavContributor::class
         singleOf(::PqMigrationEntryImpl) bind PqMigrationEntry::class
 

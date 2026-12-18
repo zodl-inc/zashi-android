@@ -402,8 +402,6 @@ fun NavGraphBuilder.walletNavGraph(
         org.koin.mp.KoinPlatform.getKoin().getAll<VotingNavContributor>().forEach {
             it.contribute(this)
         }
-        // PQ migration destinations are contributed by the feature-pq-migration module — see
-        // PqMigrationNavContributor in PqMigrationContracts.kt (wired via Koin in the app module).
         org.koin.mp.KoinPlatform.getKoin().getAll<PqMigrationNavContributor>().forEach {
             it.contribute(this)
         }

@@ -78,7 +78,6 @@ class BalanceBreakdownVM(
                         amount = it.pqBalance,
                         fiat = fiatOf(it.pqBalance, exchangeRate),
                         isAmountDimmed = it.pqBalance.value == 0L,
-                        // Own Move Funds button while anything is left to move; none once all funds are in PQ.
                         action =
                             ButtonState(
                                 text = stringRes(R.string.pqMigration_balances_moveHere),

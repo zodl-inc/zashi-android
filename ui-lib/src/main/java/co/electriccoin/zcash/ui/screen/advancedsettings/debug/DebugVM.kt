@@ -86,26 +86,18 @@ class DebugVM(
         isBlackholeOn: Boolean,
     ) = listOfNotNull(
         ListItemState(
-            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
             title = stringRes("Get Current Ephemeral Address"),
             onClick = ::onGetEphemeralAddressClick
         ),
         ListItemState(
-            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
             title = stringRes("Generate an Ephemeral Address"),
             onClick = ::onGenerateEphemeralAddressClick
         ),
         ListItemState(
-            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
             title = stringRes("Discover Funds"),
             onClick = ::onDiscoverFundsClick
         ),
         ListItemState(
-            // bigIcon = imageRes(R.drawable.ic_zec_round_full),
-            // smallIcon = imageRes(co.electriccoin.zcash.ui.design.R.drawable.ic_zec_unshielded),
             title = stringRes("Query Database"),
             onClick = ::onQueryDatabaseClick
         ),

@@ -142,12 +142,14 @@ class IntegrationsVMTest {
             coVerify(exactly = 1) { entry.navigateToPqMigration() }
         }
 
-    // Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is not shown at all.
+    /**
+     * Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is not shown at all; the real
+     * entry reports no move state for these accounts.
+     */
     @Test
     fun quantumSafeRowIsHiddenForKeystoneAndLedgerAccounts() =
         runTest {
             listOf(keystone(), ledger()).forEach { account ->
-                // The real entry reports no move state for these accounts.
                 val vm = vm(account, Status.UNAVAILABLE, pqEntry(null))
                 collect(vm)
 

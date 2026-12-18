@@ -96,7 +96,6 @@ fun PqSelectFundsView(state: PqSelectFundsState) {
                 color = ZashiColors.Text.textPrimary,
             )
             Spacer(24.dp)
-            // Transparent first, like the design; a card that is not shown leaves no gap.
             listOfNotNull(state.transparent, state.shielded).forEachIndexed { index, card ->
                 if (index > 0) Spacer(12.dp)
                 PoolCard(card)
@@ -109,7 +108,7 @@ fun PqSelectFundsView(state: PqSelectFundsState) {
     }
 }
 
-/** The notes and the Review button, pinned to the bottom of the screen. */
+/** The notes and the Review button, pinned to the bottom of the screen above the system gesture bar. */
 @Composable
 private fun Actions(state: PqSelectFundsState) {
     Column(
@@ -124,7 +123,6 @@ private fun Actions(state: PqSelectFundsState) {
         }
         Spacer(12.dp)
         ZashiButton(state = state.reviewButton, modifier = Modifier.fillMaxWidth())
-        // Keep the button above the system gesture bar, like the other screens with a bottom button.
         Spacer(16.dp)
         androidx.compose.foundation.layout
             .Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))

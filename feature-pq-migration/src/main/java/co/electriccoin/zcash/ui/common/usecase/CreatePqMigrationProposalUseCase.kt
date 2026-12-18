@@ -39,9 +39,11 @@ class CreatePqMigrationProposalUseCase(
     private val navigateToError: NavigateToErrorUseCase,
     private val getPqMinMovable: GetPqMinMovableUseCase,
 ) {
+    /**
+     * Only a [ZodlAccount] can migrate. The other branches are a defensive fallback: no entry point is shown for those
+     * accounts, so the user cannot get here from the UI.
+     */
     suspend operator fun invoke() {
-        // Only a ZodlAccount can migrate. The other branches are a defensive fallback: no entry point is shown for
-        // those accounts, so the user cannot get here from the UI.
         when (val account = accountDataSource.getSelectedAccount()) {
             is ZodlAccount -> {
                 propose(account.sdkAccount)
