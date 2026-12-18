@@ -40,7 +40,7 @@ internal class PqSpendWarningGate(
 
     private var pendingAnswer: CompletableDeferred<Boolean>? = null
 
-    /** Whether a Continue Anyway answer is still waiting out [PQ_WARNING_SHEET_HIDE_DELAY_MS] before its tap goes on. */
+    /** Whether a Continue Anyway answer still waits out [PQ_WARNING_SHEET_HIDE_DELAY_MS] before its tap goes on. */
     private var isProceeding = false
 
     /** The warning sheet while it is shown, null otherwise. */

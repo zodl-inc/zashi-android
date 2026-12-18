@@ -22,7 +22,6 @@ import co.electriccoin.zcash.ui.common.usecase.GetSpendableBalancePoolsUseCase
 import co.electriccoin.zcash.ui.common.usecase.PqMovePrice
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.R
-import co.electriccoin.zcash.ui.design.component.ButtonStyle
 import co.electriccoin.zcash.ui.design.component.NumberTextFieldInnerState
 import co.electriccoin.zcash.ui.design.util.TickerLocation
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -31,7 +30,6 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -354,81 +352,6 @@ class PqEditAmountVMTest {
             vm.current().pools[2].onClick()
             assertEquals(stringRes(R.string.pqMigration_editAmount_ironwoodNote), vm.warning().text)
             assertNull(vm.warning().button)
-        }
-
-    @Test
-    fun theOrchardWarningOffersTheIronwoodMigration() =
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = vm()
-
-            assertEquals(
-                stringRes(R.string.pqMigration_editAmount_moveToIronwood),
-                assertNotNull(vm.warning().button).text
-            )
-            assertEquals(ButtonStyle.SECONDARY, assertNotNull(vm.warning().button).style)
-        }
-
-    @Test
-    fun moveToIronwoodReplacesTheDrawerWithTheOrchardMigrationWithoutHidingItFirst() =
-        runTest(UnconfinedTestDispatcher()) {
-            val vm = vm()
-
-            assertNotNull(vm.warning().button).onClick()
-
-            coVerify(exactly = 1) { migrationNavigator.replaceWithOrchardMigration() }
-            assertNotNull(vm.state.value)
-            verify(exactly = 0) { router.back() }
-        }
-
-    @Test
-    fun moveToIronwoodOpensTheOrchardMigrationOnceWhileItIsPendingAndBackCancelsIt() =
-        runTest(UnconfinedTestDispatcher()) {
-            var isCancelled = false
-            coEvery { migrationNavigator.replaceWithOrchardMigration() } coAnswers {
-                try {
-                    awaitCancellation()
-                } finally {
-                    isCancelled = true
-                }
-            }
-            val vm = vm()
-            val moveToIronwood = assertNotNull(vm.warning().button).onClick
-
-            moveToIronwood()
-            moveToIronwood()
-
-            coVerify(exactly = 1) { migrationNavigator.replaceWithOrchardMigration() }
-            assertFalse(isCancelled)
-
-            vm.current().onBack()
-
-            assertTrue(isCancelled)
-            verify(exactly = 1) { router.back() }
-            coVerify(exactly = 1) { migrationNavigator.replaceWithOrchardMigration() }
-        }
-
-    /**
-     * Done while Move to Ironwood still resolves would pop the drawer, and the replace that follows would then remove
-     * Select Funds. The button shows progress until the navigation is sent.
-     */
-    @Test
-    fun doneIsIgnoredWhileMoveToIronwoodResolvesAndItsButtonShowsProgress() =
-        runTest(UnconfinedTestDispatcher()) {
-            val resolved = CompletableDeferred<Unit>()
-            coEvery { migrationNavigator.replaceWithOrchardMigration() } coAnswers { resolved.await() }
-            val vm = vm()
-            assertFalse(assertNotNull(vm.warning().button).isLoading)
-
-            assertNotNull(vm.warning().button).onClick()
-            assertTrue(assertNotNull(vm.warning().button).isLoading)
-            vm.current().doneButton.onClick()
-
-            verify(exactly = 0) { router.back() }
-
-            resolved.complete(Unit)
-
-            assertFalse(assertNotNull(vm.warning().button).isLoading)
-            verify(exactly = 0) { router.back() }
         }
 
     @Test

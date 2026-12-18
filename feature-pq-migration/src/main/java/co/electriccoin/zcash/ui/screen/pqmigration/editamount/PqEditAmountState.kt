@@ -187,7 +187,8 @@ data class PqEditAmountState(
                 warning =
                     WarningState(
                         text = stringRes("Orchard funds aren't quantum recoverable. Migrate to Ironwood instead."),
-                        button = ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.SECONDARY, onClick = {}),
+                        button =
+                            ButtonState(stringRes("Move to Ironwood"), style = ButtonStyle.SECONDARY, onClick = {}),
                         icon = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle),
                     ),
                 isDoneEnabled = !isError && !isBelowMinimum && !isTooLarge,

@@ -112,18 +112,13 @@ class PqEditAmountVM(
                 ::createState
             ),
             isResolvingOrchardMigration,
-            ::withOrchardMigrationProgress
-        ).stateIn(this)
-
-    private fun withOrchardMigrationProgress(
-        state: PqEditAmountState,
-        isResolving: Boolean
-    ): PqEditAmountState =
-        if (isResolving) {
-            state.copy(warning = state.warning?.let { it.copy(button = it.button?.copy(isLoading = true)) })
-        } else {
-            state
-        }
+        ) { state, isResolving ->
+            if (isResolving) {
+                state.copy(warning = state.warning?.let { it.copy(button = it.button?.copy(isLoading = true)) })
+            } else {
+                state
+            }
+        }.stateIn(this)
 
     private fun createState(
         draft: Draft,
@@ -540,7 +535,7 @@ private fun warningOf(
                         style = ButtonStyle.SECONDARY,
                         onClick = onMigrateOrchard
                     ),
-                icon = warningIcon()
+                icon = WARNING_ICON
             )
         }
 
@@ -548,7 +543,7 @@ private fun warningOf(
             PqEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_saplingWarning),
                 button = null,
-                icon = warningIcon()
+                icon = WARNING_ICON
             )
         }
 
@@ -556,7 +551,7 @@ private fun warningOf(
             PqEditAmountState.WarningState(
                 text = stringRes(R.string.pqMigration_editAmount_ironwoodNote),
                 button = null,
-                icon = warningIcon()
+                icon = WARNING_ICON
             )
         }
 
@@ -565,4 +560,4 @@ private fun warningOf(
         }
     }
 
-private fun warningIcon() = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle)
+private val WARNING_ICON = ImageResource.ByDrawable(UiR.drawable.ic_warning_triangle)
