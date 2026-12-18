@@ -335,8 +335,7 @@ class OhttpBuildConfigurationTest {
                 POST_QUANTUM,
                 POST_QUANTUM.normalized(),
                 OhttpBuildConfiguration.of(values, none, STATE_DIRECTORY)
-            )
-                .joinToString()
+            ).joinToString()
         listOf(
             POST_QUANTUM.signingPublicKeyV2Ed25519,
             POST_QUANTUM.signingPublicKeyPq,

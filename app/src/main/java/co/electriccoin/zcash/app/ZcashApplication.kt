@@ -37,7 +37,6 @@ import co.electriccoin.zcash.ui.common.usecase.SweepOrphanedGiftCardWalletsUseCa
 import co.electriccoin.zcash.viewingkey.di.featureViewingKeyModule
 import co.electriccoin.zcash.voting.di.featureVotingModule
 import com.zodl.appconfig.AppConfig
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -45,6 +44,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.parameter.parametersOf
+import java.io.File
 
 class ZcashApplication : CoroutineApplication() {
     private val flexaRepository by inject<FlexaRepository>()
