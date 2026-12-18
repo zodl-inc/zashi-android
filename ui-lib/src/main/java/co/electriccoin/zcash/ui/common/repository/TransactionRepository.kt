@@ -550,6 +550,18 @@ sealed interface ShieldTransaction : Transaction {
 val Transaction.isPending: Boolean
     get() = this is SendTransaction.Pending || this is ShieldTransaction.Pending || this is ReceiveTransaction.Pending
 
+/**
+ * The amount a move of funds to our own PQ transparent address (MOB-2979) put there, or null when this transaction is
+ * not such a move. The SDK reads it from librustzcash's `v_transactions.pq_received`
+ * ([TransactionOverview.tpqReceived]). Only a send that is not a swap counts, so a payment someone else made
+ * to our PQ address stays a receive.
+ */
+fun Transaction.tpqMoveAmount(metadata: TransactionMetadata): Zatoshi? =
+    (this as? SendTransaction)?.overview?.tpqReceived?.takeIf { metadata.swapMetadata == null }
+
+/** Whether this transaction is a move of funds to our own PQ transparent address; see [tpqMoveAmount]. */
+fun Transaction.isTPQMove(metadata: TransactionMetadata): Boolean = tpqMoveAmount(metadata) != null
+
 internal data class TxDetails(
     val outputs: List<TransactionOutput>,
     val recipient: String?,

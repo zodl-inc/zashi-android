@@ -11,9 +11,9 @@ import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.common.model.isTransparentLike
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
 import co.electriccoin.zcash.ui.common.provider.GetZcashCurrencyProvider
 import co.electriccoin.zcash.ui.common.repository.ExchangeRateRepository
+import co.electriccoin.zcash.ui.common.usecase.GetTPQAddressUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveAccountIconUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.ShareQRUseCase
@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,7 +47,7 @@ import java.text.DecimalFormatSymbols
 
 @Suppress("TooManyFunctions")
 class RequestVM(
-    private val addressTypeOrdinal: Int,
+    addressTypeOrdinal: Int,
     private val application: Application,
     exchangeRateRepository: ExchangeRateRepository,
     getZcashCurrency: GetZcashCurrencyProvider,
@@ -55,7 +56,7 @@ class RequestVM(
     private val navigationRouter: NavigationRouter,
     private val shareQR: ShareQRUseCase,
     private val observeAccountIcon: ObserveAccountIconUseCase,
-    private val pqMigrationEntry: PqMigrationEntry,
+    getTPQAddress: GetTPQAddressUseCase,
 ) : ViewModel() {
     companion object {
         private const val MAX_ZCASH_SUPPLY = 21_000_000
@@ -90,17 +91,26 @@ class RequestVM(
 
     private val stage = MutableStateFlow(RequestStage.AMOUNT)
 
+    private val addressType = ReceiveAddressType.fromOrdinal(addressTypeOrdinal)
+
+    /** The PQ address is asked once per account, not on every keystroke of the amount or the memo. */
+    private val accountWithTPQAddress =
+        combine(
+            observeSelectedWalletAccount.require(),
+            if (addressType == ReceiveAddressType.TPQ) getTPQAddress.observe() else flowOf(null),
+            ::Pair
+        )
+
     internal val state =
         combine(
             request,
             stage,
             exchangeRateRepository.state,
-            observeSelectedWalletAccount.require(),
+            accountWithTPQAddress,
             observeAccountIcon.observeAll()
-        ) { request, currentStage, exchangeRateUsd, account, colors ->
+        ) { request, currentStage, exchangeRateUsd, (account, tpqAddress), colors ->
             val walletAddress =
-                account.fromReceiveAddressType(ReceiveAddressType.fromOrdinal(addressTypeOrdinal), pqMigrationEntry)
-                    ?: return@combine RequestState.Loading
+                account.fromReceiveAddressType(addressType, tpqAddress) ?: return@combine RequestState.Loading
 
             when (currentStage) {
                 RequestStage.AMOUNT -> {
@@ -176,7 +186,7 @@ class RequestVM(
         exchangeRateUsd: ExchangeRateState
     ) {
         when (walletAddress) {
-            is WalletAddress.Transparent, is WalletAddress.PqTransparent -> {
+            is WalletAddress.Transparent, is WalletAddress.TPQ -> {
                 onAmountAndMemoDone(
                     walletAddress.address,
                     zip321BuildUriUseCase,
@@ -332,9 +342,9 @@ class RequestVM(
             }
 
             RequestStage.QR_CODE -> {
-                when (ReceiveAddressType.fromOrdinal(addressTypeOrdinal)) {
+                when (addressType) {
                     ReceiveAddressType.Transparent,
-                    ReceiveAddressType.PqTransparent -> stage.update { RequestStage.AMOUNT }
+                    ReceiveAddressType.TPQ -> stage.update { RequestStage.AMOUNT }
 
                     ReceiveAddressType.Unified, ReceiveAddressType.Sapling -> stage.update { RequestStage.MEMO }
                 }

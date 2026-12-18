@@ -299,7 +299,7 @@ class ProposalDataSourceTest {
         runBlocking {
             val synchronizer = sdkSynchronizer()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
+            coEvery { synchronizer.isTPQAddress(any()) } returns false
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val uris =
                 listOf(
@@ -326,7 +326,7 @@ class ProposalDataSourceTest {
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val uri = "zcash:$address?amount=1.5&memo=SGk"
             coEvery { synchronizer.validateAddress(address) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(address) } returns false
+            coEvery { synchronizer.isTPQAddress(address) } returns false
             coEvery { synchronizer.proposeFulfillingPaymentUri(any(), uri, bound) } returns proposal
 
             val result = dataSource(synchronizer).createZip321Proposal(account, uri)
@@ -350,7 +350,7 @@ class ProposalDataSourceTest {
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val proposed = mutableListOf<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
+            coEvery { synchronizer.isTPQAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(100_000_000L))
@@ -397,7 +397,7 @@ class ProposalDataSourceTest {
             val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(memo)
             val proposed = slot<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
+            coEvery { synchronizer.isTPQAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(200_000L))
@@ -427,7 +427,7 @@ class ProposalDataSourceTest {
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             val proposed = slot<String>()
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
+            coEvery { synchronizer.isTPQAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), capture(proposed), bound)
             } returns proposalPaying(Zatoshi(1_234_567_891L))
@@ -444,7 +444,7 @@ class ProposalDataSourceTest {
             val synchronizer = sdkSynchronizer()
             val address = WalletAddressFixture.UNIFIED_ADDRESS_STRING
             coEvery { synchronizer.validateAddress(any()) } returns AddressType.Unified
-            coEvery { synchronizer.isPqTransparentAddress(any()) } returns false
+            coEvery { synchronizer.isTPQAddress(any()) } returns false
             coEvery {
                 synchronizer.proposeFulfillingPaymentUri(any(), any(), bound)
             } returns proposalPaying(Zatoshi(1_100_000_000L))
@@ -697,7 +697,7 @@ class ProposalDataSourceTest {
     /** A synchronizer for which no address is PQ-only, unless the test stubs one later. */
     private fun sdkSynchronizer(block: Synchronizer.() -> Unit = {}): Synchronizer =
         mockk {
-            coEvery { isPqTransparentAddress(any()) } returns false
+            coEvery { isTPQAddress(any()) } returns false
             block()
         }
 

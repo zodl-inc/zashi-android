@@ -5,7 +5,7 @@ import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.model.KeystoneAccount
 import co.electriccoin.zcash.ui.common.model.LedgerAccount
-import co.electriccoin.zcash.ui.common.model.PQ_TRANSPARENT_MIN_ZATOSHI
+import co.electriccoin.zcash.ui.common.model.TPQ_MIN_ZATOSHI
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
 import co.electriccoin.zcash.ui.design.util.StringResource
 import io.mockk.mockk
@@ -65,18 +65,18 @@ class RecipientAddressErrorTest {
     }
 
     @Test
-    fun aSoftwareAccountCanSendToAPqOnlyAddressOnTestnet() {
-        assertNull(pq().error(software))
+    fun aSoftwareAccountCanSendToATPQOnlyAddressOnTestnet() {
+        assertNull(tpq().error(software))
     }
 
     @Test
-    fun aLedgerAccountIsToldItCannotSendToAPqOnlyAddress() {
-        assertEquals(R.string.send_error_ledgerPqAddress, pq().error(ledger).resourceId())
+    fun aLedgerAccountIsToldItCannotSendToATPQOnlyAddress() {
+        assertEquals(R.string.send_error_ledgerPqAddress, tpq().error(ledger).resourceId())
     }
 
     @Test
-    fun aKeystoneAccountIsToldItCannotSendToAPqOnlyAddress() {
-        assertEquals(R.string.send_error_keystonePqAddress, pq().error(keystone).resourceId())
+    fun aKeystoneAccountIsToldItCannotSendToATPQOnlyAddress() {
+        assertEquals(R.string.send_error_keystonePqAddress, tpq().error(keystone).resourceId())
     }
 
     @Test
@@ -84,25 +84,25 @@ class RecipientAddressErrorTest {
         val unified = RecipientAddressState.new(ADDRESS, AddressType.Unified)
         listOf(ledger, keystone, software).forEach { account ->
             assertNull(unified.error(account))
-            assertTrue(unified.allowsPqSend(account, Zatoshi(0L)))
+            assertTrue(unified.allowsTPQSend(account, Zatoshi(0L)))
         }
     }
 
     @Test
-    fun aPqOnlyAddressNeedsAtLeastTheMinimumAmount() {
-        assertFalse(pq().allowsPqSend(software, Zatoshi(0L)))
-        assertTrue(pq().allowsPqSend(software, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
+    fun aTPQOnlyAddressNeedsAtLeastTheMinimumAmount() {
+        assertFalse(tpq().allowsTPQSend(software, Zatoshi(0L)))
+        assertTrue(tpq().allowsTPQSend(software, Zatoshi(TPQ_MIN_ZATOSHI)))
     }
 
     @Test
-    fun aRefusedPqOnlyAddressIsNotSendableWhateverTheAmount() {
-        assertFalse(pq().allowsPqSend(ledger, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
-        assertFalse(pq().allowsPqSend(keystone, Zatoshi(PQ_TRANSPARENT_MIN_ZATOSHI)))
+    fun aRefusedTPQOnlyAddressIsNotSendableWhateverTheAmount() {
+        assertFalse(tpq().allowsTPQSend(ledger, Zatoshi(TPQ_MIN_ZATOSHI)))
+        assertFalse(tpq().allowsTPQSend(keystone, Zatoshi(TPQ_MIN_ZATOSHI)))
     }
 
     private fun tex() = RecipientAddressState.new(ADDRESS, AddressType.Tex)
 
-    private fun pq() = RecipientAddressState.new(ADDRESS, AddressType.Unified, isPqTransparent = true)
+    private fun tpq() = RecipientAddressState.new(ADDRESS, AddressType.Unified, isTPQ = true)
 
     private fun StringResource?.resourceId(): Int = (this as StringResource.ByResource).resource
 

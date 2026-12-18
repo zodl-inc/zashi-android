@@ -9,11 +9,11 @@ import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.ExactInputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ExactOutputSwapTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.MigrationSweepTransactionProposal
-import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.RegularTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SendTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.ShieldTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SwapTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.TPQMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.Zip321TransactionProposal
 import co.electriccoin.zcash.ui.common.model.SubmitResult
@@ -36,7 +36,6 @@ import co.electriccoin.zcash.ui.design.util.imageRes
 import co.electriccoin.zcash.ui.design.util.loadingImageRes
 import co.electriccoin.zcash.ui.design.util.stringRes
 import co.electriccoin.zcash.ui.design.util.stringResByAddress
-import co.electriccoin.zcash.ui.design.util.stringResByDateTime
 import co.electriccoin.zcash.ui.design.util.styledStringResource
 import co.electriccoin.zcash.ui.design.util.withStyle
 import co.electriccoin.zcash.ui.screen.transactionprogress.TransactionProgressState.Background.ERROR
@@ -167,7 +166,7 @@ class TransactionProgressVM(
                         stringRes("Your ZEC is being migrated to\nIronwood...").withStyle()
                     }
 
-                    is PqMigrationTransactionProposal -> {
+                    is TPQMigrationTransactionProposal -> {
                         stringRes(
                             DesignR.string.pqMigration_progress_subtitleWithAmount,
                             stringRes(proposal.amountReceived).asPrivacySensitive()
@@ -184,7 +183,7 @@ class TransactionProgressVM(
             title =
                 when (proposal) {
                     is ShieldTransactionProposal -> stringRes(R.string.send_confirmation_sending_title_transparent)
-                    is PqMigrationTransactionProposal -> stringRes(DesignR.string.pqMigration_progress_title)
+                    is TPQMigrationTransactionProposal -> stringRes(DesignR.string.pqMigration_progress_title)
                     else -> stringRes(R.string.send_confirmation_sending_title)
                 },
             middleButton = null,
@@ -192,20 +191,21 @@ class TransactionProgressVM(
             secondaryButton = null,
             background = null,
             image = loadingImageRes(),
-            isContentCentered = proposal is PqMigrationTransactionProposal,
-            medallion = QuantumSafeMedallionStyle.MOVING.takeIf { proposal is PqMigrationTransactionProposal }
+            isContentCentered = proposal is TPQMigrationTransactionProposal,
+            medallion = QuantumSafeMedallionStyle.MOVING.takeIf { proposal is TPQMigrationTransactionProposal }
         )
 
-    private val pqMigrationSuccessTime: ZonedDateTime by lazy { ZonedDateTime.now() }
+    private val tpqMigrationSuccessTime: ZonedDateTime by lazy { ZonedDateTime.now() }
 
     private suspend fun createSuccessState(
         proposal: TransactionProposal,
         result: SubmitResult.Success
     ): TransactionProgressState {
-        if (proposal is PqMigrationTransactionProposal) {
-            return createPqMigrationSuccessState(
-                proposal = proposal,
-                time = pqMigrationSuccessTime,
+        if (proposal is TPQMigrationTransactionProposal) {
+            return TransactionProgressState.createTPQMigrationSuccess(
+                amountReceived = proposal.amountReceived,
+                fee = proposal.fee,
+                time = tpqMigrationSuccessTime,
                 onClose = ::onCloseClick,
                 onViewBalances = viewTransactionsAfterSuccessfulProposal::viewBalances
             )
@@ -217,7 +217,6 @@ class TransactionProgressVM(
             title =
                 when (proposal) {
                     is ShieldTransactionProposal -> stringRes(R.string.send_successShielding)
-                    is PqMigrationTransactionProposal -> stringRes(DesignR.string.pqMigration_success_title)
                     else -> stringRes(R.string.send_success)
                 },
             subtitle =
@@ -238,10 +237,6 @@ class TransactionProgressVM(
                         stringRes("Your ZEC was successfully\nmigrated to Ironwood.").withStyle()
                     }
 
-                    is PqMigrationTransactionProposal -> {
-                        stringRes(DesignR.string.pqMigration_success_subtitle).withStyle()
-                    }
-
                     else -> {
                         styledStringResource(
                             R.string.send_successInfo,
@@ -252,9 +247,7 @@ class TransactionProgressVM(
             middleButton =
                 when (proposal) {
                     is ExactInputSwapTransactionProposal,
-                    is ExactOutputSwapTransactionProposal,
-                    // A fake or not yet indexed migration has no transaction detail to open.
-                    is PqMigrationTransactionProposal -> {
+                    is ExactOutputSwapTransactionProposal -> {
                         null
                     }
 
@@ -307,14 +300,6 @@ class TransactionProgressVM(
                         )
                     }
 
-                    is PqMigrationTransactionProposal -> {
-                        ButtonState(
-                            text = stringRes(DesignR.string.pqMigration_progress_done),
-                            onClick = ::onCloseClick,
-                            style = ButtonStyle.PRIMARY
-                        )
-                    }
-
                     else -> {
                         ButtonState(
                             text = stringRes(R.string.general_close),
@@ -342,7 +327,7 @@ class TransactionProgressVM(
                     // send-max sweep has no destination/memo of its own to show.
                     is Zip321TransactionProposal,
                     is RegularTransactionProposal,
-                    is PqMigrationTransactionProposal,
+                    is TPQMigrationTransactionProposal,
                     is MigrationSweepTransactionProposal -> {
                         stringRes(R.string.send_pendingTitle)
                     }
@@ -366,7 +351,7 @@ class TransactionProgressVM(
                         // send-max sweep has no destination/memo of its own to show.
                         is Zip321TransactionProposal,
                         is RegularTransactionProposal,
-                        is PqMigrationTransactionProposal,
+                        is TPQMigrationTransactionProposal,
                         is MigrationSweepTransactionProposal -> {
                             stringRes(R.string.send_pendingInfo)
                         }

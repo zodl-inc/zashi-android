@@ -35,7 +35,7 @@ fun PayScreen() {
     val appBarState by appBarVM.state.collectAsStateWithLifecycle()
     val cancelState by vm.cancelState.collectAsStateWithLifecycle()
     val maxSheetState by vm.maxSheetState.collectAsStateWithLifecycle()
-    val pqSpendingWarning by vm.pqSpendingWarning.collectAsStateWithLifecycle()
+    val tpqSpendingWarning by vm.tpqSpendingWarning.collectAsStateWithLifecycle()
     val amountFocusRequester = remember { FocusRequester() }
     state?.let { PayView(it, balanceState, appBarState, amountFocusRequester) }
     BackHandler(state != null) { state?.onBack?.invoke() }
@@ -45,7 +45,7 @@ fun PayScreen() {
         focusRequests = vm.amountFocusRequests,
         focusRequester = amountFocusRequester
     )
-    ZashiConfirmationBottomSheet(pqSpendingWarning)
+    ZashiConfirmationBottomSheet(tpqSpendingWarning)
 }
 
 @Serializable

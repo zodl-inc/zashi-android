@@ -24,7 +24,7 @@ fun SwapScreen() {
     val state by vm.state.collectAsStateWithLifecycle()
     val cancelState by vm.cancelState.collectAsStateWithLifecycle()
     val maxSheetState by vm.maxSheetState.collectAsStateWithLifecycle()
-    val pqSpendingWarning by vm.pqSpendingWarning.collectAsStateWithLifecycle()
+    val tpqSpendingWarning by vm.tpqSpendingWarning.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
     var hasBeenAutofocused by rememberSaveable {
         val isSwapFirstScreen =
@@ -55,7 +55,7 @@ fun SwapScreen() {
         focusRequests = vm.amountFocusRequests,
         focusRequester = amountFocusRequester
     )
-    ZashiConfirmationBottomSheet(pqSpendingWarning)
+    ZashiConfirmationBottomSheet(tpqSpendingWarning)
 }
 
 @Serializable

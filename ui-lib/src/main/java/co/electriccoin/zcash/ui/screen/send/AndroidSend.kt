@@ -153,7 +153,7 @@ internal fun WrapSend(
                 type =
                     when (sendArguments.recipientAddressType) {
                         cash.z.ecc.sdk.model.AddressType.UNIFIED,
-                        cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT -> AddressType.Unified
+                        cash.z.ecc.sdk.model.AddressType.TPQ -> AddressType.Unified
 
                         cash.z.ecc.sdk.model.AddressType.TRANSPARENT -> AddressType.Transparent
 
@@ -161,8 +161,8 @@ internal fun WrapSend(
 
                         cash.z.ecc.sdk.model.AddressType.TEX -> AddressType.Tex
                     },
-                isPqTransparent =
-                    sendArguments.recipientAddressType == cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT
+                isTPQ =
+                    sendArguments.recipientAddressType == cash.z.ecc.sdk.model.AddressType.TPQ
             )
         )
     }

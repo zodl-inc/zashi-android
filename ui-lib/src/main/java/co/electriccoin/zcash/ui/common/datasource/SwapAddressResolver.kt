@@ -56,7 +56,7 @@ class SwapAddressResolver(
                 throw SwapQuoteUnusableException("the memo note address is not a unified address")
             }
 
-            synchronizer.isPqTransparentAddress(address) -> {
+            synchronizer.isTPQAddress(address) -> {
                 throw SwapQuoteUnusableException("the memo note address is a PQ-only address")
             }
 
@@ -77,14 +77,14 @@ class SwapAddressResolver(
         }
 
     /**
-     * A PQ-only unified address ([cash.z.ecc.android.sdk.Synchronizer.isPqTransparentAddress]) is paid through a
+     * A PQ-only unified address ([cash.z.ecc.android.sdk.Synchronizer.isTPQAddress]) is paid through a
      * post-quantum output, a transparent-like one, so it is a [ZcashTransparentSwapAddress], not a shielded one.
      */
     private suspend fun zcashSwapAddress(address: String): ZcashSwapAddress {
         val synchronizer = synchronizerProvider.getSynchronizer()
         return when (synchronizer.validateAddress(address)) {
             AddressType.Unified -> {
-                if (synchronizer.isPqTransparentAddress(address)) {
+                if (synchronizer.isTPQAddress(address)) {
                     ZcashTransparentSwapAddress(address)
                 } else {
                     ZcashShieldedSwapAddress(address)

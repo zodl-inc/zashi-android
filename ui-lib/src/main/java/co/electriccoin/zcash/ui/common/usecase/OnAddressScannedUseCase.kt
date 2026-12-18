@@ -19,7 +19,7 @@ class OnAddressScannedUseCase(
     /**
      * An address scanned from home opens the send form, so an account that cannot spend gets the
      * unsupported-operation error in place of the scanner instead. A PQ-only unified address opens it as
-     * [cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT], so the form applies the transparent rules to it.
+     * [cash.z.ecc.sdk.model.AddressType.TPQ], so the form applies the transparent rules to it.
      */
     suspend operator fun invoke(
         address: String,
@@ -47,7 +47,7 @@ class OnAddressScannedUseCase(
                             AddressType.Shielded -> cash.z.ecc.sdk.model.AddressType.UNIFIED
                             AddressType.Tex -> cash.z.ecc.sdk.model.AddressType.TEX
                             AddressType.Transparent -> cash.z.ecc.sdk.model.AddressType.TRANSPARENT
-                            AddressType.Unified -> unifiedOrPqTransparent(address)
+                            AddressType.Unified -> unifiedOrTPQ(address)
                             else -> cash.z.ecc.sdk.model.AddressType.UNIFIED
                         }
                     )
@@ -56,9 +56,9 @@ class OnAddressScannedUseCase(
         }
     }
 
-    private suspend fun unifiedOrPqTransparent(address: String) =
-        if (synchronizerProvider.getSynchronizer().isPqTransparentAddress(address)) {
-            cash.z.ecc.sdk.model.AddressType.PQ_TRANSPARENT
+    private suspend fun unifiedOrTPQ(address: String) =
+        if (synchronizerProvider.getSynchronizer().isTPQAddress(address)) {
+            cash.z.ecc.sdk.model.AddressType.TPQ
         } else {
             cash.z.ecc.sdk.model.AddressType.UNIFIED
         }

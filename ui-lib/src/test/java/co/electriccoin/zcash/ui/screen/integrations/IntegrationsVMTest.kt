@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.integrations
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.NavigationRouter
@@ -11,8 +12,8 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.WalletRestoringState
 import co.electriccoin.zcash.ui.common.model.ZodlAccount
-import co.electriccoin.zcash.ui.common.pqmigration.PqMigrationEntry
-import co.electriccoin.zcash.ui.common.pqmigration.PqMoveState
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMigrationEntry
+import co.electriccoin.zcash.ui.common.tpqmigration.TPQMoveState
 import co.electriccoin.zcash.ui.common.usecase.GetFlexaStatusUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.common.usecase.GetWalletRestoringStateUseCase
@@ -21,7 +22,6 @@ import co.electriccoin.zcash.ui.design.util.StringResource
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,8 +126,8 @@ class IntegrationsVMTest {
     @Test
     fun postQuantumIsTheFirstRowAndOpensTheMigrationWhenThereIsSomethingToMove() =
         runTest {
-            val entry = pqEntry(PqMoveState(Zatoshi(0L), hasMovableFunds = true))
-            val vm = vm(zashi(), pqMigrationEntry = entry)
+            val entry = tpqEntry(TPQMoveState(Zatoshi(0L), hasMovableFunds = true))
+            val vm = vm(zashi(), tpqMigrationEntry = entry)
             collect(vm)
 
             val items = assertNotNull(vm.state.value).items
@@ -139,16 +139,18 @@ class IntegrationsVMTest {
             assertEquals(true, items[0].isEnabled)
 
             items[0].onClick?.invoke()
-            coVerify(exactly = 1) { entry.navigateToPqMigration() }
+            coVerify(exactly = 1) { entry.navigateToTPQMigration() }
         }
 
-    // Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is not shown at all.
+    /**
+     * Keystone, Ledger and view-only accounts do not get the PQ migration, so the row is not shown at all; the real
+     * entry reports no move state for these accounts.
+     */
     @Test
     fun quantumSafeRowIsHiddenForKeystoneAndLedgerAccounts() =
         runTest {
             listOf(keystone(), ledger()).forEach { account ->
-                // The real entry reports no move state for these accounts.
-                val vm = vm(account, Status.UNAVAILABLE, pqEntry(null))
+                val vm = vm(account, Status.UNAVAILABLE, tpqEntry(null))
                 collect(vm)
 
                 val items = assertNotNull(vm.state.value).items
@@ -175,21 +177,21 @@ class IntegrationsVMTest {
     @Test
     fun thePostQuantumRowIsHiddenOnceNothingIsLeftToMove() =
         runTest {
-            val vm = vm(zashi(), pqMigrationEntry = pqEntry(PqMoveState(Zatoshi(10L), hasMovableFunds = false)))
+            val vm = vm(zashi(), tpqMigrationEntry = tpqEntry(TPQMoveState(Zatoshi(10L), hasMovableFunds = false)))
             collect(vm)
 
             assertEquals(3, assertNotNull(vm.state.value).items.size)
         }
 
-    private fun pqEntry(moveState: PqMoveState?) =
-        mockk<PqMigrationEntry>(relaxed = true) {
+    private fun tpqEntry(moveState: TPQMoveState?) =
+        mockk<TPQMigrationEntry>(relaxed = true) {
             every { observeMoveState() } returns MutableStateFlow(moveState)
         }
 
     private fun vm(
         selectedAccount: WalletAccount,
         flexaStatus: Status = Status.DISABLED,
-        pqMigrationEntry: PqMigrationEntry = pqEntry(null),
+        tpqMigrationEntry: TPQMigrationEntry = tpqEntry(null),
     ) =
         IntegrationsVM(
             getWalletRestoringState =
@@ -206,7 +208,7 @@ class IntegrationsVMTest {
                 },
             navigationRouter = mockk<NavigationRouter>(relaxed = true),
             viewOnlyContent = mockk(relaxed = true),
-            pqMigrationEntry = pqMigrationEntry,
+            tpqMigrationEntry = tpqMigrationEntry,
         )
 
     private fun zashi() =
@@ -220,6 +222,7 @@ class IntegrationsVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = true,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystone() =

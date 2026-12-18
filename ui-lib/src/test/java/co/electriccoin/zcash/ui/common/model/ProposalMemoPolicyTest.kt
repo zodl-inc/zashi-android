@@ -39,12 +39,12 @@ class ProposalMemoPolicyTest {
     }
 
     @Test
-    fun isTransparentLikeAddsPqOnlyRecipientsToTransparentAndTex() {
-        assertTrue(AddressType.Unified.isTransparentLike(isPqTransparent = true))
-        assertTrue(AddressType.Transparent.isTransparentLike(isPqTransparent = false))
-        assertTrue(AddressType.Tex.isTransparentLike(isPqTransparent = false))
-        assertFalse(AddressType.Unified.isTransparentLike(isPqTransparent = false))
-        assertFalse(AddressType.Shielded.isTransparentLike(isPqTransparent = false))
-        assertFalse((null as AddressType?).isTransparentLike(isPqTransparent = false))
+    fun isTransparentLikeAddsTPQOnlyRecipientsToTransparentAndTex() {
+        assertTrue(AddressType.Unified.isTransparentLike(isTPQ = true))
+        assertTrue(AddressType.Transparent.isTransparentLike(isTPQ = false))
+        assertTrue(AddressType.Tex.isTransparentLike(isTPQ = false))
+        assertFalse(AddressType.Unified.isTransparentLike(isTPQ = false))
+        assertFalse(AddressType.Shielded.isTransparentLike(isTPQ = false))
+        assertFalse((null as AddressType?).isTransparentLike(isTPQ = false))
     }
 }

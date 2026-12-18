@@ -3,8 +3,8 @@ package co.electriccoin.zcash.ui.common.usecase
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
 import co.electriccoin.zcash.ui.common.datasource.AccountDataSource
-import co.electriccoin.zcash.ui.common.datasource.PqMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.SwapTransactionProposal
+import co.electriccoin.zcash.ui.common.datasource.TPQMigrationTransactionProposal
 import co.electriccoin.zcash.ui.common.datasource.TransactionProposal
 import co.electriccoin.zcash.ui.common.ledger.LedgerNavigator
 import co.electriccoin.zcash.ui.common.ledger.LedgerProposalPipeline
@@ -225,10 +225,10 @@ class SubmitProposalUseCaseTest {
         }
 
     @Test
-    fun aPqMigrationAsksTheBiometricPromptToMoveFunds() =
+    fun aTPQMigrationAsksTheBiometricPromptToMoveFunds() =
         runTest {
             val fx = useCase()
-            fx.givenZashi(PqMigrationTransactionProposal(mockk()))
+            fx.givenZashi(TPQMigrationTransactionProposal(mockk()))
 
             fx.useCase()
 

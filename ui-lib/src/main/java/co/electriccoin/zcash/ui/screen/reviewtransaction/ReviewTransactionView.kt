@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,8 +49,7 @@ import co.electriccoin.zcash.ui.design.component.SwapTokenAmountState
 import co.electriccoin.zcash.ui.design.component.TextFieldState
 import co.electriccoin.zcash.ui.design.component.ZashiBottomBar
 import co.electriccoin.zcash.ui.design.component.ZashiButton
-import co.electriccoin.zcash.ui.design.component.ZashiCheckboxCard
-import co.electriccoin.zcash.ui.design.component.ZashiCheckboxIndicator
+import co.electriccoin.zcash.ui.design.component.ZashiCheckbox
 import co.electriccoin.zcash.ui.design.component.ZashiChipButton
 import co.electriccoin.zcash.ui.design.component.ZashiConfirmationBottomSheet
 import co.electriccoin.zcash.ui.design.component.ZashiHorizontalDivider
@@ -516,9 +516,7 @@ private fun SummaryRowWidget(state: SummaryRowState) {
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             state.icon?.let {
-                Image(
-                    painter = painterResource(it),
-                    contentDescription = null,
+                it.Compose(
                     colorFilter = ColorFilter.tint(ZashiColors.Text.textPrimary),
                     modifier = Modifier.size(20.dp)
                 )
@@ -541,23 +539,19 @@ private fun AcknowledgementCard(state: AcknowledgementState) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = ZashiColors.Surfaces.bgSecondary,
-        onClick = state.checkbox.onClick,
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            ZashiCheckboxIndicator(state.checkbox.isChecked)
-            Text(
-                text = state.checkbox.title.getValue(),
-                style = ZashiTypography.textSm,
-                fontWeight = FontWeight.Medium,
-                color = ZashiColors.Text.textPrimary,
-            )
-        }
+        ZashiCheckbox(
+            state = state.checkbox,
+            modifier = Modifier.fillMaxWidth(),
+            spacing = 12.dp,
+            contentPadding = PaddingValues(16.dp),
+            indicatorSize = ACKNOWLEDGEMENT_CHECKBOX_SIZE,
+        )
     }
 }
+
+/** The acknowledgement checkbox is larger than the default one, as in Figma and on iOS. */
+private val ACKNOWLEDGEMENT_CHECKBOX_SIZE = 20.dp
 
 @Composable
 private fun BottomBar(
@@ -896,3 +890,10 @@ private fun PayPreview() =
     }
 
 private const val PREVIEW_COLOR = 0xFFBE38F3
+
+@PreviewScreens
+@Composable
+private fun TPQMigrationPreview() =
+    ZcashTheme {
+        ReviewTransactionView(state = ReviewTransactionState.previewTPQMigration)
+    }

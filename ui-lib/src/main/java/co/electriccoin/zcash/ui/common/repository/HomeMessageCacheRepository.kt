@@ -128,11 +128,11 @@ sealed interface HomeMessageData {
     /**
      * "New post-quantum addresses" prompt for the one-time PQ transparent migration. Optional, so like
      * [CoinholderPolling] it has no persisted flag of its own: its producer
-     * (`PqMigrationEntry.observeIsHomePromptVisible`) is data-driven, and it is dismissed for good by Not Now or a
+     * (`TPQMigrationEntry.observeIsHomePromptVisible`) is data-driven, and it is dismissed for good by Not Now or a
      * completed move. It ranks last in `createHomeMessage`, as on iOS, below every other message. It still bypasses the
      * priority hysteresis like [Backup] does, so a sync message shown before it does not hide it.
      */
-    data object PqMigration : Prioritized {
+    data object TPQMigration : Prioritized {
         override val priority: Int = 0
     }
 }

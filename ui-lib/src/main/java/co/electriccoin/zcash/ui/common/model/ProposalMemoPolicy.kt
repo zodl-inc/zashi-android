@@ -12,9 +12,9 @@ val AddressType?.isTransparentOrTex: Boolean
 /**
  * Whether a recipient of this type is paid to a transparent-like output, which cannot receive a memo and cannot be
  * sent a zero amount: a transparent or TEX address ([isTransparentOrTex]), or a PQ-only address
- * ([isPqTransparent], a unified address paid through a post-quantum output).
+ * ([isTPQ], a unified address paid through a post-quantum output).
  */
-fun AddressType?.isTransparentLike(isPqTransparent: Boolean): Boolean = isPqTransparent || isTransparentOrTex
+fun AddressType?.isTransparentLike(isTPQ: Boolean): Boolean = isTPQ || isTransparentOrTex
 
 /**
  * The single memo rule shared by every proposal path (Send form review and Max), so the proposal priced for

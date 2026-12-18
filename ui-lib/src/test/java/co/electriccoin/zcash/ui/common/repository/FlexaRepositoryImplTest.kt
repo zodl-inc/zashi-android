@@ -1,7 +1,7 @@
 package co.electriccoin.zcash.ui.common.repository
 
 import android.app.Application
-import cash.z.ecc.android.sdk.model.PqTransparentBalance
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zatoshi
 import co.electriccoin.zcash.ui.common.model.ServerConnectionMode
 import co.electriccoin.zcash.ui.common.model.zodlAccount
@@ -86,39 +86,39 @@ class FlexaRepositoryImplTest {
     }
 
     @Test
-    fun flexaGetsTotalAndAvailableWithThePqTransparentFundsAndAvailableNeverAboveTotal() {
+    fun flexaGetsTotalAndAvailableWithTheTPQFundsAndAvailableNeverAboveTotal() {
         val (total, available) =
             assertNotNull(
                 zodlAccount(
                     shielded = AVAILABLE,
                     shieldedPending = PENDING,
-                    pq = PqTransparentBalance(spendable = Zatoshi(PQ), pending = Zatoshi(PQ_PENDING)),
-                    isPqSpendingEnabled = true
+                    tpq = TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(TPQ_PENDING)),
+                    isTPQSpendingEnabled = true
                 ).flexaBalances()
             )
 
-        assertEquals(Zatoshi(AVAILABLE + PENDING + PQ + PQ_PENDING), total)
-        assertEquals(Zatoshi(AVAILABLE + PQ), available)
+        assertEquals(Zatoshi(AVAILABLE + PENDING + TPQ + TPQ_PENDING), total)
+        assertEquals(Zatoshi(AVAILABLE + TPQ), available)
         assertTrue(available <= total)
     }
 
     @Test
-    fun flexaAvailableLeavesThePqTransparentFundsOutWhilePaymentsCannotSpendThem() {
+    fun flexaAvailableLeavesTheTPQFundsOutWhilePaymentsCannotSpendThem() {
         val (total, available) =
             assertNotNull(
                 zodlAccount(
                     shielded = AVAILABLE,
-                    pq = PqTransparentBalance(spendable = Zatoshi(PQ), pending = Zatoshi(0L))
+                    tpq = TPQBalance(spendable = Zatoshi(TPQ), pending = Zatoshi(0L))
                 ).flexaBalances()
             )
 
-        assertEquals(Zatoshi(AVAILABLE + PQ), total)
+        assertEquals(Zatoshi(AVAILABLE + TPQ), total)
         assertEquals(Zatoshi(AVAILABLE), available)
     }
 
     @Test
     fun flexaGetsNothingWhileTheBalancesHaveNotLoaded() {
-        val account = zodlAccount(pq = PqTransparentBalance(Zatoshi(PQ), Zatoshi(0L))).copy(orchardBalance = null)
+        val account = zodlAccount(tpq = TPQBalance(Zatoshi(TPQ), Zatoshi(0L))).copy(orchardBalance = null)
 
         assertNull(account.flexaBalances())
     }
@@ -128,6 +128,6 @@ private const val AVAILABLE = 700_000L
 
 private const val PENDING = 300_000L
 
-private const val PQ = 500_000L
+private const val TPQ = 500_000L
 
-private const val PQ_PENDING = 100_000L
+private const val TPQ_PENDING = 100_000L

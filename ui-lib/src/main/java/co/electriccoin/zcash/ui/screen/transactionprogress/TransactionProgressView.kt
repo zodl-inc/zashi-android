@@ -126,14 +126,16 @@ private fun TopBar(state: TransactionProgressState) {
     }
 }
 
+/**
+ * The default secondary fill equals the screen background in dark, so on the receipt screen (Quantum Safe) the
+ * secondary button would read as plain text; it is filled like the receipt card instead.
+ */
 @Composable
 private fun BottomBar(state: TransactionProgressState) {
     OldZashiBottomBar {
         if (state.secondaryButton != null) {
             ZashiButton(
                 state = state.secondaryButton,
-                // The default secondary fill equals the screen background in dark, so on the receipt screen (Quantum
-                // Safe) it would read as plain text; fill it like the receipt card instead.
                 defaultSecondaryColors =
                     if (state.receipt != null) {
                         ZashiButtonDefaults.secondaryColors(containerColor = ZashiColors.Surfaces.bgSecondary)
@@ -302,12 +304,10 @@ private fun ColumnScope.Receipt(receipt: TransactionReceiptState) {
         textColor = ZashiColors.Text.textPrimary,
         textStyle =
             StyledBalanceDefaults.textStyles(
-                mostSignificantPart = ZashiTypography.header3.copy(fontWeight = FontWeight.SemiBold),
-                leastSignificantPart =
-                    ZashiTypography.header6.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = ZashiColors.Text.textTertiary
-                    ),
+                mostSignificantPart = ZashiTypography.header3,
+                leastSignificantPart = ZashiTypography.header6,
+                fontWeight = FontWeight.SemiBold,
+                leastSignificantColor = ZashiColors.Text.textTertiary,
             )
     )
     Spacer(24.dp)
@@ -457,4 +457,11 @@ private fun SendingPreview() =
                     image = loadingImageRes(),
                 )
         )
+    }
+
+@PreviewScreens
+@Composable
+private fun TPQMigrationSuccessPreview() =
+    ZcashTheme {
+        TransactionProgressView(state = TransactionProgressState.previewTPQMigrationSuccess)
     }

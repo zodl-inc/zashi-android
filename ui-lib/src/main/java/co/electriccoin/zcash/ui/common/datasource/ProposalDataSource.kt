@@ -24,14 +24,14 @@ import co.electriccoin.zcash.ui.common.model.LedgerAccount
 import co.electriccoin.zcash.ui.common.model.LedgerMemoNoteDepositException
 import co.electriccoin.zcash.ui.common.model.LedgerZeroValueSendException
 import co.electriccoin.zcash.ui.common.model.NetworkDimension
-import co.electriccoin.zcash.ui.common.model.PqRecipientRefusedException
 import co.electriccoin.zcash.ui.common.model.SubmitResult
 import co.electriccoin.zcash.ui.common.model.SwapQuote
+import co.electriccoin.zcash.ui.common.model.TPQRecipientRefusedException
 import co.electriccoin.zcash.ui.common.model.VersionInfo
 import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
-import co.electriccoin.zcash.ui.common.model.pqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.requireSpendable
+import co.electriccoin.zcash.ui.common.model.tpqRecipientRefusal
 import co.electriccoin.zcash.ui.common.model.walletAddressOf
 import co.electriccoin.zcash.ui.common.provider.PersistableWalletProvider
 import co.electriccoin.zcash.ui.common.provider.SignerCapabilitiesProvider
@@ -188,7 +188,7 @@ class ProposalDataSourceImpl(
 
                 val destination =
                     synchronizer.walletAddressOf(payment.recipientAddress.value) ?: error("Invalid address type")
-                synchronizer.requirePqRecipientAllowed(account, destination)
+                synchronizer.requireTPQRecipientAllowed(account, destination)
 
                 val proposal =
                     synchronizer.proposeFulfillingPaymentUri(
@@ -292,7 +292,7 @@ class ProposalDataSourceImpl(
                 val (value, memoNote) = payments
                 require(value.memo == null) { "The value payment of a memo note deposit carries no memo" }
                 val destination = synchronizer.walletAddressOf(value.address) ?: error("Invalid address type")
-                synchronizer.requirePqRecipientAllowed(account, destination)
+                synchronizer.requireTPQRecipientAllowed(account, destination)
                 val proposal =
                     synchronizer.proposeFulfillingPaymentUri(
                         account = account.sdkAccount,
@@ -500,7 +500,7 @@ class ProposalDataSourceImpl(
 
     /** Proposes [send] from [account] within the size bound its signer can handle. */
     private suspend fun Synchronizer.proposeSend(account: WalletAccount, send: ZecSend): Proposal {
-        requirePqRecipientAllowed(account, send.destination)
+        requireTPQRecipientAllowed(account, send.destination)
         return proposeTransfer(
             account = account.sdkAccount,
             recipient = send.destination.address,
@@ -511,12 +511,12 @@ class ProposalDataSourceImpl(
     }
 
     /**
-     * Refuses a PQ-only [destination] the account cannot pay ([pqRecipientRefusal]). No [WalletAddress] constructor
-     * validates its string, so the SDK is asked whatever the subtype ([Synchronizer.isPqTransparentAddress]).
+     * Refuses a PQ-only [destination] the account cannot pay ([tpqRecipientRefusal]). No [WalletAddress] constructor
+     * validates its string, so the SDK is asked whatever the subtype ([Synchronizer.isTPQAddress]).
      */
-    private suspend fun Synchronizer.requirePqRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
-        if (destination is WalletAddress.PqTransparent || isPqTransparentAddress(destination.address)) {
-            pqRecipientRefusal(account)?.let { throw PqRecipientRefusedException(it) }
+    private suspend fun Synchronizer.requireTPQRecipientAllowed(account: WalletAccount, destination: WalletAddress) {
+        if (destination is WalletAddress.TPQ || isTPQAddress(destination.address)) {
+            tpqRecipientRefusal(account)?.let { throw TPQRecipientRefusedException(it) }
         }
     }
 
@@ -620,6 +620,7 @@ internal fun List<TransactionSubmitResult>.toSubmitResult(
         }
 
     val firstNonGrpcFailure = failures.firstOrNull { !it.grpcError }
+    val localRefusal = failures.firstOrNull { it.isExpired || it.isWrongConsensusBranch }
 
     return when {
         successCount == txIds.size -> {
@@ -630,6 +631,17 @@ internal fun List<TransactionSubmitResult>.toSubmitResult(
             // The SDK can only retry a transaction after submit() registered an endpoint for it.
             // Keeping an untouched leg pending would promise a retry that cannot happen.
             SubmitResult.Partial(txIds = txIds, statuses = map { it.statusDescription() })
+        }
+
+        successCount == 0 && localRefusal != null -> {
+            // The SDK refused to submit it (expired or built for another consensus branch): nothing was sent and
+            // it can never be mined, so it is not pending and the user has to build a new one.
+            SubmitResult.Failure(
+                txIds = txIds,
+                code = localRefusal.code,
+                description = localRefusal.description,
+                rejection = if (localRefusal.isExpired) SubmitRejection.EXPIRED else null
+            )
         }
 
         successCount == 0 && rejected.isNotEmpty() -> {
@@ -702,10 +714,10 @@ sealed interface SdkTransactionProposal : TransactionProposal {
 
 /**
  * The one-time migration of funds to the post-quantum transparent address. It is an ordinary SDK [Proposal] from
- * [cash.z.ecc.android.sdk.Synchronizer.proposePqMigration], submitted through the regular pipeline; this type only
+ * [cash.z.ecc.android.sdk.Synchronizer.proposeTPQMigration], submitted through the regular pipeline; this type only
  * tells the review and progress screens to show the migration layout.
  */
-data class PqMigrationTransactionProposal(
+data class TPQMigrationTransactionProposal(
     override val proposal: Proposal,
 ) : SdkTransactionProposal {
     /** What lands on the PQ address: everything drawn minus the fee. */

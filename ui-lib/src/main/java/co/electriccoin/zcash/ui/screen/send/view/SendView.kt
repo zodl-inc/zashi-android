@@ -65,10 +65,10 @@ import co.electriccoin.zcash.ui.common.appbar.ZashiMainTopAppBarState
 import co.electriccoin.zcash.ui.common.appbar.ZashiTopAppbar
 import co.electriccoin.zcash.ui.common.model.Spendability
 import co.electriccoin.zcash.ui.common.model.WalletAccount
-import co.electriccoin.zcash.ui.common.model.isBelowPqTransparentMinimum
+import co.electriccoin.zcash.ui.common.model.isBelowTPQMinimum
 import co.electriccoin.zcash.ui.common.model.isZeroValueSendBlocked
-import co.electriccoin.zcash.ui.common.model.pqMinimumAmountMessage
 import co.electriccoin.zcash.ui.common.model.spendability
+import co.electriccoin.zcash.ui.common.model.tpqMinimumAmountMessage
 import co.electriccoin.zcash.ui.common.wallet.ExchangeRateState
 import co.electriccoin.zcash.ui.design.component.AppAlertDialog
 import co.electriccoin.zcash.ui.design.component.BlankBgScaffold
@@ -107,7 +107,7 @@ import co.electriccoin.zcash.ui.screen.send.model.MemoState
 import co.electriccoin.zcash.ui.screen.send.model.RecipientAddressState
 import co.electriccoin.zcash.ui.screen.send.model.SendAddressBookState
 import co.electriccoin.zcash.ui.screen.send.model.SendStage
-import co.electriccoin.zcash.ui.screen.send.model.allowsPqSend
+import co.electriccoin.zcash.ui.screen.send.model.allowsTPQSend
 import co.electriccoin.zcash.ui.screen.send.model.error
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -355,7 +355,7 @@ private fun SendForm(
                     ImeAction.Next
                 },
             isTransparentOrTextRecipient = recipientAddressState.isTransparentLike,
-            isPqTransparentRecipient = recipientAddressState.isPqTransparent,
+            isTPQRecipient = recipientAddressState.isTPQ,
             exchangeRateState = exchangeRateState,
             setAmountState = setAmountState,
             selectedAccount = selectedAccount,
@@ -433,7 +433,7 @@ fun SendButton(
                     amountState.value.getValue().isNotBlank() &&
                     !selectedAccount.isZeroValueSendBlocked(amountState.zatoshi) &&
                     selectedAccount.canSpend(amountState.zatoshi) == true &&
-                    recipientAddressState.allowsPqSend(selectedAccount, amountState.zatoshi) &&
+                    recipientAddressState.allowsTPQSend(selectedAccount, amountState.zatoshi) &&
                     memoState.allowsSendTo(recipientAddressState)
         )
 
@@ -472,8 +472,8 @@ fun SendButton(
                                         }
 
                                         AddressType.Unified -> {
-                                            if (recipientAddressState.isPqTransparent) {
-                                                WalletAddress.PqTransparent.new(recipientAddressState.address)
+                                            if (recipientAddressState.isTPQ) {
+                                                WalletAddress.TPQ.new(recipientAddressState.address)
                                             } else {
                                                 WalletAddress.Unified.new(recipientAddressState.address)
                                             }
@@ -636,7 +636,7 @@ fun SendFormAmountTextField(
     amountState: AmountState,
     imeAction: ImeAction,
     isTransparentOrTextRecipient: Boolean,
-    isPqTransparentRecipient: Boolean,
+    isTPQRecipient: Boolean,
     exchangeRateState: ExchangeRateState,
     setAmountState: (AmountState) -> Unit,
     selectedAccount: WalletAccount,
@@ -664,8 +664,8 @@ fun SendFormAmountTextField(
                 val spendableShieldedBalance = selectedAccount.spendableShieldedBalance
                 if (selectedAccount.isZeroValueSendBlocked(amountState.zatoshi)) {
                     stringResource(id = R.string.send_error_ledgerZeroAmount)
-                } else if (isBelowPqTransparentMinimum(isPqTransparentRecipient, amountState.zatoshi)) {
-                    pqMinimumAmountMessage().getValue()
+                } else if (isBelowTPQMinimum(isTPQRecipient, amountState.zatoshi)) {
+                    tpqMinimumAmountMessage().getValue()
                 } else if (spendableShieldedBalance != null && spendableShieldedBalance < amountState.zatoshi) {
                     stringResource(id = R.string.sheet_insufficientBalance_title)
                 } else {
