@@ -44,6 +44,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.parameter.parametersOf
+import java.io.File
 
 class ZcashApplication : CoroutineApplication() {
     private val flexaRepository by inject<FlexaRepository>()
@@ -130,7 +131,7 @@ class ZcashApplication : CoroutineApplication() {
      * The app calls this before [preloadSdkNativeLibrary] and before Koin, so OHTTP is installed at cold start
      * without blocking the main thread. The values come from the `app-config` dependency; a network whose
      * values are empty has OHTTP off and behaves as Public only. The post-quantum values come from
-     * [OhttpPostQuantumAppConfig] and reach the SDK only with [OhttpBuildConfiguration.POST_QUANTUM_ENABLED] on.
+     * [OhttpPostQuantumAppConfig] and reach the SDK only with the network's switch on and valid values.
      */
     private fun configureOhttp() {
         OhttpBuildConfiguration.install(
@@ -143,6 +144,7 @@ class ZcashApplication : CoroutineApplication() {
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_MAINNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_MAINNET,
                     postQuantum = OhttpPostQuantumAppConfig.mainnet,
+                    postQuantumEnabled = OhttpPostQuantumAppConfig.MAINNET_ENABLED,
                 ),
             testnet =
                 OhttpBuildConfiguration.NetworkValues(
@@ -153,7 +155,10 @@ class ZcashApplication : CoroutineApplication() {
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_TESTNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_TESTNET,
                     postQuantum = OhttpPostQuantumAppConfig.testnet,
+                    postQuantumEnabled = OhttpPostQuantumAppConfig.TESTNET_ENABLED,
                 ),
+            // App-private, kept across restarts and updates, never backed up; the SDK creates it.
+            envelopeV2StateDirectory = File(noBackupFilesDir, OHTTP_ENVELOPE_V2_DIRECTORY).absolutePath,
         )
     }
 
@@ -215,3 +220,4 @@ class ZcashApplication : CoroutineApplication() {
  * Kept in sync with `GlobalCrashReporter`'s own copy of this suffix — see [isCrashProcess].
  */
 private const val CRASH_PROCESS_NAME_SUFFIX = ":crash"
+private const val OHTTP_ENVELOPE_V2_DIRECTORY = "ohttp-envelope-v2"
