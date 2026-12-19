@@ -33,6 +33,7 @@ import co.electriccoin.zcash.ui.common.repository.SwapZecAddressSource
 import co.electriccoin.zcash.ui.common.repository.ZashiProposalRepository
 import co.electriccoin.zcash.ui.screen.error.NavigateToErrorUseCase
 import co.electriccoin.zcash.ui.screen.insufficientfunds.InsufficientFundsArgs
+import co.electriccoin.zcash.ui.screen.pay.MaxQuoteSizing
 import co.electriccoin.zcash.ui.screen.swap.mismatch.SwapQuoteMismatchArgs
 import co.electriccoin.zcash.ui.screen.swap.quote.SwapQuoteArgs
 import co.electriccoin.zcash.ui.screen.texunsupported.TEXUnsupportedArgs
@@ -484,6 +485,32 @@ class RequestSwapQuoteUseCaseTest {
         }
 
     @Test
+    fun exactOutputChecksTheRevisionAcceptanceOnceAfterTheLastAllowedRevisionAndProceeds() =
+        runBlocking {
+            var revisions = 0
+            var checks = 0
+            useCase(exactOutputQuote(), zodl())
+                .requestExactOutput(
+                    amount = BigDecimal("1"),
+                    address = "destination",
+                    selectedAsset = btc,
+                    slippage = BigDecimal("2"),
+                    canNavigateToSwapQuote = { true },
+                    reviseAmount = { BigDecimal("0.9").subtract(BigDecimal(revisions++).movePointLeft(1)) },
+                    isRevisedQuoteAcceptable = {
+                        checks++
+                        true
+                    },
+                    maxRevisions = MaxQuoteSizing.MAX_REVISIONS
+                )
+
+            assertEquals(MaxQuoteSizing.MAX_REVISIONS, revisions)
+            assertEquals(1, checks)
+            coVerify(exactly = 1) { zashiProposalRepository.createExactOutputSwapProposal(any(), any()) }
+            assertForwardedToQuote()
+        }
+
+    @Test
     fun exactOutputKeptAmountNeverChecksTheRevisionAcceptance() =
         runBlocking {
             var checks = 0
@@ -799,7 +826,11 @@ class RequestSwapQuoteUseCaseTest {
             MutableStateFlow(SwapAssetsData(data = listOf(btc), zecAsset = zec))
 
         val shieldedAddress = "deposit"
-        val synchronizer = mockk<Synchronizer> { coEvery { validateAddress(any()) } returns AddressType.Unified }
+        val synchronizer =
+            mockk<Synchronizer> {
+                coEvery { validateAddress(any()) } returns AddressType.Unified
+                coEvery { isTPQAddress(any()) } returns false
+            }
         val synchronizerProvider = mockk<SynchronizerProvider> { coEvery { getSynchronizer() } returns synchronizer }
         coEvery { accountDataSource.requestNextShieldedAddress() } returns shieldedAddress
         coEvery { accountDataSource.getSelectedAccount() } returns selectedAccount

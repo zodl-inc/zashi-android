@@ -4,6 +4,7 @@ import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
 import cash.z.ecc.android.sdk.model.Memo
 import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.WalletAddress
 import cash.z.ecc.android.sdk.model.Zatoshi
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
@@ -410,6 +411,7 @@ class SwapQuoteVMMapperTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = isSelected,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystone(isSelected: Boolean = true) =

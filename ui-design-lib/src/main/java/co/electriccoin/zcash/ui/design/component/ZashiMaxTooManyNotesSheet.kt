@@ -107,8 +107,8 @@ private fun TooManyNotesContent(
  * (back press, scrim tap or drag) only dismisses the sheet.
  *
  * Use [create] where there is an amount to change: OK dismisses the sheet, clears the amount and focuses the amount
- * field. Use [createCloseOnly] after the transaction was broadcast, when the notes it spends are locked and there is
- * no amount to change: OK only dismisses.
+ * field. Use [createCloseOnly] on the transaction failure screen, where the amount form is not on screen and there
+ * is no amount to change: OK only dismisses, whether the network refused the transaction or it was never created.
  */
 @Immutable
 data class MaxTooManyNotesSheetState(
@@ -134,7 +134,7 @@ data class MaxTooManyNotesSheetState(
             onBack = onDismiss
         )
 
-        /** The sheet of a transaction that was broadcast and refused for being too large: OK only dismisses. */
+        /** The sheet of a too-large transaction, refused by the network or never created: OK only dismisses. */
         fun createCloseOnly(onClose: () -> Unit) = create(onOk = onClose, onDismiss = onClose)
     }
 }

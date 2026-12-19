@@ -19,9 +19,11 @@ import co.electriccoin.zcash.migration.di.featureMigrationModule
 import co.electriccoin.zcash.spackle.StrictModeCompat
 import co.electriccoin.zcash.spackle.Twig
 import co.electriccoin.zcash.spackle.process.ProcessNameCompat
+import co.electriccoin.zcash.tpqmigration.di.featureTPQMigrationModule
 import co.electriccoin.zcash.ui.common.provider.CrashReportingStorageProvider
 import co.electriccoin.zcash.ui.common.provider.MigrationNotifier
 import co.electriccoin.zcash.ui.common.provider.OhttpBuildConfiguration
+import co.electriccoin.zcash.ui.common.provider.OhttpPostQuantumAppConfig
 import co.electriccoin.zcash.ui.common.repository.ApplicationStateRepository
 import co.electriccoin.zcash.ui.common.repository.AutomaticServerRepository
 import co.electriccoin.zcash.ui.common.repository.FlexaRepository
@@ -31,6 +33,7 @@ import co.electriccoin.zcash.ui.common.repository.WalletSnapshotRepository
 import co.electriccoin.zcash.ui.common.usecase.ObserveKeepScreenOnSyncSessionUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveOhttpUnavailablePromptUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSeedMismatchUseCase
+import co.electriccoin.zcash.ui.common.usecase.RetireTPQHomePromptUseCase
 import co.electriccoin.zcash.ui.common.usecase.SweepOrphanedGiftCardWalletsUseCase
 import co.electriccoin.zcash.viewingkey.di.featureViewingKeyModule
 import co.electriccoin.zcash.voting.di.featureVotingModule
@@ -42,6 +45,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.parameter.parametersOf
+import java.io.File
 
 class ZcashApplication : CoroutineApplication() {
     private val flexaRepository by inject<FlexaRepository>()
@@ -59,6 +63,7 @@ class ZcashApplication : CoroutineApplication() {
     private val observeKeepScreenOnSyncSession: ObserveKeepScreenOnSyncSessionUseCase by inject()
     private val sweepOrphanedGiftCardWallets: SweepOrphanedGiftCardWalletsUseCase by inject()
     private val observeOhttpUnavailablePrompt: ObserveOhttpUnavailablePromptUseCase by inject()
+    private val retireTPQHomePrompt: RetireTPQHomePromptUseCase by inject()
 
     override fun onCreate() {
         super.onCreate()
@@ -91,6 +96,7 @@ class ZcashApplication : CoroutineApplication() {
                 mapperModule,
                 viewModelModule,
                 featureMigrationModule,
+                featureTPQMigrationModule,
                 featureVotingModule,
                 featureLedgerModule,
                 featureViewingKeyModule
@@ -112,6 +118,7 @@ class ZcashApplication : CoroutineApplication() {
         applicationScope.launch { observeKeepScreenOnSyncSession() }
         applicationScope.launch { sweepOrphanedGiftCardWallets() }
         applicationScope.launch { observeOhttpUnavailablePrompt() }
+        applicationScope.launch { retireTPQHomePrompt() }
     }
 
     /**
@@ -126,7 +133,8 @@ class ZcashApplication : CoroutineApplication() {
      *
      * The app calls this before [preloadSdkNativeLibrary] and before Koin, so OHTTP is installed at cold start
      * without blocking the main thread. The values come from the `app-config` dependency; a network whose
-     * values are empty has OHTTP off and behaves as Public only.
+     * values are empty has OHTTP off and behaves as Public only. The post-quantum values come from
+     * [OhttpPostQuantumAppConfig] and reach the SDK only with the network's switch on and valid values.
      */
     private fun configureOhttp() {
         OhttpBuildConfiguration.install(
@@ -138,6 +146,8 @@ class ZcashApplication : CoroutineApplication() {
                     signingPublicKey = AppConfig.Ohttp.SIGNING_PUBKEY_MAINNET,
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_MAINNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_MAINNET,
+                    postQuantum = OhttpPostQuantumAppConfig.mainnet,
+                    postQuantumEnabled = OhttpPostQuantumAppConfig.MAINNET_ENABLED,
                 ),
             testnet =
                 OhttpBuildConfiguration.NetworkValues(
@@ -147,7 +157,10 @@ class ZcashApplication : CoroutineApplication() {
                     signingPublicKey = AppConfig.Ohttp.SIGNING_PUBKEY_TESTNET,
                     relayUrls = AppConfig.Ohttp.RELAY_URLS_TESTNET,
                     relayWeightsPublicKey = AppConfig.Ohttp.RELAY_WEIGHTS_PUBKEY_TESTNET,
+                    postQuantum = OhttpPostQuantumAppConfig.testnet,
+                    postQuantumEnabled = OhttpPostQuantumAppConfig.TESTNET_ENABLED,
                 ),
+            envelopeV2StateDirectory = File(noBackupFilesDir, OHTTP_ENVELOPE_V2_DIRECTORY).absolutePath,
         )
     }
 
@@ -209,3 +222,6 @@ class ZcashApplication : CoroutineApplication() {
  * Kept in sync with `GlobalCrashReporter`'s own copy of this suffix — see [isCrashProcess].
  */
 private const val CRASH_PROCESS_NAME_SUFFIX = ":crash"
+
+/** App-private, kept across restarts and updates, never backed up; the SDK creates it. */
+private const val OHTTP_ENVELOPE_V2_DIRECTORY = "ohttp-envelope-v2"

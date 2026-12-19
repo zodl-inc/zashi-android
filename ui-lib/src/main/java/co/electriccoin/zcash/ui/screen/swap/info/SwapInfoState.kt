@@ -9,6 +9,7 @@ import co.electriccoin.zcash.ui.design.util.stringRes
 
 /**
  * @param providerIcons the logo of every swap provider, drawn overlapping in this order after [title].
+ * @param message the help text, which names only the providers offered.
  */
 data class SwapInfoState(
     val title: StringResource,
@@ -27,18 +28,20 @@ data class SwapInfoState(
                         ImageResource.ByDrawable(R.drawable.ic_provider_maya),
                         ImageResource.ByDrawable(R.drawable.ic_provider_near),
                     ),
+                message = stringRes(R.string.swap_info_message),
                 onLearnMoreClick = {},
                 onBack = {},
             )
 
         fun create(
             providerIcons: List<ImageResource.ByDrawable>,
+            message: StringResource,
             onLearnMoreClick: () -> Unit,
             onBack: () -> Unit,
         ) = SwapInfoState(
             title = stringRes(R.string.swapAndPay_help_swapWith),
             providerIcons = providerIcons,
-            message = stringRes(R.string.swap_info_message),
+            message = message,
             primaryButton =
                 ButtonState(
                     text = stringRes(co.electriccoin.zcash.ui.design.R.string.general_dismiss),

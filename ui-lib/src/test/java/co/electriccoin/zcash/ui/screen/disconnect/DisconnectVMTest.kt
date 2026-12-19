@@ -2,6 +2,7 @@ package co.electriccoin.zcash.ui.screen.disconnect
 
 import cash.z.ecc.android.sdk.model.Account
 import cash.z.ecc.android.sdk.model.AccountUuid
+import cash.z.ecc.android.sdk.model.TPQBalance
 import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import co.electriccoin.zcash.ui.NavigationRouter
 import co.electriccoin.zcash.ui.R
@@ -375,6 +376,7 @@ class DisconnectVMTest {
             ironwoodBalance = null,
             transparentBalance = null,
             isSelected = isSelected,
+            tpqBalance = TPQBalance.ZERO,
         )
 
     private fun keystone(isSelected: Boolean = false) =

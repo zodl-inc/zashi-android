@@ -44,6 +44,8 @@ import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapRepository
 import co.electriccoin.zcash.ui.common.repository.SwapRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.SwapkitSwapRepositoryImpl
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepository
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.TransactionFilterRepository
 import co.electriccoin.zcash.ui.common.repository.TransactionFilterRepositoryImpl
 import co.electriccoin.zcash.ui.common.repository.TransactionRepository
@@ -67,9 +69,15 @@ private val NEAR_SWAP_SOURCE = named(SwapProvider.NEAR)
 
 /**
  * The SwapKit quote source of every provider in [SwapkitProviderConfig.ALL]. Mainnet only: SwapKit is reached through
- * the OHTTP gateway alias `swapkit.zodl.com`, which has no testnet route, so a testnet build never resolves it.
+ * the OHTTP gateway alias `swapkit.zodl.com`, which has no testnet route, so a testnet build never resolves it. It is
+ * resolved only while [SWAPKIT_SWITCHED_ON] is `true`, so with the switch off no build creates it.
  */
 internal val SWAPKIT_SWAP_SOURCE = named("swap_source_swapkit")
+
+/**
+ * Whether the SwapKit providers are switched on, [SwapkitProviderConfig.IS_SWITCHED_ON] unless a graph overrides it.
+ */
+internal val SWAPKIT_SWITCHED_ON = named("swapkit_switched_on")
 
 val repositoryModule =
     module {
@@ -83,6 +91,7 @@ val repositoryModule =
         singleOf(::TransactionRepositoryImpl) bind TransactionRepository::class
         singleOf(::TransactionFilterRepositoryImpl) bind TransactionFilterRepository::class
         singleOf(::ZashiProposalRepositoryImpl) bind ZashiProposalRepository::class
+        singleOf(::TPQSpendWarningRepositoryImpl) bind TPQSpendWarningRepository::class
         singleOf(::HomeMessageCacheRepositoryImpl) bind HomeMessageCacheRepository::class
         singleOf(::WalletSnapshotRepositoryImpl) bind WalletSnapshotRepository::class
         singleOf(::ApplicationStateRepositoryImpl) bind ApplicationStateRepository::class
@@ -118,13 +127,18 @@ val repositoryModule =
                     },
             )
         }
+        single(SWAPKIT_SWITCHED_ON) { SwapkitProviderConfig.IS_SWITCHED_ON }
         single<SwapAggregatorRepository> {
             val isMainnet = ZcashNetwork.fromResources(get<Application>()) == ZcashNetwork.Mainnet
             SwapAggregatorRepositoryImpl(
                 sources =
                     listOfNotNull(
                         get<SwapRepository>(NEAR_SWAP_SOURCE),
-                        if (isMainnet) get<SwapRepository>(SWAPKIT_SWAP_SOURCE) else null
+                        if (isMainnet && get<Boolean>(SWAPKIT_SWITCHED_ON)) {
+                            get<SwapRepository>(SWAPKIT_SWAP_SOURCE)
+                        } else {
+                            null
+                        }
                     )
             )
         }

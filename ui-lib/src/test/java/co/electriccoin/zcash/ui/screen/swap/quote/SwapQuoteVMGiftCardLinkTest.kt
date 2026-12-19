@@ -7,6 +7,7 @@ import co.electriccoin.zcash.ui.common.model.WalletAccount
 import co.electriccoin.zcash.ui.common.provider.ApplicationStateProvider
 import co.electriccoin.zcash.ui.common.repository.SwapAggregatorRepository
 import co.electriccoin.zcash.ui.common.repository.SwapQuoteData
+import co.electriccoin.zcash.ui.common.repository.TPQSpendWarningRepositoryImpl
 import co.electriccoin.zcash.ui.common.usecase.ObserveProposalUseCase
 import co.electriccoin.zcash.ui.common.usecase.ObserveSelectedWalletAccountUseCase
 import co.electriccoin.zcash.ui.design.util.stringRes
@@ -80,6 +81,7 @@ class SwapQuoteVMGiftCardLinkTest {
             selectSwapProvider = mockk(relaxed = true),
             createSwapProposal = mockk(relaxed = true),
             navigationRouter = mockk(relaxed = true),
+            tpqSpendWarnings = TPQSpendWarningRepositoryImpl(),
         )
     }
 }
